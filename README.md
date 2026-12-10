@@ -182,6 +182,7 @@ Create a new repository from the [Three Acts Web template](https://github.com/Th
 ## Documentation map
 
 - [Client workspaces and website delivery](docs/cms/client-workspaces.md) - setup, Cloudflare uploads, and migration.
+- [Hands-on demo](docs/cms/demo.md) - `npm run seed:demo` and `npm run dev:demo`: four fake client workspaces to click through, with sign-in details.
 - [`CONTEXT.md`](CONTEXT.md) - current architecture, boundaries, domain language, and adaptation rules for developers and coding agents.
 - [`docs/adr/`](docs/adr/) - decisions and their history. Superseded ADRs remain as historical records and are labeled accordingly.
 - [`docs/superpowers/specs/`](docs/superpowers/specs/) - dated design snapshots; read their status notes before treating them as current guidance.

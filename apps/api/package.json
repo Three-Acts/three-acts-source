@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx scripts/dev-server.ts",
+    "dev:demo": "AGENCY_STORE=file CMS_DATA_DIR=./data/demo CMS_ORIGIN=http://localhost:5174 CMS_WORKSPACES= AGENCY_SUPABASE_URL= AGENCY_SUPABASE_SERVICE_ROLE_KEY= PORT=5175 tsx scripts/dev-server.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts",
     "dev:vercel": "vercel dev --yes --listen 0.0.0.0:5175",
     "build": "tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint .",
