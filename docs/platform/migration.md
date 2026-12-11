@@ -1,65 +1,30 @@
-# Platform migration and rollback
+# Repository migration and deployment compatibility
 
-Roll out the extraction through isolated previews, then move consumers while the previous known-good deployments are still available. Use this runbook for an authorised rollout. Local and CI acceptance establish code compatibility. Hosted acceptance requires evidence from the specific projects, data stores, credentials and build artifacts in the release.
+The repository migration is a code change. Future hosting and provider cutovers have their own targets and acceptance evidence.
 
-## 1. Record the baseline and release
+## Preserve the canonical Source repository
 
-- Record the current monorepo commit, deployed API and CMS revisions and origins, and the retained enquiry application's commit, runtime, hostname and hosting root. Record affected website deployments and their known-good static build IDs.
-- Pin and record the candidate API, Source, SDK and Web Git revisions. Check the filtered platform-contracts, private SDK, and internal authoring archives against their producer revisions and record all three versions and digests. Source and Web pin the SDK and authoring archives. The public API repository pins only the filtered contract archive. Install consumers from committed lockfiles with `npm ci`. An approved dependency update includes the released artifact and its lockfile change. Give revised release artifacts new versions.
-- Export the agency document and confirm the recovery procedure for each selected site's database. Record the current schema revision, R2 bucket and object prefixes, deployment hook target, API base URLs, allowed browser origins and issued session lifetimes. Use provider-side secret references for auth keys, service roles, deploy hooks and provider credentials.
-- Keep the original monorepo and its deployment references available during rollout. Compare the candidate's Git provenance against the recorded original tree. In `three-acts-api`, compare the committed root enquiry handlers and libraries against the authoritative enquiry revision and run their existing tests.
-- Decide who can approve promotion and who can roll back. Keep the release record with the revision, environment, check result and known-good rollback target for each affected consumer.
+The original `Three-Acts/three-acts` is GitHub repository ID `1280255832`. Retain its history, PRs, issues, branches, public visibility and fork relationship when renaming it to `three-acts-source`. Its baseline is `3226919b75068021f929a4e17322ce1f4539e704`. Reconcile any newer legitimate work before changing the default branch.
 
-## 2. Deploy the shared API to an isolated preview
+The earlier private `three-acts-source` is ID `1492305293`. The inspection found one branch at `ac3a4163f0100d83659ad411e2d8914ebda2c77a`, no private-only PRs, issues, releases, tags, registered deployments, keys or secrets, and one Actions variable for the earlier API revision. Preserve the private commit in a verified local Git bundle. Apply the useful final Source changes on the original repository above the original baseline. Keep the private SDK release artifacts and private candidate ancestry outside the public Source repository.
 
-The two HTTP applications in the API repository have distinct deployment roots and origins.
+Before retiring the duplicate, compare the last remote refs and metadata to the inventory, verify the new Source tree and CI, and reconcile any external bindings that exist. Temporarily move the duplicate out of the canonical name, then rename the original repository. Verify both numeric repository identities after renaming. If the canonical rename fails, restore the duplicate's name. Once the canonical repository and references are verified, delete the duplicate by its verified identity and confirm that `three-acts-source` still resolves to ID `1280255832`. [GitHub repository renames](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)
 
-| Application | Deployment root | Health contract |
-| --- | --- | --- |
-| Existing enquiry app | Repository root, with its existing Node 22 runtime | `GET /api/health` returns `{"ok":true}` with `Cache-Control: no-store` |
-| Shared platform API | `platform/apps/api`, with Node 24 and access to the parent `platform` npm workspace | `GET /api/health` returns `ok` and a `data` object with `service`, `status` and `timestamp` |
+## Verify release revisions and dependencies
 
-Use a dedicated hosting project for the platform API. Verify that its build sees the parent lockfile, internal packages and filtered platform-contracts archive, and that the deployed functions resolve their dependencies. Each health check goes to its own origin. Check the existing enquiry contract from the existing deployment through a read-only health or preflight request. Exercise enquiry submissions in the isolated repository test suite with stubbed providers.
+Record the API revision that owns the wire sources, the SDK source and versioned artifact, and the Source and Web candidate heads. Run the dependency bootstrap for both consumers and verify the lockfile digests from clean checkouts. Record the root application builds, the existing enquiry contract checks, browser parity and the cross-repository workflows. Keep site credentials and provider configuration in the API environment.
 
-Configure the preview with a separate agency store, isolated site databases, separate media and deployment hooks, and fixture or sandbox provider accounts. Keep signing keys and credentials in the API environment. Start from the [API's deployment and workspace setup](https://github.com/Three-Acts/three-acts-api/tree/main/platform).
+Source builds from its repository root. The shared API also builds from its root, with one dispatcher for hosted and local serving. The enquiry contract remains available through the shared dispatcher. The established enquiry hostname retains its health behavior. Use the platform health route for internal platform monitoring. [API routes and setup](https://github.com/Three-Acts/three-acts-api)
 
-Advance when the exact preview revision serves its health response, authorised sites resolve through the expected headers, and cross-tenant restricted requests fail. Verify that a published read returns the expected snapshot and that a draft remains private. Check allowed browser origins and cache behaviour on two different sites. Exercise form submission and an authenticated session through the SDK. Use a synthetic checkout to verify quote, order and inventory behaviour in the preview. Real payment acceptance requires a separate provider verification.
+## Carry forward site and data identities
 
-## 3. Verify Source and a representative website
+Keep the immutable workspace key and website slug in API configuration, public build requests and site storage prefixes. Main sites retain compatibility with the workspace-only header where the API supports it. Additional sites send both workspace and site. Keep signing keys, provider settings, media buckets, service roles and deploy hooks paired with the site they already serve.
 
-- Deploy Source as its own app from `apps/cms` in `three-acts-source`, giving the build access to the repository's npm workspace and pinned artifacts. Set `VITE_CMS_BACKEND=rest` and `API_ORIGIN` to the preview platform API. Configure `CMS_ORIGIN` for invitation links and permit browser origins where the configured proxy or signed R2 upload requires it.
-- Sign in as a staff administrator and an editor for one client organisation. Verify the resulting organisation, project and site visibility, then try a different tenant's restricted route with the editor's session. Check that the preview Source shows the controls for the selected site's enabled capabilities and the user's role.
-- Build the `marketing` and `authenticated` presets through their configured SDK. Confirm published editorial content is present in completed HTML and remains readable when the preview API is unavailable. Check that enabled forms or account features can recover from API failure at runtime and that site builds use their configured content origin and identity.
-- Publish a fixture edit in Source. Confirm the resulting snapshot, site deploy hook target, rebuild and final live HTML all belong to the selected website. Confirm siblings keep their previous content and deployment. Test a failing preview deploy or hook, then prove that the operator can retry deployment and track the result.
+Use separate isolated fixtures for migrations and recoveries. Record schema revisions and verify a restore before writes resume. Legacy per-site accounts and orders remain site-scoped. An opt-in project portal resolves the configured owner site from the server registry and uses its approved data and access path. Preserve historical ownership and avoid granting access to a prior order based solely on an email match. Rehearse activation and rollback with existing identities and orders before changing a project.
 
-## 4. Promote with existing identifiers and data
+## Verify hosting when a target is provisioned
 
-Carry forward the current agency configuration and each site's backend, media, auth and deployment bindings. The positions of apps in Git change independently of site data. Keep three values distinct.
-
-| Identity | How to carry it forward |
-| --- | --- |
-| Workspace key | Reuse the immutable API key in `X-Workspace`, `PUBLIC_WORKSPACE` and environment prefixes. The editable Source address can differ from that key. |
-| Site slug | Reuse the immutable slug in `X-Site` and `PUBLIC_SITE`. The existing main-site path accepts `X-Workspace` alone. Send both headers for an additional website. |
-| Project | Each existing site maps to a compatibility project with the site's slug as its key and its current display name. An explicit project can group newly provisioned sites. The management flow creates and renames projects and adds new sites. Changing the project of an existing site and deleting a project are deferred. Grouping preserves the existing site scopes. |
-
-A named workspace's main site uses `WORKSPACE_<KEY>_`. An additional site uses `WORKSPACE_<KEY>__SITE_<SITE>_`. The reserved default workspace retains its unprefixed main-site configuration. Reuse site database references and service roles with their original scopes. Preserve media objects and prefixes `<workspace>/` and `<workspace>/sites/<site>/`, and preserve the selected site's deploy-hook and host project pair. The API signing configuration stays stable during a compatible cutover. A change in frontend origin can still require users to sign in again because browser storage is origin-scoped. Enabling the agency store for the first time requires its separate import and session verification.
-
-1. Reconcile the production site's applied schema with the candidate before switching traffic. Apply only migrations required for the candidate, using their own reviewed forward and recovery steps. Verify a recovery restore against an isolated environment. Compare tenant counts, meaningful row totals, key identifiers and published snapshots.
-2. Fence writes while switching a shared agency or site store between revisions if they differ in data-format support. Promote the compatible API first and test legacy consumers against it. Retain the original shared API and CMS deployment references. Use a single authoritative writer for a store throughout the cutover.
-3. Switch Source to the promoted platform API and verify sign-in, permissions, editing and publishing on an approved canary website. Route that website's published build reads and runtime SDK calls to the promoted origin. Check both `API_ORIGIN` and any `CONTENT_API_ORIGIN` or explicit browser API override. Verify the live host is serving the expected build before repeating this step for another website.
-4. Compare the promoted canary with the release record. Confirm the other approved consumers remain healthy and that the independent enquiry health contract still responds. Keep the previous shared deployments available through the recorded rollback window. Retire them only after each required consumer is verified and retirement is approved.
-
-## Rollback and recovery
-
-- Pause rollout on an authorisation gap, tenant misrouting, content mismatch, build failure or unhealthy integration. Record the affected website and last known-good revision, then pause new publish or provider operations for the affected scope while ownership is reconciled.
-- Restore the previous Source and API origin settings and compatible deployment revisions. Re-promote the site's previous static build where necessary. Keep provider callbacks and deploy hooks routed to the writer that owns the outstanding events.
-- If newer code wrote data that the older code cannot interpret, keep writes paused while the operator reconciles those writes and chooses a tested forward repair or a backup restore with an explicit recovery point. Account for all intervening orders, submissions, inventory events and provider callbacks before reopening writes.
-- Rerun authorisation, published content, enquiry health and deployment checks on the recovered live surfaces. Record the recovered revision and any follow-up reconciliation.
-
-## Enable project-wide published editorial content when needed
-
-Register the source site and consuming sites in one explicit project. Set the project's allowlist in the API environment, then opt in from the consuming site's build through the SDK. Verify that a published edit reaches the consuming site's preview and that drafts and unlisted collections stay unavailable. Verify a site outside that project is denied. A consuming site rebuild is required when its static HTML should reflect the new content. To roll back, remove the configuration and revert the consumer build or re-promote its previous static release. [Project editorial configuration](security.md#opt-in-project-editorial-reads)
-
-## Future project-level operational data sharing
-
-Start from the existing isolated site stores. For a future migration that shares orders, identities, entitlements or other operational data, document the project owner, member sites, domain records to share, affected roles and new scope of sessions and credentials. Rehearse on copies to validate schema, identifier collisions, entitlements, tenant boundaries, idempotency and rollback. Move one explicitly approved domain at a time with preserved record IDs or a reconciled mapping. Activate shared reads and writes only after both member sites pass representative end-to-end checks and a different project fails each restricted access check.
+1. Establish which repository revision, domain, environment and credentials belong to the target. Deploy the root-built API and Source to isolated preview targets with disposable agency data, site data, storage and provider accounts.
+2. Check the enquiry contract independently, then verify permitted and denied API requests. Test local and preview health, browser origin rules, draft privacy, publication, and an authorized editor's Source workflow. Point the site publishing hook at its preview deployment and confirm the selected site's previous static deployment remains available during a failure.
+3. Build a marketing website and an authenticated website against the selected API. Serve built HTML with the API unavailable and check that only dynamic functionality depends on the service. Test account and checkout behavior with isolated data. Verify actual Stripe callbacks, R2 access and communications with their own provisioned sandbox or approved preview credentials.
+4. Record the expected rollback revision before promotion. Retain the previous site build and compatible service configuration. If a store's data format changed, pause writes during reconciliation. Route provider callbacks to the writer that owns their in-progress transactions. Restore only after accounting for intervening orders, stock updates, submissions and provider events.
