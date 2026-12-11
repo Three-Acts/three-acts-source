@@ -8,12 +8,12 @@
     "publicName": "AssetTile.OpenLink",
     "kind": "public part of the AssetTile compound export",
     "source": {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "implementationLines": "152-158",
       "exportLines": "188-201",
       "implementationSymbol": "function OpenLink({ href, label, children }: { href: string; label: string; children: ReactNode })",
       "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
-      "exportBoundary": "OpenLink and its inline prop type are module-private. The supported public entry is AssetTile.OpenLink on the exported AssetTile object, re-exported from apps/cms/src/components/atoms/editor.ts:6. Do not introduce a standalone named OpenLink export or an exported OpenLinkProps type."
+      "exportBoundary": "OpenLink and its inline prop type are module-private. The supported public entry is AssetTile.OpenLink on the exported AssetTile object, re-exported from src/components/atoms/editor.ts:6. Do not introduce a standalone named OpenLink export or an exported OpenLinkProps type."
     }
   },
   "api": {
@@ -115,19 +115,19 @@
   "callerCompositions": [
     {
       "kind": "Populated AssetField, any asset kind",
-      "source": "apps/cms/src/components/atoms/asset-field.tsx:142-191",
+      "source": "src/components/atoms/asset-field.tsx:142-191",
       "jsx": "<AssetTile.OpenLink href={value} label={`Open ${fileName} in new tab`}>Open</AssetTile.OpenLink>",
       "detail": "The link is a direct Details child after the caller-owned title/meta group. It remains present in read-only mode; Replace/Delete are separate controls and are conditional."
     },
     {
       "kind": "Populated video control",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:64-100",
+      "source": "src/components/atoms/media-controls.tsx:64-100",
       "jsx": "<AssetTile.OpenLink href={video.src} label={`Play ${fileName} in new tab`}>\n  Play\n</AssetTile.OpenLink>",
       "detail": "The same link part uses the visible word Play for video. It remains present in read-only mode; action buttons are separately conditional."
     },
     {
       "kind": "Populated file control",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:157-194",
+      "source": "src/components/atoms/media-controls.tsx:157-194",
       "jsx": "<AssetTile.OpenLink href={file.src} label={`Open ${fileName} in new tab`}>Open</AssetTile.OpenLink>",
       "detail": "The visible word is Open and href is the parsed file URL. The caller places it after Title/Meta inside Details."
     }
@@ -147,32 +147,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "2, 7, 152-158, 188-201",
       "supports": "ReactNode type, focusRing import, exact native anchor implementation, and public AssetTile compound member."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "6",
       "supports": "AssetTile object is re-exported through the editor atoms entry; OpenLink is not separately exported."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "14-15",
       "supports": "Shared focus ring classes and accent outline behavior."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "10, 23-25, 34, 63-64, 77-79",
       "supports": "Inherited sans font, muted/text/accent theme values, UI type scale, and 4px rounded-cms radius."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "142-191",
       "supports": "AssetField uses visible Open, caller-provided href/accessible label, and separate conditional Actions."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "64-102, 157-195",
       "supports": "Video uses visible Play and file uses Open; link is retained in read-only composition while Replace/Delete Actions are separate."
     }

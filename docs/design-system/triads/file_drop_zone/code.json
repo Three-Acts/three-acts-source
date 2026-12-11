@@ -9,7 +9,7 @@
     "kind": "component",
     "figmaKeys": [],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/file-drop-zone.tsx"
+      "src/components/atoms/file-drop-zone.tsx"
     ],
     "figmaNodes": {},
     "scopeNote": "The manifest maps no Figma key or master to this source atom. Treat FileDropZone as an editor-only internal atom; do not invent extra public variants, compound parts, or a mapped source node."
@@ -18,9 +18,9 @@
     "kind": "Editor-only React file-input and drag/drop wrapper",
     "export": {
       "name": "FileDropZone",
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx:35-142",
-      "barrel": "apps/cms/src/components/atoms/editor.ts:7",
-      "notExportedFrom": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/file-drop-zone.tsx:35-142",
+      "barrel": "src/components/atoms/editor.ts:7",
+      "notExportedFrom": "src/components/atoms/index.ts",
       "refForwarding": "Does not forward a root ref. Optional browseButtonRef is applied to the Browse files Button."
     },
     "props": {
@@ -49,7 +49,7 @@
       "limits": "Dropped files can be accepted only while enabled and not uploading. Dragleave clears the highlight. Caller owns focus restoration via browseButtonRef."
     },
     "filtering": {
-      "fact": "apps/cms/src/components/atoms/file-utils.ts:6-34 matchesAccept splits accept on commas, trims empty entries, and returns true for all files if no patterns remain. Dot-prefixed patterns compare lower-cased filename suffixes. MIME wildcard patterns compare file.type prefix; for missing file.type, only image/* and video/* use known filename-extension fallbacks. Other patterns compare file.type exactly.",
+      "fact": "src/components/atoms/file-utils.ts:6-34 matchesAccept splits accept on commas, trims empty entries, and returns true for all files if no patterns remain. Dot-prefixed patterns compare lower-cased filename suffixes. MIME wildcard patterns compare file.type prefix; for missing file.type, only image/* and video/* use known filename-extension fallbacks. Other patterns compare file.type exactly.",
       "batchRules": "Accepts matching files and calls onFiles only when at least one is valid. multiple=true sends every matching file; otherwise only the first valid file is sent. If any file does not match, onRejected fires after onFiles, so mixed batches preserve their accepted files while still notifying rejection. Extra valid files are silently truncated in single mode; they do not trigger onRejected.",
       "validationLimit": "There is no size/count validation, upload, error-message rendering, or accepted-file persistence inside FileDropZone. The browser accept attribute is also set, but matchesAccept is the component's filtering logic."
     },
@@ -89,32 +89,32 @@
     },
     "evidence": [
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "lines": "96-140",
         "supports": "Root classes, layout, default/uploading content, native input accessibility, and drag handlers."
       },
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "lines": "8-73",
         "supports": "Props, defaults, filtering flow and rejected-file ordering."
       },
       {
-        "path": "apps/cms/src/components/atoms/file-utils.ts",
+        "path": "src/components/atoms/file-utils.ts",
         "lines": "6-34",
         "supports": "Exact matchesAccept rule."
       },
       {
-        "path": "apps/cms/src/components/atoms/button.tsx",
+        "path": "src/components/atoms/button.tsx",
         "lines": "6-15",
         "supports": "Button variant/size/type defaults and prop forwarding."
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "98-119",
         "supports": "Button dimensions, typography, spacing, default variant and size."
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "14-25,34-37,63-65,76-79,98-99",
         "supports": "Semantic colors, text-ui, radius and button shadow tokens."
       }
@@ -122,24 +122,24 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx:112-131",
+      "path": "src/components/atoms/asset-field.tsx:112-131",
       "fact": "AssetControl shows the drop zone only for an empty writable asset. The caller selects a file-kind icon from accept, forwards only files[0] to its single-file onFile, and places a separate RejectedNote under the zone.",
       "exactJsx": "<div className=\"grid gap-1.5\">\n  <FileDropZone\n    accept={accept}\n    icon={renderKindIcon(kind, 20)}\n    describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n    inputId={inputId}\n    isUploading={isUploading}\n    onFiles={(files) => {\n      const file = files[0];\n      if (file) acceptFile(file);\n    }}\n    onRejected={() => setHasRejectedFile(true)}\n    subtitle=\"or click to browse for a file\"\n    title={`Drag your ${kindNoun(kind)} here`}\n  />\n  <AssetTile.RejectedNote id={rejectedNoteId(inputId)} visible={hasRejectedFile} />\n</div>"
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx:74-97",
+      "path": "src/components/atoms/image-controls.tsx:74-97",
       "fact": "An empty writable single-image field passes a 20px image icon, accept value, focus-restoration ref and onRejected state; it takes only the first file and renders the rejection note beneath."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx:225-258",
+      "path": "src/components/atoms/image-controls.tsx:225-258",
       "fact": "Writable galleries always show the zone before their cards. They pass multiple, disable at maxItems, set a derived input id, and change title for empty, nonempty, or maxed states. The gallery controls the separate rejected note and max-items explanation."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx:35-56",
+      "path": "src/components/atoms/media-controls.tsx:35-56",
       "fact": "Empty writable video control passes a 20px Film icon, single-file callback and separate rejection note."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx:128-149",
+      "path": "src/components/atoms/media-controls.tsx:128-149",
       "fact": "Empty writable file control passes a 20px FileText icon, single-file callback and separate rejection note."
     }
   ],

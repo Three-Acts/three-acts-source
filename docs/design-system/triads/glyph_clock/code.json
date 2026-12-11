@@ -46,31 +46,31 @@
       "evidence": "line 1 property Clock: static 24x24 donor SVG with circle and path; its #000000 stroke is an export placeholder, unlike React currentColor"
     },
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "evidence": "lines 1-1, 29-38, 57-66: Clock import; statusGlyphs maps queued_to_publish to Clock; toneGlyphs maps pending to Clock"
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "evidence": "lines 9-42, 50-99: StatusGlyph / StatusBadge APIs, 13px icon rendering, hidden/decorative semantics and actual status/tone compositions"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 157-181: status and tone wrapper typography, gaps and pending status color classes"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 42, 63-64: --color-cms-pending #9cc2e8 and --text-ui 11.5px/16px"
     },
     {
-      "path": "apps/cms/src/components/workspace/record-filters.tsx",
+      "path": "src/components/workspace/record-filters.tsx",
       "evidence": "lines 8-19, 38-43: queued status option uses StatusGlyph and its Select composition"
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+      "path": "src/components/settings/page-settings/page-list.tsx",
       "evidence": "lines 17-22, 56-79: mobile page options and list rows use StatusGlyph / compact StatusBadge"
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "evidence": "lines 243-248, 268-271: publish status and tone badges are rendered from table values"
     }
   ],
@@ -135,32 +135,32 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "lines": "1, 33-38, 60-66",
       "jsx": "import { Clock } from \"lucide-react\";\n\nexport const statusGlyphs: Record<PublishStatus, LucideIcon> = {\n  published: CircleCheck,\n  draft: PencilLine,\n  queued_to_publish: Clock,\n  not_published: EyeOff\n};\n\nexport const toneGlyphs: Record<ListColumnTone, LucideIcon> = {\n  success: CircleCheck,\n  pending: Clock,\n  attention: CircleDot,\n  danger: CircleX,\n  neutral: CircleMinus\n};",
       "compositionBehavior": "Clock represents queued_to_publish in the publish-status vocabulary and pending in tone-based statuses. The clock shape is paired with a text label and the parent's corresponding status hue."
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "lines": "34-42, 50-59, 61-99",
       "jsx": "export function StatusGlyph({ status, size = 13 }: { status: PublishStatus; size?: number }) {\n  const Glyph = statusGlyphs[status];\n  return (\n    <span className={cn(statusTextVariants({ status }), \"gap-0\")}>\n      <Glyph aria-hidden=\"true\" className=\"shrink-0\" size={size} />\n    </span>\n  );\n}\n\nexport function StatusBadge(props: StatusBadgeProps) {\n  if (\"tone\" in props) {\n    const Glyph = toneGlyphs[props.tone];\n    return (\n      <span className={cn(toneTextVariants({ tone: props.tone }), props.className)}>\n        <Glyph aria-hidden=\"true\" className=\"shrink-0\" size={13} />\n        <span className=\"min-w-0 truncate\">{props.label}</span>\n      </span>\n    );\n  }\n\n  const { className, compact, live, status } = props;\n  const Glyph = statusGlyphs[status];\n  const marker = showsLiveMarker(status, live);\n\n  if (compact) {\n    return (\n      <span aria-hidden=\"true\" className={cn(statusTextVariants({ status }), \"gap-0\", className)}>\n        <span className=\"relative inline-flex size-4 shrink-0 items-center justify-center\">\n          <Glyph className=\"shrink-0\" size={13} />\n          {marker ? (\n            <Tooltip content={LIVE_MARKER_HINT}>\n              <span aria-label=\"Live version on the site\" className={liveMarkerClass} role=\"img\" />\n            </Tooltip>\n          ) : null}\n        </span>\n      </span>\n    );\n  }\n\n  return (\n    <span className={cn(statusTextVariants({ status }), className)}>\n      <span className=\"relative inline-flex size-4 shrink-0 items-center justify-center\">\n        <Glyph aria-hidden=\"true\" className=\"shrink-0\" size={13} />\n        {marker ? (\n          <Tooltip content={LIVE_MARKER_HINT}>\n            <span aria-label=\"Live version on the site\" className={liveMarkerClass} role=\"img\" />\n          </Tooltip>\n        ) : null}\n      </span>\n      <span className=\"min-w-0 truncate\">\n        {status === \"queued_to_publish\" ? (\n          <>\n            <span className=\"lg:hidden\">Queued<span className=\"sr-only\"> to publish</span></span>\n            <span className=\"hidden lg:inline\">{statusLabels[status]}</span>\n          </>\n        ) : statusLabels[status]}\n      </span>\n    </span>\n  );\n}",
       "compositionBehavior": "StatusGlyph defaults to 13px and exposes size?: number; its wrapper uses the status color. StatusBadge uses 13px; queued_to_publish displays the status label, shortened to Queued on narrow breakpoints with the accessible words 'to publish'. Pending tone badges use the supplied label. Compact status badges remain decorative and rely on the surrounding row's status description."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-filters.tsx",
+      "path": "src/components/workspace/record-filters.tsx",
       "lines": "12-19, 38-43",
       "jsx": "const statusOptions: SelectOption[] = [\n  { label: \"All statuses\", value: \"all\" },\n  ...filterStatuses.map((status) => ({\n    label: statusLabels[status],\n    value: status,\n    icon: <StatusGlyph status={status} />,\n    description: `${statusDescriptions[status]}.`\n  }))\n];\n\nexport function RecordStatusControl({ onChange, value }: { onChange: (status: RecordStatusFilter) => void; value: RecordStatusFilter }) {\n  return (\n    <Field.Root className=\"flex min-w-0 items-center gap-2\">\n      <Field.Label className=\"text-ui text-cms-muted\">Status</Field.Label>\n      <Select className=\"w-42\" onValueChange={(next) => onChange(next as RecordStatusFilter)} options={statusOptions} value={value} />\n    </Field.Root>\n  );\n}",
       "compositionBehavior": "The queued status option includes the clock through StatusGlyph and carries the accessible status label and description in the select option."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "lines": "243-248, 268-271",
       "jsx": "if (key === \"publishStatus\" || valueType === \"status\") {\n  return <StatusBadge live={Boolean(record.liveValues)} status={record.publishStatus} />;\n}\nif (valueType === \"badge\") {\n  const label = selectOptionLabel(field, value);\n  return label ? <StatusBadge label={label} tone={column.tones?.[String(value)] ?? \"neutral\"} /> : null;\n}",
       "compositionBehavior": "Record status cells show Clock for queued_to_publish; tone-keyed badge cells show Clock when their tone is pending."
     }
   ],
   "callerStyleAndTokens": {
-    "wrapperComponent": "The icon is owned by Lucide React. Product compositions are StatusGlyph and StatusBadge from apps/cms/src/components/atoms/status.tsx; Clock itself has no product wrapper.",
+    "wrapperComponent": "The icon is owned by Lucide React. Product compositions are StatusGlyph and StatusBadge from src/components/atoms/status.tsx; Clock itself has no product wrapper.",
     "actualCallerSizesCssPx": [
       13
     ],
@@ -170,7 +170,7 @@
       {
         "cssVariable": "--color-cms-pending",
         "darkValue": "#9cc2e8",
-        "sourcePath": "apps/cms/src/theme.css",
+        "sourcePath": "src/theme.css",
         "line": 46
       }
     ],

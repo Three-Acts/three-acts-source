@@ -9,7 +9,7 @@
         "MenuItem/Disabled",
         "ContextMenu"
       ],
-      "source": "apps/cms/src/components/atoms/split-button.tsx; apps/cms/src/components/editor/record-editor.tsx; apps/cms/src/components/workspace/top-bar.tsx",
+      "source": "src/components/atoms/split-button.tsx; src/components/editor/record-editor.tsx; apps/cms/src/components/workspace/top-bar.tsx",
       "description": "The app uses Base UI Menu parts directly inside MenuButton, SplitButton, account and record-action menus. MenuItem variants are inline styles, not CMS component exports.",
       "code": "<Menu.Root>\n  <Menu.Trigger>Actions</Menu.Trigger>\n  <Menu.Portal>\n    <Menu.Positioner align=\"end\" sideOffset={4}>\n      <Menu.Popup>\n        <Menu.Item disabled={disabled} onClick={onSelect}>Publish</Menu.Item>\n        <Menu.Item onClick={onDelete}>Delete</Menu.Item>\n      </Menu.Popup>\n    </Menu.Positioner>\n  </Menu.Portal>\n</Menu.Root>",
       "syncNotes": "Import Menu from @base-ui/react/menu. Actual app item styling uses data-highlighted for hover and data-disabled for disabled; destructive items vary by consumer (some use danger-colored content, others don't). No ContextMenu implementation/export found; treat ContextMenu as proposed Figma pattern or explicitly document manual implementation, not code-synced. Menu.Item itself has no CMS-provided Danger prop."
@@ -19,7 +19,7 @@
       "keys": [
         "PublishReview"
       ],
-      "source": "apps/cms/src/components/workspace/publish-review.tsx",
+      "source": "src/components/workspace/publish-review.tsx",
       "description": "Popover panel reviewing the saved publish queue before the user confirms publication/deployment.",
       "code": "<PublishReview destination={destination} mode=\"publish\" open={open} onClose={close} onConfirm={confirm} />",
       "syncNotes": "Requires CMS backend provider. destination is PublishDestination {id,label,description,url?}; mode is publish|deployment. Loading/error/ready group states and confirmation UI are internal. Anchoring/context is managed by the component and its caller."
@@ -29,7 +29,7 @@
       "keys": [
         "ConfirmDialog"
       ],
-      "source": "apps/cms/src/components/atoms/confirm-dialog.tsx",
+      "source": "src/components/atoms/confirm-dialog.tsx",
       "description": "AlertDialog confirmation for consequential actions; keeps focus in the dialog and requires explicit choice.",
       "code": "<ConfirmDialog open={open} title=\"Delete article?\" description=\"This cannot be undone.\" confirmLabel=\"Delete\" onConfirm={remove} onOpenChange={setOpen} />",
       "syncNotes": "confirmLabel defaults to Delete. Uses Base UI AlertDialog; outside click does not dismiss. Cancel is the initial focus target; danger action follows it."
@@ -49,7 +49,7 @@
       "keys": [
         "Notice"
       ],
-      "source": "apps/cms/src/components/editor/record-editor.tsx",
+      "source": "src/components/editor/record-editor.tsx",
       "description": "Context-driven record editor notices for save, conflict, validation, status and navigation issues.",
       "code": "<RecordEditor.Root><RecordEditor.Alerts /></RecordEditor.Root>",
       "syncNotes": "Alerts is exported as a RecordEditor part and requires its editor source/context. Notice is an inventory label, not a separate exported component or prop. Message/action combinations are state-dependent and internal."
@@ -59,7 +59,7 @@
       "keys": [
         "Toast"
       ],
-      "source": "apps/cms/src/components/atoms/toast.tsx",
+      "source": "src/components/atoms/toast.tsx",
       "description": "CMS toast provider and hook for push/update/dismiss transient feedback.",
       "code": "<ToastProvider>\n  <App />\n</ToastProvider>\n\n// inside a descendant:\nconst toast = useToast();\nconst id = toast.push({ tone: \"success\", title: \"Saved\", duration: 3000 });",
       "syncNotes": "ToastProvider owns the viewport/list; individual Toast is not exported. ToastTone is loading|success|error|info. ToastOptions includes title, optional description and duration; omitted duration stays until updated/dismissed. Update/dismiss by returned ID."
@@ -69,7 +69,7 @@
       "keys": [
         "EmptyState"
       ],
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "description": "RecordTable's internal empty-result branch distinguishes no records from no search/filter matches.",
       "code": "<RecordTable collection={collection} records={[]} selectedIds={selectedIds} selectionMode={false} isLoading={false} onSelectRecord={selectRecord} onToggleSelected={toggleSelected} onToggleSelectAll={toggleAll} hasSearch={hasSearch} onResetView={resetView} />",
       "syncNotes": "EmptyState is not an exported component. Copy depends on hasSearch; reset action appears only when onResetView is provided. For source-synced work show both empty and filtered-no-results conditions."
@@ -79,7 +79,7 @@
       "keys": [
         "LoadingState"
       ],
-      "source": "apps/cms/src/components/editor/record-editor.tsx",
+      "source": "src/components/editor/record-editor.tsx",
       "description": "RecordEditor loading/error placeholder while a selected record is fetched.",
       "code": "<RecordEditor.Loading />",
       "syncNotes": "Exported Loading part requires workspace/navigation/session context. It renders a Loading… status when no load error and an alert with Retry and Back to table actions on failure; those states are internal."

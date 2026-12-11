@@ -3,11 +3,11 @@
   "scope": "read_only_product_source",
   "component": {
     "name": "Toggle / Switch",
-    "module": "apps/cms/src/components/atoms/toggle.tsx",
+    "module": "src/components/atoms/toggle.tsx",
     "directExport": "export function Toggle",
-    "exportBarrel": "apps/cms/src/components/atoms/editor.ts",
+    "exportBarrel": "src/components/atoms/editor.ts",
     "exportBarrelName": "Toggle",
-    "exportBoundary": "Editor-only atoms barrel; Toggle is not re-exported by apps/cms/src/components/atoms/index.ts. The ToggleProps type is private and not exported.",
+    "exportBoundary": "Editor-only atoms barrel; Toggle is not re-exported by src/components/atoms/index.ts. The ToggleProps type is private and not exported.",
     "props": {
       "checked": {
         "type": "boolean",
@@ -59,7 +59,7 @@
     "responsive": "No breakpoints, width overrides, coarse-pointer minimum, or responsive rules. Track remains 32x18; the overall row hugs the switch and state text."
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css and apps/cms/src/components/atoms/styles.ts; Figma IDs from docs/design-system/figma-state.json and values/aliases from docs/design-system/figma-variables.json.",
+    "source": "src/theme.css and src/components/atoms/styles.ts; Figma IDs from docs/design-system/figma-state.json and values/aliases from docs/design-system/figma-variables.json.",
     "sourceTheme": "The product CSS defines a dark CMS theme. The shared Figma Theme collection also has Light mode, but the Toggle source has no product Light-mode palette/state mapping.",
     "colors": {
       "trackOff": {
@@ -134,7 +134,7 @@
         "variableId": "VariableID:6:197"
       }
     },
-    "focusRing": "focusRing = focus-visible 2px solid Theme/color/accent outline with 2px offset; imported from apps/cms/src/components/atoms/styles.ts."
+    "focusRing": "focusRing = focus-visible 2px solid Theme/color/accent outline with 2px offset; imported from src/components/atoms/styles.ts."
   },
   "interaction": {
     "semantics": "Base UI Switch.Root renders a role=switch control with aria-checked reflecting checked and a hidden checkbox input. It associates to the surrounding Base UI Field label automatically; the Toggle also wraps the visual row in a label element.",
@@ -148,7 +148,7 @@
   "compositionExamples": [
     {
       "kind": "FormField Boolean control",
-      "source": "apps/cms/src/components/editor/field-control.tsx:390-394",
+      "source": "src/components/editor/field-control.tsx:390-394",
       "jsx": "<FormField error={error} description={field.helpText} label={field.label} required={field.required}>\n  <Toggle checked={Boolean(value)} onChange={(checked) => onUpdateValue(field.key, checked)} />\n</FormField>",
       "assembly": "FormField owns the schema field's external label, description, required marker and error. Toggle owns the switch row and the dynamic On/Off state text. Boolean values are passed as controlled state and updates are forwarded to the record field callback."
     },
@@ -167,7 +167,7 @@
       "Switch/Off": "61:196",
       "Switch/On": "61:200"
     },
-    "sourceMap": "docs/design-system/component-source-map.json maps Switch/Off and Switch/On to apps/cms/src/components/atoms/toggle.tsx."
+    "sourceMap": "docs/design-system/component-source-map.json maps Switch/Off and Switch/On to src/components/atoms/toggle.tsx."
   },
   "designAcceptance": [
     "Use exactly the two public source states represented by the ledger: checked=false (Off) and checked=true (On); preserve state label text.",
@@ -178,32 +178,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/toggle.tsx",
+      "path": "src/components/atoms/toggle.tsx",
       "lines": "1-24",
       "supports": "Toggle props, controlled behavior, exact JSX, classes, state text and Base UI Field-label note."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "1-13",
       "supports": "Toggle is exported only by the editor-only atoms barrel."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "1-25",
       "supports": "Shell atoms barrel does not export Toggle."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "10-16",
       "supports": "Shared focus-visible outline, accent, width and offset."
     },
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "35-55",
       "supports": "FormField's Base UI Field label/description context and wrapper composition."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "390-394",
       "supports": "Boolean field call site and controlled record update."
     },
@@ -213,7 +213,7 @@
       "supports": "Read-only mode field demo caller."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-38, 58-65",
       "supports": "Dark theme color and typography values."
     },

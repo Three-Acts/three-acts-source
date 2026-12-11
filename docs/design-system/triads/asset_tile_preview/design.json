@@ -210,7 +210,7 @@
     "specimenRowFill": "No fill (transparent over the section background); white default fill removed from layout-only horizontal row 133:3526."
   },
   "sourceParity": [
-    "The compact master is 96×96, clipped, with bg-cms-bg and rounded-cms bindings, matching the no-ratio source branch at apps/cms/src/components/atoms/asset-tile.tsx:58–70.",
+    "The compact master is 96×96, clipped, with bg-cms-bg and rounded-cms bindings, matching the no-ratio source branch at src/components/atoms/asset-tile.tsx:58–70.",
     "The only Figma component property is a Children SLOT representing the source children prop; no aspectRatio variant, media-specific prop, or interaction was invented.",
     "The numeric ratio branch is described in the component metadata and shown as three geometry-only specimens for compact, 16:9 wide-row, and 16:9 max-width states. The source remains numeric and no finite ratio variant is implied.",
     "The documentation code layer shows the actual internal Preview renderer. The intro explicitly identifies AssetTile.Preview as a property on the AssetTile compound object, not an independent named export.",
@@ -296,9 +296,9 @@
       "133:3523 → 62:3303 → PAGE 6:272 (Components — Fields)"
     ],
     "sourceReferences": [
-      "apps/cms/src/components/atoms/asset-tile.tsx:58–70",
-      "apps/cms/src/components/atoms/asset-tile.tsx:188–201",
-      "apps/cms/src/theme.css:10–12"
+      "src/components/atoms/asset-tile.tsx:58–70",
+      "src/components/atoms/asset-tile.tsx:188–201",
+      "src/theme.css:10–12"
     ],
     "fontFamilies": {
       "documentation": "Inter",

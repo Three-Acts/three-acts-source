@@ -14,7 +14,7 @@
       "Field/ReadOnly"
     ],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/form-field.tsx"
+      "src/components/atoms/form-field.tsx"
     ],
     "ledgerLookupOnly": {
       "source": "docs/design-system/figma-state.json",
@@ -31,8 +31,8 @@
     "kind": "Single React wrapper around Base UI Field.Root; child controls are supplied by callers.",
     "export": {
       "name": "FormField",
-      "path": "apps/cms/src/components/atoms/form-field.tsx:40-79",
-      "barrel": "apps/cms/src/components/atoms/index.ts:11",
+      "path": "src/components/atoms/form-field.tsx:40-79",
+      "barrel": "src/components/atoms/index.ts:11",
       "refForwarding": false
     },
     "props": {
@@ -118,7 +118,7 @@
       "errorAndRequiredColor": "cms-danger #E4715C.",
       "childControl": "Not sized/styled by FormField. Typical Input child is independently min-height 28px and w-full, but this is owned by inputVariants, not this wrapper."
     },
-    "tokenSource": "apps/cms/src/theme.css:10-12, 23-25, 43, 63-64, 76-79; Tailwind spacing utilities in form-field.tsx:44,54,58,63,66,71,76.",
+    "tokenSource": "src/theme.css:10-12, 23-25, 43, 63-64, 76-79; Tailwind spacing utilities in form-field.tsx:44,54,58,63,66,71,76.",
     "note": "No FormField component-specific border or control token exists. Keep child input/control token mapping sourced from its own component triad."
   },
   "states": {
@@ -137,22 +137,22 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/screens/login-screen.tsx:42-67",
+      "path": "src/screens/login-screen.tsx:42-67",
       "fact": "Email and password fields are inside a Base UI Form. FormField gets required and keyed messages; the Input also gets native required. Submission validation displays messages below the field and focuses the first invalid control.",
       "exactJsx": "<FormField label=\"Email\" messages={{ valueMissing: \"Enter your email address.\", typeMismatch: \"Enter a full email address, like name@studio.com.\" }} required>\n  <Input autoComplete=\"email\" onChange={(event) => setEmail(event.target.value)} required type=\"email\" value={email} />\n</FormField>"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:377-386",
+      "path": "src/components/editor/field-control.tsx:377-386",
       "fact": "Model-driven textarea field passes help, external error, label, and required through FormField; native required and controlled value go to Textarea. Textarea minimum height is caller-selected and not imposed by FormField.",
       "exactJsx": "<FormField error={error} description={field.helpText} label={field.label} required={field.required}>\n  <Textarea className={cn(\"resize-y\", fieldSize(field) === \"long\" ? \"min-h-72\" : \"min-h-22\")} onChange={(event) => onUpdateValue(field.key, event.target.value)} required={field.required} value={String(value)} />\n</FormField>"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:275-300",
+      "path": "src/components/editor/field-control.tsx:275-300",
       "fact": "CodeEditor is an external composite. Caller threads htmlFor, labelId, and descriptionId explicitly; it separately receives the matching id, labelledBy, describedBy, readOnly and required props.",
       "exactJsx": "<FormField error={error} description={field.helpText} descriptionId={descriptionId} htmlFor={uploadId} label={field.label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>\n  <CodeEditor id={uploadId} labelledBy={labelId} describedBy={field.helpText ? descriptionId : undefined} readOnly={fieldReadOnly} required={field.required} value={fieldReadOnly ? formatJsonDisplay(value) : String(value)} />\n</FormField>"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:335-370",
+      "path": "src/components/editor/field-control.tsx:335-370",
       "fact": "The generic read-only display branch omits `required`; its child is a caller-composed div using inputVariants({tone:\"display\"}), whitespace-preserving text, and a trailing lock/calculator tooltip icon. The visual display treatment is not produced by FormField.",
       "exactJsx": "<FormField error={error} description={field.helpText} label={field.label}>\n  <div className={cn(inputVariants({ tone: \"display\" }), \"min-w-0 whitespace-pre-wrap pr-8\", field.type === \"textarea\" && \"min-h-13 items-start py-1.5\")}>\n    {readOnlyDisplay(field, shown)}\n  </div>\n</FormField>"
     },
@@ -173,32 +173,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "5-80",
       "supports": "Public props, internal Base UI Field composition, styling, associations, validation, required marker, and exact error precedence."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "11",
       "supports": "FormField is the only public barrel export for this wrapper."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "10-12,23-25,43,63-64,76-79",
       "supports": "Font stacks, semantic colors, text-ui scale, radius context and spacing grid."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "133-155",
       "supports": "Child control sizing/style context and separate caller-owned display tone; not FormField styling."
     },
     {
-      "path": "apps/cms/src/screens/login-screen.tsx",
+      "path": "src/screens/login-screen.tsx",
       "lines": "42-67",
       "supports": "Required + keyed validation messages composition and child required attr."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "275-300,335-370,377-386",
       "supports": "External label/description association, read-only display, and model-driven child/control composition."
     },

@@ -6,7 +6,7 @@
   "codeArtifact": {
     "path": "/tmp/three-acts-figma-triads/tag_input/code.json",
     "sha256": "405afb907a437423134ae509455093b319eaebd50708a283c09420253eb77188",
-    "sourcePath": "apps/cms/src/components/atoms/tag-input.tsx"
+    "sourcePath": "src/components/atoms/tag-input.tsx"
   },
   "figma": {
     "fileKey": "KYhh7BX4OwVVbUPkaRwN7Z",
@@ -171,14 +171,14 @@
       "instanceId": "67:1390",
       "status": "Synced",
       "sourceTextNodeId": "I67:1390;56:12",
-      "sourceText": "apps/cms/src/components/atoms/tag-input.tsx"
+      "sourceText": "src/components/atoms/tag-input.tsx"
     },
     "summaryNodeId": "67:1394",
     "codeExample": {
       "instanceId": "67:1395",
       "textNodeId": "I67:1395;38:57",
       "text": "<FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>\n  <TagInput onChange={(next) => onUpdateValue(field.key, next)}\n    readOnly={fieldReadOnly} required={field.required} value={String(value ?? \"\")} />\n</FormField>",
-      "source": "apps/cms/src/components/editor/field-control.tsx:327-332"
+      "source": "src/components/editor/field-control.tsx:327-332"
     },
     "examples": [
       {

@@ -27,7 +27,7 @@ export default tseslint.config(
     }
   },
   {
-    files: ["apps/api/**/*.ts"],
+    files: ["tests/**/*.ts", "{vite.config,vercel}.ts"],
     languageOptions: {
       globals: globals.node
     }

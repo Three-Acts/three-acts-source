@@ -152,8 +152,8 @@
     "codeArtifact": "/tmp/three-acts-figma-triads/glyph_chevron_down/code.json",
     "runtimeCallsites": [
       "apps/cms/src/components/workspace/top-bar.tsx:54 and :82 (12px)",
-      "apps/cms/src/components/atoms/split-button.tsx:39 (14px) and :78 (13px)",
-      "apps/cms/src/components/atoms/number-input.tsx:41 (11px)"
+      "src/components/atoms/split-button.tsx:39 (14px) and :78 (13px)",
+      "src/components/atoms/number-input.tsx:41 (11px)"
     ],
     "note": "This task owns only Icon/ChevronDown master 17:18. The shared Icons catalog, documentation, token/style foundation, other glyphs, and product source remain owned elsewhere and were not edited. The glyph is decorative; containing controls own interaction and accessible naming."
   },

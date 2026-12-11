@@ -37,11 +37,11 @@
     "sha256": "b474a357d85d4c07108c35b86169f497b986bf81018561d6ce662037ca8a126b"
   },
   "sourceOfTruth": [
-    "apps/cms/src/components/editor/editor-section.tsx:1-17",
-    "apps/cms/src/components/editor/index.ts:1-3",
-    "apps/cms/src/components/atoms/styles.ts:70",
-    "apps/cms/src/theme.css:10,17,23,58-64,90-91",
-    "apps/cms/src/components/editor/record-editor.tsx:894-899"
+    "src/components/editor/editor-section.tsx:1-17",
+    "src/components/editor/index.ts:1-3",
+    "src/components/atoms/styles.ts:70",
+    "src/theme.css:10,17,23,58-64,90-91",
+    "src/components/editor/record-editor.tsx:894-899"
   ],
   "discovery": {
     "codeConnect": "No EditorSection Code Connect file exists beside the source. Native Code Connect remains outside this manual sync documentation.",
@@ -260,7 +260,7 @@
     "editableSource": {
       "instanceId": "69:614",
       "property": "Code#38:5",
-      "sourcePath": "apps/cms/src/components/editor/record-editor.tsx:894-899",
+      "sourcePath": "src/components/editor/record-editor.tsx:894-899",
       "jsx": "{groupEditorFields(collection.fields, editable).map((group) => (\n  <EditorSection key={group.title} level={3} title={group.title}>\n    {group.fields.map((field) => (\n      <FieldSlot editable={editable} error={errors.get(field.key)} field={field} fields={collection.fields} key={field.key} />\n    ))}\n  </EditorSection>\n))}"
     },
     "individualExample": {

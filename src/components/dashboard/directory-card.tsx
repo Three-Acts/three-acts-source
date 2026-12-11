@@ -1,0 +1,123 @@
+import type { MouseEventHandler, ReactNode } from "react";
+import { Globe } from "lucide-react";
+import { cn } from "../../lib/class-names";
+import { websiteHost } from "../../lib/format";
+import { Avatar, iconButtonVariants, Skeleton, Tooltip } from "../atoms";
+import { DashboardIcon } from "./dashboard-icon";
+import type { DirectoryView } from "./page-header";
+
+type DirectoryCardProps = {
+  /** The ⋯ menu. */
+  menu?: ReactNode;
+  detail: string;
+  href: string;
+  /** Keeps a plain click inside the dashboard; omit for a full page load (opening the editor). */
+  onOpen?: MouseEventHandler<HTMLAnchorElement>;
+  name: string;
+  view: DirectoryView;
+} & (
+  | { kind: "workspace"; logoUrl?: string; /** One tile per site, up to four: its preview image when it has one. */ tiles: (string | undefined)[] }
+  | { kind: "site"; previewImageUrl?: string; /** The live website, for the Visit button. */ siteUrl?: string }
+);
+
+/** The whole card opens it; the buttons sit above that link. */
+const cardClass = cn(
+  "group/card relative flex overflow-hidden rounded-cms-lg border border-cms-line-strong bg-cms-surface transition-colors hover:border-cms-track",
+  "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-solid has-[a[data-card-link]:focus-visible]:outline-cms-accent"
+);
+
+
+/** A client workspace or a site on the dashboard, as a grid card or a list row. */
+export function DirectoryCard(props: DirectoryCardProps) {
+  const { detail, href, menu, name, onOpen, view } = props;
+  const visit = props.kind === "site" && props.siteUrl ? props.siteUrl : undefined;
+  const mark = props.kind === "workspace"
+    ? <Avatar name={name} shape="workspace" size={view === "grid" ? "md" : "lg"} src={props.logoUrl} />
+    : view === "list"
+      ? <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-cms border border-cms-line-strong bg-cms-raised text-cms-muted">{props.previewImageUrl ? <img alt="" className="size-full object-cover" src={props.previewImageUrl} /> : <DashboardIcon name="monitor" />}</span>
+      : <Avatar name={name} shape="workspace" size="md" />;
+
+  const text = (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <a className="truncate text-ui-lg font-semibold text-cms-text outline-none after:absolute after:inset-0 after:content-['']" data-card-link="" href={href} onClick={onOpen}>
+        {name}
+      </a>
+      <span className="truncate text-ui text-cms-subtle">{detail}</span>
+    </div>
+  );
+
+  const actions = (
+    <div className="relative z-10 flex shrink-0 items-center gap-1">
+      {visit ? (
+        <Tooltip content={`Visit ${websiteHost(visit)}`}>
+          <a aria-label={`Visit ${websiteHost(visit)}`} className={iconButtonVariants({ tone: "bare", size: "sm" })} href={visit} rel="noreferrer" target="_blank">
+            <Globe aria-hidden="true" size={14} />
+          </a>
+        </Tooltip>
+      ) : null}
+      {menu}
+    </div>
+  );
+
+  if (view === "list") {
+    return (
+      <li className={cn(cardClass, "h-14.5 items-center gap-3 pl-2 pr-3")}>
+        {mark}
+        {text}
+        {actions}
+      </li>
+    );
+  }
+
+  return (
+    <li className={cn(cardClass, "flex-col")}>
+      {props.kind === "workspace" ? (
+        <div className="grid aspect-[336/212] grid-cols-2 content-start gap-1 border-b border-cms-line-strong bg-cms-raised p-1">
+          {props.tiles.slice(0, 4).map((image, index) => (
+            <span className="grid aspect-[13/8] place-items-center overflow-hidden rounded-cms-sm bg-cms-surface text-cms-muted" key={index}>
+              {image ? <img alt="" className="size-full object-cover" src={image} /> : <DashboardIcon name="monitor" />}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="grid aspect-[336/210] place-items-center overflow-hidden border-b border-cms-line-strong bg-cms-raised text-cms-muted">
+          {props.previewImageUrl ? <img alt="" className="size-full object-cover" src={props.previewImageUrl} /> : <DashboardIcon name="monitor-32" />}
+        </div>
+      )}
+      <div className="flex items-center gap-3 px-3 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {mark}
+          {text}
+        </div>
+        {actions}
+      </div>
+    </li>
+  );
+}
+
+/** A card's shape while the directory loads. */
+export function DirectoryCardSkeleton({ view }: { view: DirectoryView }) {
+  if (view === "list") {
+    return (
+      <li aria-hidden="true" className="flex h-14.5 items-center gap-3 rounded-cms-lg border border-cms-line-strong bg-cms-surface pl-2 pr-3">
+        <Skeleton className="size-10 rounded-cms" />
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-3 w-35" />
+          <Skeleton className="h-2.5 w-20" />
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li aria-hidden="true" className="flex flex-col overflow-hidden rounded-cms-lg border border-cms-line-strong bg-cms-surface">
+      <div className="aspect-[336/212] border-b border-cms-line-strong bg-cms-raised" />
+      <div className="flex items-center gap-2 px-3 py-2">
+        <Skeleton className="size-9 rounded-cms" />
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-3 w-35" />
+          <Skeleton className="h-2.5 w-20" />
+        </div>
+      </div>
+    </li>
+  );
+}

@@ -54,11 +54,11 @@
       "evidence": "line 1 JSON property Loader2; static 24x24 single-path donor, round 2-unit stroke and loader-circle/loader-2 classes. Its #000000 is donor encoding, not the React runtime color."
     },
     {
-      "path": "apps/cms/src/components/atoms/toast.tsx",
+      "path": "src/components/atoms/toast.tsx",
       "evidence": "lines 4, 25-29; loading tone uses Loader2 size 14 with animate-spin; the component has no explicit aria prop so Lucide default hiding applies."
     },
     {
-      "path": "apps/cms/src/components/workspace/publish-review.tsx",
+      "path": "src/components/workspace/publish-review.tsx",
       "evidence": "lines 2, 98-101; queue-loading status shows aria-hidden Loader2 size 13 with animate-spin."
     },
     {
@@ -66,7 +66,7 @@
       "evidence": "lines 2, 72-90; publishing button uses aria-hidden Loader2 size 12 with animate-spin; live progress uses size 13, animate-spin and text-cms-pending."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "evidence": "lines 3, 108-112; uploading replacement state uses aria-hidden Loader2 size 20, animate-spin and text-cms-muted beside uploadingLabel."
     },
     {
@@ -116,11 +116,11 @@
       "sha256": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd"
     },
     {
-      "path": "apps/cms/src/components/atoms/toast.tsx",
+      "path": "src/components/atoms/toast.tsx",
       "sha256": "e5d484302b3e64b7bfcb8411e245174b66e159451c441ea6df5d4e746b0c0b24"
     },
     {
-      "path": "apps/cms/src/components/workspace/publish-review.tsx",
+      "path": "src/components/workspace/publish-review.tsx",
       "sha256": "87ae4e9d0d8f5c80659e3045f94b7aa4e3ba4eabfbf2e474ca934a6791d154f4"
     },
     {
@@ -128,7 +128,7 @@
       "sha256": "0ff52a1b518f772323b62a296ddd30eab31e658afc0732da0bd83ae45a3e85ae"
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "sha256": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195"
     },
     {
@@ -179,14 +179,14 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/toast.tsx",
+      "path": "src/components/atoms/toast.tsx",
       "lines": "4, 25-29",
       "jsx": "import { Loader2 } from \"lucide-react\";\n\nconst toneStyles = { loading: { icon: <Loader2 size={14} className=\"animate-spin\" /> } };",
       "context": "Loading toast tone; size 14, caller CSS spins the icon, and Lucide default aria-hidden applies.",
       "nominalRenderedStrokePx": 1.166667
     },
     {
-      "path": "apps/cms/src/components/workspace/publish-review.tsx",
+      "path": "src/components/workspace/publish-review.tsx",
       "lines": "2, 98-101",
       "jsx": "<p role=\"status\"><Loader2 aria-hidden=\"true\" className=\"animate-spin\" size={13} />Checking the publish queue…</p>",
       "context": "Decorative 13px spinner in the queue-loading status paragraph.",
@@ -203,7 +203,7 @@
       ]
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "lines": "3, 108-112",
       "jsx": "<Loader2 aria-hidden=\"true\" className=\"animate-spin text-cms-muted\" size={20} />\n<span>{uploadingLabel}</span>",
       "context": "Decorative 20px spinner replaces normal drop-zone content while uploading and sits beside the visible uploading label.",

@@ -120,7 +120,7 @@
   },
   "apiAndUsage": {
     "publicSource": "import { GripVertical } from \"lucide-react\"; — decorative SVG glyph with no Figma state, variants, or interaction.",
-    "truthfulCaller": "apps/cms/src/components/editor/multi-reference-control.tsx:60-69 renders <GripVertical aria-hidden=\"true\" size={13} /> inside the labeled BareIconButton receiving SortableList handleProps.",
+    "truthfulCaller": "src/components/editor/multi-reference-control.tsx:60-69 renders <GripVertical aria-hidden=\"true\" size={13} /> inside the labeled BareIconButton receiving SortableList handleProps.",
     "responsibility": "The host button/list supplies the accessible name, pointer drag handling, keyboard reorder behavior, and disabled state; these are not glyph behavior."
   },
   "changedNodeIds": [],

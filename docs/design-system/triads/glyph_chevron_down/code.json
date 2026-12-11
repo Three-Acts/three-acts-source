@@ -47,11 +47,11 @@
       "evidence": "lines 54 and 82; two decorative 12px uses, second rotates while popup is open"
     },
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "evidence": "lines 30-40 and 72-79; 14px SplitButton glyph and 13px MenuButton glyph"
     },
     {
-      "path": "apps/cms/src/components/atoms/number-input.tsx",
+      "path": "src/components/atoms/number-input.tsx",
       "evidence": "lines 34-42; 11px decrement glyph inside NumberField.Decrement"
     }
   ],
@@ -117,19 +117,19 @@
       "context": "Publish button popup indicator; rotates on open"
     },
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "line": 39,
       "jsx": "<ChevronDown size={14} />",
       "context": "SplitButton menu trigger"
     },
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "line": 78,
       "jsx": "<ChevronDown size={13} />",
       "context": "MenuButton trigger"
     },
     {
-      "path": "apps/cms/src/components/atoms/number-input.tsx",
+      "path": "src/components/atoms/number-input.tsx",
       "line": 41,
       "jsx": "<ChevronDown size={11} />",
       "context": "NumberField decrement control; accessible label is on the parent control"

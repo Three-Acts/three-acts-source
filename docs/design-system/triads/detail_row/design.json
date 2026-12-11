@@ -149,7 +149,7 @@
       "heading": "Internal anatomy · two-row label/value pair",
       "codeInstanceId": "132:3363",
       "exactJsx": "<DetailRow label=\"Item ID\">\n  <code className=\"break-all\">{id}</code>\n</DetailRow>",
-      "source": "apps/cms/src/components/editor/record-editor.tsx:959"
+      "source": "src/components/editor/record-editor.tsx:959"
     },
     "anatomySpecimen": {
       "frameId": "132:3378",
@@ -180,7 +180,7 @@
     "composedExample": {
       "heading": "Actual caller · RecordEditor Item details",
       "codeInstanceId": "132:3384",
-      "source": "apps/cms/src/components/editor/record-editor.tsx:954-960",
+      "source": "src/components/editor/record-editor.tsx:954-960",
       "exactJsx": "<EditorSection level={3} title=\"Item details\">\n  <div className=\"grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2\">\n    {publishable && status ? <DetailRow label=\"Publish status\"><StatusPill live={hasLive} status={status} /></DetailRow> : null}\n    <DetailRow label=\"Created\"><span className=\"tabular-nums\">{formatDateTime(createdAt)}</span></DetailRow>\n    <DetailRow label=\"Modified\"><span className=\"tabular-nums\">{formatDateTime(modifiedAt)}</span></DetailRow>\n    <DetailRow label=\"Item ID\"><code className=\"break-all\">{id}</code></DetailRow>\n  </div>\n</EditorSection>",
       "compositionSpecimenId": "132:3386",
       "rows": [

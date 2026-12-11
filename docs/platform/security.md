@@ -2,45 +2,44 @@
 
 ## Scope model
 
-| Level | Purpose | How the platform identifies it |
+| Level | Purpose | Resolution |
 | --- | --- | --- |
-| Three Acts | Agency staff and platform oversight | The agency store's staff identities and permissions. |
-| Client organisation | Client ownership and staff access | A workspace with an immutable key. A workspace's editable address appears in Source URLs. |
-| Project | Groups sites that belong to a business project | A project key belongs to one workspace. An existing site with no explicit project appears in a compatibility project for that site. Source supports creating and renaming explicit projects and assigning new sites. Reassigning existing sites and deleting projects are roadmap items. |
-| Website or application | API consumer and current data and deployment boundary | An immutable site slug within the workspace. A legacy request with a workspace key and no site header selects `main`. |
+| Three Acts | Agency staff and oversight | Agency identities and grant rules. |
+| Client organisation | Client ownership and staff access | Workspace with an immutable API key and an editable address for Source URLs. |
+| Project | Groups related sites and authorises deliberate sharing | Project key within one workspace. A legacy site keeps an implicit project and its existing data identity. |
+| Website or application | API context for content, operational data, assets and deployments | Immutable site slug within a workspace. Legacy requests with a workspace key and no site header select `main`. |
 
-Send `X-Workspace` with the immutable workspace key and `X-Site` with the site slug. In the Astro template these are `PUBLIC_WORKSPACE` and `PUBLIC_SITE`. The API resolves the site within the workspace before a scoped operation. Headers and publishable identifiers are routing inputs. Private reads and writes require separate API authorisation.
+Send the immutable workspace key in `X-Workspace` and the site slug in `X-Site`. In Web the corresponding settings are `PUBLIC_WORKSPACE` and `PUBLIC_SITE`. These identifiers select context. The API separately checks the user, permission, enabled capability and record ownership for private operations. Hosted sites retain their assigned databases, credentials, media and deployment targets. Workspace address and project display name changes preserve those assignments. [Workspace setup](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/client-workspaces.md)
 
-A hosted site has its own configured database. Normal content reads, shopper identities and sessions, form submissions, commerce data and deploy credentials follow the site boundary. Existing site keys, storage namespaces and deployment targets survive workspace address or project display-name changes. Sharing operational data requires a future opt-in domain migration with a tested data and permission model.
+## Staff and customer boundaries
 
-## Opt-in project editorial reads
+- Agency owners and administrators can exercise agency administration. Agency editors need access to the selected workspace. A client workspace member has the role granted there. The API rechecks current membership and role for management operations.
+- The API owns effective capabilities. Workspace users can read the authorised site's configuration through the agency management contract. A user with site management permission can change the override. An empty override disables optional features. Inherited settings apply when the override is cleared. Source renders the management controls available for the selected site and user. Web reads the effective capabilities at build time and needs a rebuild to reflect changes in the generated release. The API enforces site configuration and permissions on protected operations. Other instances can take approximately five seconds to refresh the cached agency configuration.
+- Shopper account endpoints and order history are scoped to the active shopper and their site. An explicitly approved project can resolve certain operations through its designated owner. Each requester site still validates its own session. A stale or wrong-site session cannot supply access.
+- Public content APIs expose published snapshots. A static build can embed public content and media references. Keep drafts, orders, private files, entitlements and session material out of generated assets and public caches.
 
-The operator can allow a site in an explicit project to read selected public snapshots from another registered site in that project. Configure one source site slug and an allowlist of editorial collection IDs. Use `WORKSPACE_<WORKSPACE_KEY>__PROJECT_<PROJECT_KEY>_SHARED_CONTENT` with the immutable keys uppercased and hyphens replaced by underscores.
+Use a per-request server SDK client and carry only the current request's session. Store provider credentials, service keys, session-signing secrets and deployment hooks in the API environment. Keep credentials, tokens, personal information and storage links out of analytics and diagnostics. [HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md) · [Session implementation](https://github.com/Three-Acts/three-acts-api/blob/main/src/services/auth/sessions.ts)
 
-```dotenv
-WORKSPACE_ACME__PROJECT_SHOP_SHARED_CONTENT='{"sourceSite":"store","collections":["articles"]}'
-```
+## Approved project sharing
 
-The SDK resolves the reader's workspace and site as usual. The API selects the project and the source site from its own registry for `GET /api/content/project/collections/:collectionId/records`. The route reads public published snapshots. Drafts, customer data, changes and private media remain in their existing site workflows. Ordinary published reads still use the requesting site's content. Verify the allowlisted collection through a sibling site and its denial from a different project or organisation. [Project content HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/platform/docs/http-contract.md)
+### Published editorial collections
 
-## Authorisation
+A project can grant its member sites public read access to allowlisted published collections from one registered source site. The operator configures `WORKSPACE_<WORKSPACE_KEY>__PROJECT_<PROJECT_KEY>_SHARED_CONTENT`, with keys uppercased and hyphens replaced by underscores. The SDK's published-content client exposes `listProjectRecords(collectionId)` through `GET /api/content/project/collections/:collectionId/records`. The reader's registered workspace and site determine the project. The source site's published snapshot and collection access rules still apply. Ordinary reads continue to use each site's own content. [Project content contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md)
 
-The API distinguishes Three Acts staff, client workspace members and shopper identities.
+### Shopper accounts and order history
 
-- Agency owners and admins exercise agency-wide administration through agency roles. An agency editor needs access to the workspace they are opening. Workspace members carry the roles the workspace grants them. The agency-backed API checks the current stored role for management actions. The legacy environment-backed mode checks the configured editor membership.
-- An authenticated editor's access is validated for the selected workspace and site. A shopper session belongs to one site. Account and order routes apply ownership checks as well as site context. Role and identity checks belong in API handlers, even when the interface hides an action.
-- Site features control eligible operations and corresponding management surfaces. Keep the API feature configuration and Web preset aligned. Feature availability describes a site's configuration. User access is evaluated separately.
-- Public editorial responses use published snapshots. The static build can include public pages, redirects and media references. Keep drafts, customer data, entitlements, order information and session material outside generated files and public caches.
-- An API-backed editor upload can obtain a short-lived R2 PUT URL after authorisation, scoped to the selected site's object key. Main-site assets preserve `/<workspace>/`. Other sites use `/<workspace>/sites/<site>/`. The public asset origin serves public media and belongs on a separate host from Source and the website. Delivery of private files requires a dedicated access-controlled flow.
+A project with a store and customer portal can opt in through `WORKSPACE_<WORKSPACE_KEY>__PROJECT_<PROJECT_KEY>_SHARED_SHOP`. The configuration identifies one owning `sourceSite`, approved `memberSites` and a `sessionVersion`. The owner and each member must belong to the same explicit project. The owner enables Auth and Commerce. A portal enables Auth and can enable Order history without Commerce. A portal with existing local orders, customers or identities requires a reviewed reconciliation before the binding is usable.
 
-Provider credentials, database service keys, deployment hooks, session-signing secrets and private webhooks belong in the API deployment's secret manager. Keep them outside every browser configuration or package. A server-side SDK instance handling user requests should live for one request and carry only that request's authorised session. Tokens and personal information stay out of analytics and diagnostic messages.
+The owner remains authoritative for inventory, orders, Finance and staff People management. An approved portal can register or sign in shoppers, edit their own profiles and read orders whose customer identity matches the active account. Project order ownership uses the customer ID. Shopper credentials are validated against the requesting site and the applicable project owner and session version. A shopper signs in separately on each site. Keep separate site databases and rotate the binding's session version when changing the ownership arrangement. Plan a new site session realm when rolling back. [Project shop implementation](https://github.com/Three-Acts/three-acts-api/blob/main/src/services/shop/project-shop.ts)
 
-## Boundaries to verify
+The sharing modes are independent. Project membership alone leaves shopper data, content, private files, form submissions and other operational records in their normal site boundaries.
 
-- A workspace editor can open the assigned workspace and is denied an unrelated workspace. A legitimate role change is enforced on a subsequent request.
-- A shopper can see their own account and order history on their site. The same session is refused in a different site even when both sites belong to the same client.
-- An unpublished change stays absent from public results and prebuilt HTML until publication and rebuild. Drafts and operational records stay inaccessible through public content routes.
-- A disabled feature is refused by the API as well as absent from the relevant website experience. Source renders the management capabilities the API authorises.
-- Scoped responses, signing and deploy status use the intended site. Use isolated integration fixtures and include discarded sessions, disabled identities and failed provider operations in representative tests.
+## Media and Finance
 
-Implementation authorities are the API's [workspace resolver](https://github.com/Three-Acts/three-acts-api/blob/main/platform/apps/api/api/_lib/workspaces.ts), [session boundary](https://github.com/Three-Acts/three-acts-api/blob/main/platform/apps/api/api/_lib/auth/sessions.ts), [agency rules](https://github.com/Three-Acts/three-acts-api/tree/main/platform/apps/api/api/_lib/agency), and [R2 adapter](https://github.com/Three-Acts/three-acts-api/blob/main/platform/apps/api/api/_lib/cms/r2-blob-store.ts).
+- **Public assets.** Source can obtain a short-lived upload grant for the selected site's key. Public asset delivery uses a separate origin and the selected site's path prefix. Legacy main-site paths retain their original layout.
+- **Private files.** Source requires a current CMS editor session and permission for the requested site. The private API rejects a publishing bearer, shopper session and anonymous access. It mediates uploads and uses private storage, separate from the public bucket. The hosted adapter issues a short-lived attachment URL. Handle it as a temporary credential. The local private store exists for isolated verification. [Private media API](https://github.com/Three-Acts/three-acts-api/blob/main/docs/media.md)
+- **Payments.** The API creates an idempotent attempt and records expected amount, currency and scope before redirecting to the configured provider. Stock and discount reservations, provider confirmation, settlement and release are API operations. A webhook must match the verified provider event and the stored attempt. A guest can read status with the scoped secret. Authenticated shoppers can read their own result. Staff reconciliation requires its own authorisation. [Finance API](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md)
+
+## Verification boundaries
+
+Use access proofs spanning organisations, projects, sites and individual shoppers. Test a permitted operation and its relevant denial. Include modified roles, expired or wrong-site sessions, private files, disabled capabilities, draft visibility, denied project membership, repeated payment events and interrupted settlement. Exercise local isolated data and provider fixtures for the code handoff. Check actual storage permissions, signing and deployment against the intended environment during any future gated rollout. [Acceptance matrix](acceptance.md) · [Verification](verification.md)

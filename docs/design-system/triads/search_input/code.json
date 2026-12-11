@@ -34,7 +34,7 @@
     "export": {
       "name": "SearchInput",
       "path": "apps/cms/src/components/atoms/search-input.tsx:18-41",
-      "barrel": "apps/cms/src/components/atoms/index.ts:19",
+      "barrel": "src/components/atoms/index.ts:19",
       "refForwarding": false
     },
     "props": {
@@ -116,17 +116,17 @@
         "supports": "SearchInput API, all implementation classes, Base UI wiring, fixed icon/size, accessible label and controlled behavior."
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "19",
         "supports": "Public atoms barrel export."
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "54-58",
         "supports": "wellShadow is the shared cms-well token class."
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "10-25,34-37,58-79,87-100",
         "supports": "Font families, semantic colors, 11.5px/16px UI typography, 4px radius, numeric 4px spacing convention and well shadow."
       }
@@ -146,7 +146,7 @@
       "exactJsx": "<SearchInput\n  className={cn(\"w-55 max-w-full\", className)}\n  inputRender={<input {...inputProps} />}\n  onChange={onChange}\n  placeholder={inputProps.placeholder ?? `Search ${title.toLowerCase()}…`}\n  value={value}\n/>"
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx:387-463 and apps/cms/src/components/settings/redirect-settings-view.tsx:325-356",
+      "path": "src/screens/cms-workspace.tsx:387-463 and src/components/settings/redirect-settings-view.tsx:325-356",
       "fact": "Both collection and Redirects screens place RecordsToolbar.Search inside RecordsToolbar.Root and RecordsToolbar.Actions; `SearchInput` is surfaced there as Search, not used as a standalone search page composition.",
       "exactJsx": "<RecordsToolbar.Root title=\"Articles\">\n  <RecordsToolbar.Title />\n  <RecordsToolbar.Actions>\n    <RecordsToolbar.Search onChange={setSearch} value={search} />\n    <RecordsToolbar.StartSelection onClick={startSelection} />\n  </RecordsToolbar.Actions>\n</RecordsToolbar.Root>"
     }

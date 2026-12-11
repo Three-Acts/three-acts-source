@@ -118,12 +118,12 @@
     "api": "AssetTile.Actions · children: ReactNode · required",
     "behaviorText": "Renders caller-provided children directly in a plain div. The horizontal action row wraps when its available width is insufficient, with 6px gaps between controls and wrapped rows. The caller decides whether the row exists; Replace may be conditional and Delete renders null without onClick. Actions adds no role, label, or event handling.",
     "implementationSource": {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "92-94",
       "jsx": "function Actions({ children }: { children: ReactNode }) {\n  return <div className=\"flex flex-wrap gap-1.5\">{children}</div>;\n}"
     },
     "callerSource": {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "143-158",
       "jsx": "{canReplace || canDelete ? (\n  <AssetTile.Actions>\n    {canReplace ? (\n      <AssetTile.Replace\n        accept={accept}\n        describedBy={rejectedNoteId}\n        inputId={replaceInputId as string}\n        isUploading={isUploading}\n        object={object}\n        onFile={(file) => onReplace?.(file)}\n        onRejected={onRejected}\n      />\n    ) : null}\n    <AssetTile.Delete object={object} onClick={canDelete ? onDelete : undefined} />\n  </AssetTile.Actions>\n) : null}"
     },
@@ -221,8 +221,8 @@
   },
   "validation": {
     "sourceReviewed": [
-      "apps/cms/src/components/atoms/asset-tile.tsx:92-94, 188-201",
-      "apps/cms/src/components/atoms/image-card.tsx:143-158"
+      "src/components/atoms/asset-tile.tsx:92-94, 188-201",
+      "src/components/atoms/image-card.tsx:143-158"
     ],
     "structural": "PASS",
     "visual": "PASS",

@@ -14,32 +14,32 @@
     "worktreeNote": "record-editor-layout.tsx and record-editor.tsx have existing uncommitted edits in Root/ref composition, outside Footer's implementation and behavior. Footer contract below was checked against current working-tree bytes.",
     "files": [
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
         "worktreeModified": true
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
         "worktreeModified": true
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
         "worktreeModified": false
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
         "worktreeModified": false
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "sha256": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
         "worktreeModified": false
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "worktreeModified": false
       },
@@ -56,7 +56,7 @@
     "title": "EditorLayout.Footer",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor-layout.tsx"
+      "src/components/editor/record-editor-layout.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -67,12 +67,12 @@
     "implementation": "Footer",
     "kind": "semantic footer layout wrapper",
     "source": {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "implementationLines": "94-96",
       "exportLine": 94,
       "export": "export function Footer({ className, ...props }: ComponentPropsWithRef<\"footer\">)",
       "exactImplementation": "export function Footer({ className, ...props }: ComponentPropsWithRef<\"footer\">) {\n  return <footer className={cn(\"flex shrink-0 flex-wrap items-center gap-2 border-t border-cms-line px-3 py-2\", className)} {...props} />;\n}",
-      "moduleExportBoundary": "Footer is a named export from record-editor-layout.tsx. apps/cms/src/components/editor/index.ts exports the RecordEditor namespace, EditorSection, DetailRow and FieldControl; it does not expose record-editor-layout.tsx or an EditorLayout namespace. record-editor.tsx privately imports the layout module as Layout; consumer code uses RecordEditor.Footer."
+      "moduleExportBoundary": "Footer is a named export from record-editor-layout.tsx. src/components/editor/index.ts exports the RecordEditor namespace, EditorSection, DetailRow and FieldControl; it does not expose record-editor-layout.tsx or an EditorLayout namespace. record-editor.tsx privately imports the layout module as Layout; consumer code uses RecordEditor.Footer."
     }
   },
   "api": {
@@ -110,7 +110,7 @@
       "themeValue": "#2A2929",
       "designLedgerAlias": "Theme/color/line",
       "designLedgerId": "VariableID:6:210",
-      "themeSource": "apps/cms/src/theme.css:17",
+      "themeSource": "src/theme.css:17",
       "usage": "Top border only. Footer has no source background fill or text color."
     },
     "spacing": [
@@ -145,27 +145,27 @@
   },
   "composition": {
     "directImplementationCaller": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "32, 494-499",
       "fact": "record-editor.tsx privately imports the low-level module as Layout. Its public RecordEditor.Footer obtains compact state and forwards the native footer props/children to Layout.Footer only when not compact.",
       "exactJsx": "export function Footer(props: ComponentPropsWithRef<\"footer\">) {\n  const { compact } = useEditorUi();\n  if (compact) return null;\n  return <Layout.Footer {...props} />;\n}"
     },
     "primaryConsumer": {
       "kind": "Workspace record editor",
-      "path": "apps/cms/src/screens/editor-pane.tsx",
+      "path": "src/screens/editor-pane.tsx",
       "lines": "10-36",
       "fact": "EditorPane composes the session-aware public RecordEditor namespace inside its workspace Root and supplies Duplicate, Discard and Delete as ordinary Footer children. The loading branch returns RecordEditor.Loading. This is the actual consumer-facing composition; this screen does not import EditorLayout.",
       "exactJsx": "<RecordEditor.Footer>\n  <RecordEditor.Duplicate />\n  <RecordEditor.Discard />\n  <RecordEditor.Delete />\n</RecordEditor.Footer>"
     },
     "otherConsumer": {
       "kind": "Redirect settings editor with local record source",
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "270-321",
       "fact": "A second consumer composes RecordEditor.Footer inside RecordEditor.Provider and Root with Duplicate, Discard and Delete children; the session source is local to this screen.",
       "exactJsx": "<RecordEditor.Footer>\n  <RecordEditor.Duplicate />\n  <RecordEditor.Discard />\n  <RecordEditor.Delete />\n</RecordEditor.Footer>"
     },
     "internalUsageShape": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:32, 495-498",
+      "source": "src/components/editor/record-editor.tsx:32, 495-498",
       "jsx": "import * as Layout from \"./record-editor-layout\";\n\n<Layout.Footer>\n  {children}\n</Layout.Footer>",
       "qualification": "Valid private namespace usage, but Layout is an internal import alias and not an EditorLayout export. Application examples should use RecordEditor.Footer and distinguish the wrapper's compact context behavior."
     }
@@ -182,32 +182,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "lines": "94-96",
       "supports": "Exact named Footer export, native ComponentPropsWithRef<'footer'> API, semantic tag, class merge and layout classes."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "32, 41-54, 169-176, 494-499",
       "supports": "Internal Layout namespace, consumer-facing family JSX, compact query and RecordEditor.Footer forwarding behavior."
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1-4",
       "supports": "RecordEditor namespace is exported; record-editor-layout / EditorLayout is not."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx",
+      "path": "src/screens/editor-pane.tsx",
       "lines": "1, 7-38",
       "supports": "Primary caller, loading branch and actual Footer children in the full editor assembly."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "270-321",
       "supports": "Second caller using Footer within an explicit local-source provider."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "17",
       "supports": "Exact #2A2929 value for --color-cms-line."
     },

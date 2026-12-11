@@ -85,7 +85,7 @@
   ],
   "sourceDesignExceptions": [
     "Lucide React defaults to 24×24 with strokeWidth 2 over a 24×24 viewBox; the Figma catalog intentionally sets a canonical 16×16 master with a 1px optical stroke.",
-    "The only product runtime callsite is apps/cms/src/components/atoms/select.tsx at size={13}, yielding an approximately 1.083px rendered stroke. Figma script examples at 12px and 13px are separate from product runtime callsites.",
+    "The only product runtime callsite is src/components/atoms/select.tsx at size={13}, yielding an approximately 1.083px rendered stroke. Figma script examples at 12px and 13px are separate from product runtime callsites.",
     "Lucide's currentColor inherits the Select caller's text-cms-subtle color; the Figma master separately binds both vector strokes to the shared foreground variable VariableID:6:216."
   ],
   "screenshots": {

@@ -3,9 +3,9 @@
   "scope": "read_only_product_source",
   "component": {
     "name": "Checkbox",
-    "module": "apps/cms/src/components/atoms/checkbox.tsx",
+    "module": "src/components/atoms/checkbox.tsx",
     "sourceLines": "1-34",
-    "barrelExport": "apps/cms/src/components/atoms/index.ts:9",
+    "barrelExport": "src/components/atoms/index.ts:9",
     "exports": [
       "Checkbox named function export, re-exported by atoms/index.ts",
       "CheckboxProps is private and not exported",
@@ -85,7 +85,7 @@
     "responsive": "No breakpoint or coarse-pointer enlargement; remains 16x16."
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css",
+    "source": "src/theme.css",
     "designLedgerNamesAndIDs": {
       "Theme/color/surface": "VariableID:6:208",
       "Theme/color/track": "VariableID:6:212",
@@ -110,12 +110,12 @@
   },
   "useSites": [
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx:130",
+      "path": "src/components/workspace/record-table.tsx:130",
       "jsx": "<Checkbox ariaLabel=\"Select all\" checked={allSelected} indeterminate={someSelected && !allSelected} onChange={onToggleSelectAll} />",
       "context": "Live Checkbox in record-table header selection column; accessible name is Select all."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx:181-193",
+      "path": "src/components/workspace/record-table.tsx:181-193",
       "context": "Record rows draw an aria-hidden presentational span mirroring the checkbox. The source comment says a live checkbox cannot nest inside the focusable row. This is caller composition, not a Checkbox public part."
     }
   ],
@@ -127,11 +127,11 @@
     "Bind available design variables for colors, size, radius, border, and zero spacing."
   ],
   "sourceEvidence": [
-    "apps/cms/src/components/atoms/checkbox.tsx:1-34",
-    "apps/cms/src/components/atoms/index.ts:9",
-    "apps/cms/src/components/atoms/styles.ts:14-15",
-    "apps/cms/src/components/workspace/record-table.tsx:130",
-    "apps/cms/src/components/workspace/record-table.tsx:181-193",
-    "apps/cms/src/theme.css:15,19,34,37,77-79"
+    "src/components/atoms/checkbox.tsx:1-34",
+    "src/components/atoms/index.ts:9",
+    "src/components/atoms/styles.ts:14-15",
+    "src/components/workspace/record-table.tsx:130",
+    "src/components/workspace/record-table.tsx:181-193",
+    "src/theme.css:15,19,34,37,77-79"
   ]
 }

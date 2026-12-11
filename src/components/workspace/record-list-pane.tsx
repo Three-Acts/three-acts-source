@@ -1,0 +1,95 @@
+import { useId } from "react";
+import { Plus } from "lucide-react";
+import { cn } from "../../lib/class-names";
+import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
+import { singularize } from "../../lib/format";
+import { canCreate, getRecordTitle, hasPublishWorkflow } from "../../lib/records";
+import { BareIconButton, columnHeaderClass, currentRowBarClass, insetFocusRing, Bar, ScrollArea, StatusBadge, statusSummary, Tooltip } from "../atoms";
+
+type RecordListPaneProps = {
+  collection: CmsCollectionSummary;
+  onCreate: () => void;
+  onSelectRecord: (recordId: string) => void;
+  records: CmsRecord[];
+  selectedRecordId: string;
+  /** The header's title when the list is a narrower view than the collection ("Contact"). */
+  title?: string;
+};
+
+// The narrow list pane a record's editor opens beside: the table "collapses"
+// to its title column, so the header (40px) and column-header (32px) bands
+// land at the same heights as the full table view — see Bar and
+// columnHeaderClass. Titles stay on one line, cut off with an ellipsis, and
+// publish-workflow collections show each record's status the way the page
+// list does: the compact StatusBadge (shape + colour, plus the Live marker)
+// at the row's end, the full status in a tooltip on hover or focus, and an
+// accessible description, so the button's name stays the title.
+export function RecordListPane({ collection, onCreate, onSelectRecord, records, selectedRecordId, title = collection.label }: RecordListPaneProps) {
+  const columnLabel = collection.listColumns[0]?.label ?? "Name";
+  const newLabel = `New ${singularize(collection.label)}`;
+  const publishable = hasPublishWorkflow(collection);
+  const idPrefix = useId();
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Bar
+        end={
+          canCreate(collection) ? (
+            <Tooltip content={newLabel}>
+              <BareIconButton aria-label={newLabel} onClick={onCreate}>
+                <Plus size={15} />
+              </BareIconButton>
+            </Tooltip>
+          ) : null
+        }
+        render={<header />}
+        start={<h1 className="m-0 min-w-0 truncate text-title font-semibold text-cms-text">{title}</h1>}
+      />
+      <div className={cn(columnHeaderClass, "flex justify-between px-3")}>
+        <span>{columnLabel}</span>
+        {publishable ? <span>Status</span> : null}
+      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <ul aria-label={`${collection.label} records`} className="m-0 list-none p-0">
+          {records.map((record) => {
+            const selected = record.id === selectedRecordId;
+            const statusId = `${idPrefix}-${record.id}-status`;
+            const summary = publishable ? statusSummary(record.publishStatus, Boolean(record.liveValues)) : "";
+            const row = (
+              <button
+                aria-current={selected ? "true" : undefined}
+                aria-describedby={publishable ? statusId : undefined}
+                className={cn(
+                  "relative flex min-h-11 w-full items-start gap-2 border-b border-cms-line px-3 py-2 text-left text-ui leading-snug transition-colors xl:min-h-9",
+                  selected ? cn("bg-cms-raised font-medium text-cms-text", currentRowBarClass) : "text-cms-muted hover:bg-cms-surface hover:text-cms-text",
+                  insetFocusRing
+                )}
+                onClick={() => onSelectRecord(record.id)}
+                type="button"
+              >
+                <span className="min-w-0 flex-1 truncate">{getRecordTitle(collection, record)}</span>
+                {publishable ? (
+                  // One line-height tall, so the glyph centres on the title's first line.
+                  <span className="flex h-[1.375em] shrink-0 items-center">
+                    <StatusBadge compact live={Boolean(record.liveValues)} status={record.publishStatus} />
+                  </span>
+                ) : null}
+              </button>
+            );
+
+            return (
+              // `relative`: the sr-only status label is absolutely positioned and must
+              // stay inside the scroll viewport, or it stretches the workspace's
+              // scrollable area and focusing a field scrolls the whole page.
+              <li className="relative" key={record.id}>
+                {publishable ? <Tooltip content={summary} side="right">{row}</Tooltip> : row}
+                {/* Outside the button so it describes it without joining its name. */}
+                {publishable ? <span className="sr-only" id={statusId}>{summary}</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      </ScrollArea>
+    </div>
+  );
+}

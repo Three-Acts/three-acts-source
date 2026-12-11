@@ -79,7 +79,7 @@
       "sha256": "e774b1858bf604ac73524ab554f4adf49c89fddcbfc63a48f2c15045dda31bb9"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 4, 533-549; Menu is imported from @base-ui/react/menu and is a menu behavior composition, not a Lucide Menu glyph callsite",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
     },
@@ -89,7 +89,7 @@
       "sha256": "0ff52a1b518f772323b62a296ddd30eab31e658afc0732da0bd83ae45a3e85ae"
     },
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "evidence": "lines 3, 33-57; Menu is imported from @base-ui/react/menu and composes publish options, not the Lucide Menu glyph",
       "sha256": "7038fdc9c05777be275730ee30c2040487376b85134a3a4bd2997ff49d66e48d"
     }
@@ -140,9 +140,9 @@
       "scope": "apps and packages product source",
       "result": "No named Menu import from lucide-react or Menu glyph JSX callsite was found. The product's Menu references import Menu from @base-ui/react/menu and compose Root, Trigger, Portal, Positioner, Popup and Item; these are menu behavior APIs, not this Lucide SVG glyph.",
       "examples": [
-        "apps/cms/src/components/editor/record-editor.tsx:4, 533-549",
+        "src/components/editor/record-editor.tsx:4, 533-549",
         "apps/cms/src/components/workspace/top-bar.tsx:3, 50-71",
-        "apps/cms/src/components/atoms/split-button.tsx:3, 33-57"
+        "src/components/atoms/split-button.tsx:3, 33-57"
       ]
     },
     "familyDesignContext": "The shared icons code contract records a 16x16 / 1px optical catalog target. This is family-level guidance only; the current Icon/Menu native node was not inspected by the code role, so its dimensions, stroke, bindings and status are unasserted here."

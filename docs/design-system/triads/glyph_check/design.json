@@ -141,7 +141,7 @@
         "titleTextId": "142:55",
         "statusInstanceId": "142:56",
         "status": "Design ahead",
-        "editableSourceProperty": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/check.mjs · apps/cms/src/components/atoms/checkbox.tsx"
+        "editableSourceProperty": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/check.mjs · src/components/atoms/checkbox.tsx"
       },
       "sourceSizingNoteId": "142:60",
       "individualExample": {
@@ -157,7 +157,7 @@
         "descriptionTextId": "142:71",
         "codeExampleInstanceId": "142:72",
         "codeTextId": "I142:72;38:57",
-        "source": "apps/cms/src/components/atoms/checkbox.tsx",
+        "source": "src/components/atoms/checkbox.tsx",
         "sourceAccuracy": "Exact truthful JSX from the inspected Check/Minus indicator composition; Root owns the accessible name, checked/indeterminate state, and state changes.",
         "description": "The note states that the Root owns the accessible name and checkbox state; Lucide supplies the default aria-hidden behavior for this decorative Check glyph.",
         "descriptionText": "The Base UI Checkbox.Root owns the accessible name and checked/indeterminate state. Lucide keeps this Check decorative with its default aria-hidden behavior; the Indicator shows it only when checked and not indeterminate.",

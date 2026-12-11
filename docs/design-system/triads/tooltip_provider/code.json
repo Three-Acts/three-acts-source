@@ -10,7 +10,7 @@
     "entry": "tooltip_provider",
     "kind": "component",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/tooltip.tsx"
+      "src/components/atoms/tooltip.tsx"
     ],
     "figmaKeys": [],
     "dependsOn": []
@@ -19,12 +19,12 @@
     "summary": "TooltipProvider is a headless delay-group context boundary. The CMS wrapper supplies required children and fixes Base UI open delay at 400ms; it renders no DOM element, style, or visual surface.",
     "evidence": [
       {
-        "path": "apps/cms/src/components/atoms/tooltip.tsx",
+        "path": "src/components/atoms/tooltip.tsx",
         "lines": "1-4,13-16",
         "fact": "The source imports ReactNode and Base UI Tooltip; TooltipProvider returns only <BaseTooltip.Provider delay={400}>{children}</BaseTooltip.Provider>. cn and popupClass are also imported in this file but are used only by the separate Tooltip export."
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "24-24",
         "fact": "The atoms barrel exports Tooltip and TooltipProvider together; this task describes only the provider export."
       },
@@ -51,8 +51,8 @@
       "name": "TooltipProvider",
       "kind": "component",
       "signature": "TooltipProvider({ children }: { children: ReactNode })",
-      "source": "apps/cms/src/components/atoms/tooltip.tsx:14-16",
-      "barrel": "apps/cms/src/components/atoms/index.ts:24",
+      "source": "src/components/atoms/tooltip.tsx:14-16",
+      "barrel": "src/components/atoms/index.ts:24",
       "props": {
         "children": "Required ReactNode, passed unchanged into BaseTooltip.Provider.",
         "delay": "Not a CMS wrapper prop. The implementation hard-codes Base UI delay={400}.",
@@ -63,7 +63,7 @@
     },
     "imports": [
       {
-        "source": "apps/cms/src/components/atoms/tooltip.tsx:1-4",
+        "source": "src/components/atoms/tooltip.tsx:1-4",
         "imports": "ReactElement and ReactNode types; Tooltip as BaseTooltip from @base-ui/react/tooltip; cn from @three-acts/utils; popupClass from ./styles.",
         "relevance": "ReactNode and BaseTooltip.Provider are used by TooltipProvider. ReactElement, cn, and popupClass belong to the separate Tooltip export; do not attribute the popup styles to the provider."
       },
@@ -105,24 +105,24 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/app.tsx:6-24",
+      "path": "src/app.tsx:6-24",
       "fact": "The production App nests TooltipProvider inside ToastProvider and wraps the loading, authenticated workspace, and login branches. main.tsx renders App under StrictMode, AuthProvider, and CmsBackendProvider.",
       "exactAssembly": "<ToastProvider>\n  <TooltipProvider>\n    {status === \"initializing\" ? (\n      <div className=\"grid min-h-screen place-items-center bg-cms-bg text-cms-muted\" role=\"status\">\n        Loading…\n      </div>\n    ) : user ? (\n      <CmsWorkspace onSignOut={signOut} user={user} />\n    ) : (\n      <LoginScreen error={error} isLoading={isLoading} onSignIn={signIn} />\n    )}\n  </TooltipProvider>\n</ToastProvider>"
     },
     {
-      "path": "apps/cms/src/main.tsx:11-19; apps/cms/src/screens/field-controls-page.tsx:5,115-188",
+      "path": "src/main.tsx:11-19; apps/cms/src/screens/field-controls-page.tsx:5,115-188",
       "fact": "In development only, /field-controls dynamically renders FieldControlsPage instead of App. That page independently wraps its own page root in TooltipProvider, so this alternate entry point has the provider it needs."
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx:65-89",
+      "path": "src/components/atoms/status.tsx:65-89",
       "fact": "StatusBadge descendants use the separate Tooltip export around the live-marker glyph in compact and regular cases; this is a real consumer under the app provider, not part of the provider API."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx:297-317",
+      "path": "src/components/workspace/record-table.tsx:297-317",
       "fact": "ReferenceCell wraps its missing-reference message in the separate Tooltip export; it is rendered within the production CMS workspace."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/page-list.tsx:81-84",
+      "path": "src/components/settings/page-settings/page-list.tsx:81-84",
       "fact": "Page rows are wrapped in the separate Tooltip export when status is shown; the surrounding settings page is in the production App subtree."
     }
   ],

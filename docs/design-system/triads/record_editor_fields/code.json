@@ -9,7 +9,7 @@
     "title": "RecordEditor.Fields",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -19,7 +19,7 @@
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "gitHead": "bef0c41925f563d8d7686595e7f156df4099c83e",
     "primary": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "881-903, 905-943",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "facts": [
@@ -34,7 +34,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/field-groups.ts",
+        "path": "src/components/editor/field-groups.ts",
         "lines": "1-29",
         "sha256": "8c1d91bf476f58693488ad619ab544a1bf4cfa0beb92984ac561962b87175f28",
         "facts": [
@@ -45,7 +45,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "34-60, 139-153, 155-475",
         "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
         "facts": [
@@ -56,7 +56,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/editor-section.tsx",
+        "path": "src/components/editor/editor-section.tsx",
         "lines": "4-15",
         "sha256": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
         "facts": [
@@ -64,7 +64,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/form-field.tsx",
+        "path": "src/components/atoms/form-field.tsx",
         "lines": "40-76",
         "sha256": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
         "facts": [
@@ -73,7 +73,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "70-70",
         "sha256": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
         "facts": [
@@ -81,7 +81,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "lines": "1-1",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
         "facts": [
@@ -89,7 +89,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "999-1020, 1087-1116",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
         "facts": [
@@ -98,7 +98,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "lines": "8-36",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
         "facts": [
@@ -106,7 +106,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "297-322",
         "sha256": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
         "facts": [
@@ -114,7 +114,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "9-25, 58-79",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "facts": [
@@ -123,16 +123,16 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/field-groups.ts": "8c1d91bf476f58693488ad619ab544a1bf4cfa0beb92984ac561962b87175f28",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-      "apps/cms/src/components/editor/editor-section.tsx": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
-      "apps/cms/src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
-      "apps/cms/src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/field-groups.ts": "8c1d91bf476f58693488ad619ab544a1bf4cfa0beb92984ac561962b87175f28",
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+      "src/components/editor/editor-section.tsx": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
+      "src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
+      "src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
     }
   },
   "publicApi": {
@@ -172,22 +172,22 @@
   },
   "callers": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:999-1007",
+      "path": "src/components/editor/record-editor.tsx:999-1007",
       "role": "Parent composition boundary.",
       "usage": "Content without caller children defaults to Fields, Relations, and Details in that order. Custom Content children replace all three default parts, so Fields is not injected in addition to custom content."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:8-36",
+      "path": "src/screens/editor-pane.tsx:8-36",
       "role": "Primary workspace composition.",
       "usage": "When a record is open, EditorPane composes Root and <RecordEditor.Content /> with no children, so the Fields group list is part of the normal Write body. If no record is open, the screen renders RecordEditor.Loading instead."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx:297-322",
+      "path": "src/components/settings/redirect-settings-view.tsx:297-322",
       "role": "Alternate session composition.",
       "usage": "When draft exists, a custom source is passed to RecordEditor.Provider; Root contains Content with no children, which defaults to Fields, Relations and Details."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:1087-1116",
+      "path": "src/components/editor/record-editor.tsx:1087-1116",
       "role": "DefaultLayout composition reuse.",
       "usage": "DefaultLayout composes Content rather than Fields directly. Its composition depends on the Content default body; Fields remains independently exported as a public part."
     }

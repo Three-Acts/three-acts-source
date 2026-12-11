@@ -211,7 +211,7 @@
       "id": "134:3205",
       "componentProperties": {
         "Status": "Synced",
-        "Source#38:4": "apps/cms/src/components/atoms/asset-tile.tsx"
+        "Source#38:4": "src/components/atoms/asset-tile.tsx"
       }
     },
     "nodes": {

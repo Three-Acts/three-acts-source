@@ -27,7 +27,7 @@
     }
   },
   "sourceParity": {
-    "source": "apps/cms/src/components/atoms/asset-tile.tsx:88-90,188-201",
+    "source": "src/components/atoms/asset-tile.tsx:88-90,188-201",
     "publicMember": "AssetTile.Caption on the exported AssetTile object; no standalone Caption export or CaptionProps export.",
     "props": "Required children: ReactNode. No named slots or other Caption props.",
     "behavior": "Returns exactly the supplied children in a React Fragment. It emits no DOM element, layout, style, semantics, dimensions, responsive behavior, event handler, or state.",

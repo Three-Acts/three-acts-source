@@ -1,0 +1,744 @@
+import { collectionRegistry } from "./registry";
+import { cloneSeedCollections } from "@three-acts/authoring/cms/seed";
+import { isCustomFormId } from "@three-acts/sdk/forms";
+import { CmsError, MAX_ASSET_UPLOAD_BYTES, applyComputedFields, assertReferencesKept, canCreateRecords, createValidationCollector, hasPublishWorkflow, importUpdateStatus, isUniqueField, matchImportRows, resolveSavedStatus, isReadOnlyField, validateFieldValue, validateUniqueFieldValues, preserveReadOnlyChildren, resolveFieldPath, serializeImageGallery, serializeImageValue, validateReferences, withoutExistingUniqueValues } from "./types";
+import type {
+  AssetUploadResult,
+  CmsBackend,
+  CmsCollection,
+  CmsField,
+  CmsRecord,
+  CmsRecordValue,
+  ImportRecordsOptions,
+  ListRecordsOptions,
+  PublishStatus,
+  SaveRecordOptions,
+  SelectField
+} from "./types";
+import { normalizeDateTime } from "../lib/format";
+import { parseSubmissionSnapshot } from "../lib/form-submission";
+import { createMockPeople } from "./mock-people";
+import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
+import { withMockFailures } from "./mock-faults";
+
+function matchesAccept(file: File, accept?: string): boolean {
+  const patterns = (accept ?? "")
+    .split(",")
+    .map((pattern) => pattern.trim().toLowerCase())
+    .filter(Boolean);
+  if (patterns.length === 0) return true;
+  const fileName = file.name.toLowerCase();
+  const contentType = file.type.toLowerCase();
+  return patterns.some((pattern) => {
+    if (pattern.startsWith(".")) return fileName.endsWith(pattern);
+    if (pattern.endsWith("/*")) return contentType.startsWith(pattern.slice(0, -1));
+    return contentType === pattern;
+  });
+}
+
+/**
+ * The mock backend serves a fresh deep clone of the shared "Fynbos & Fire"
+ * seed (`@three-acts/authoring/cms/seed`), so the CMS, the API memory store and
+ * the web mock source all show the same realistic data. Edits live in memory
+ * for the lifetime of the page.
+ */
+const records: Record<string, CmsRecord[]> = cloneSeedCollections();
+
+/**
+ * Files the mock "stores" (uploads), and the deleted assets' files waiting for
+ * the next live publish, as the API keeps them (collectDeletedFiles in
+ * apps/api/api/_lib/cms/service.ts). Seeded assets link to an outside CDN, so
+ * like outside links they're never queued.
+ */
+const MOCK_STORAGE = "/mock-storage/";
+const storedFiles = new Set<string>();
+/** When each file's asset was deleted, and when the first publish after that started. */
+const fileDeletions = new Map<string, { requestedAt: number; publishedAt?: number }>();
+
+function libraryUses(url: string): boolean {
+  return (records["media-library"] ?? []).some(({ values }) => values.file === url);
+}
+
+/** A file queued again moves to the new time and waits for the next publish: it was in use until then. */
+function queueAssetFile(asset: CmsRecord | undefined) {
+  const url = asset?.values.file;
+  if (typeof url !== "string" || !url.startsWith(MOCK_STORAGE) || libraryUses(url)) return;
+  fileDeletions.set(url, { requestedAt: Date.now() });
+}
+
+function markFileDeletionsPublished(publishedAt: number) {
+  for (const entry of fileDeletions.values()) if (entry.publishedAt === undefined && entry.requestedAt <= publishedAt) entry.publishedAt = publishedAt;
+}
+
+/** Deletes the files whose first publish after the delete started by `liveSince`, when the live content was read; a file back in the library stays. */
+function collectDeletedFiles(liveSince: number) {
+  for (const [url, { publishedAt }] of fileDeletions) {
+    if (publishedAt === undefined || publishedAt > liveSince) continue;
+    if (!libraryUses(url)) storedFiles.delete(url);
+    fileDeletions.delete(url);
+  }
+}
+
+/** For tests: the queued files, and whether a file is still stored. */
+export function mockFileDeletions(): string[] {
+  return [...fileDeletions.keys()];
+}
+
+export function mockFileStored(url: string): boolean {
+  return storedFiles.has(url);
+}
+
+function delay<T>(value: T, ms = 180): Promise<T> {
+  return new Promise((resolve) => {
+    window.setTimeout(() => resolve(value), ms);
+  });
+}
+
+const backend = {
+  name: "mock",
+
+  data: {
+    async listCollections() {
+      return delay(
+        collectionRegistry.map((collection) => {
+          const collectionRecords = records[collection.id] ?? [];
+          return {
+            ...collection,
+            count: collectionRecords.length,
+            // Only collections with a publish workflow can carry queued records —
+            // mirrors the same check in publishQueued.
+            queuedCount: hasPublishWorkflow(collection)
+              ? collectionRecords.filter((record) => record.publishStatus === "queued_to_publish").length
+              : 0
+          };
+        })
+      );
+    },
+
+    async listRecords(collectionId: string, options?: ListRecordsOptions) {
+      const collection = getCollection(collectionId);
+      const all = (records[collectionId] ?? []).map(cloneRecord);
+      const query = options?.search?.trim().toLowerCase();
+      const matching = query ? all.filter((record) => matchesSearch(collection, record, query)) : all;
+      const sorted = options?.sort ? sortRecords(matching, options.sort) : matching;
+      const total = sorted.length;
+      const offset = options?.offset ?? 0;
+      const page = options?.limit !== undefined ? sorted.slice(offset, offset + options.limit) : sorted.slice(offset);
+
+      return delay({ records: page, total });
+    },
+
+    async getRecord(collectionId: string, recordId: string) {
+      getCollection(collectionId);
+      const record = records[collectionId]?.find((item) => item.id === recordId);
+
+      if (!record) {
+        throw new CmsError("not_found", `Unknown record: ${recordId}`);
+      }
+
+      return delay(cloneRecord(record));
+    },
+
+    async saveRecord(collectionId: string, record: CmsRecord, options?: SaveRecordOptions) {
+      const collection = assertWritable(getCollection(collectionId));
+      const collectionRecords = records[collectionId] ?? [];
+      const index = collectionRecords.findIndex((item) => item.id === record.id);
+
+      if (index < 0) {
+        // Unshifting an unknown id would resurrect a record deleted elsewhere.
+        // createRecord and importRecords are the only creation paths.
+        throw new CmsError("not_found", `Unknown record: ${record.id}`);
+      }
+
+      const stored = collectionRecords[index];
+
+      if (options?.expectedModifiedAt !== undefined && options.expectedModifiedAt !== stored.modifiedAt) {
+        throw new CmsError("conflict", `${collection.label} record ${record.id} was changed elsewhere.`);
+      }
+
+      const values = { ...record.values };
+      // `format: "json"` fields must be "" or valid JSON on every save — check
+      // the incoming values before a read-only field's are overwritten below,
+      // so a malformed submission is rejected rather than silently discarded.
+      for (const field of collection.fields) values[field.key] = preserveReadOnlyChildren(field, values[field.key], stored.values[field.key]);
+      await assertValidFormats(collection, values, !hasPublishWorkflow(collection) || record.publishStatus === "published" || record.publishStatus === "queued_to_publish");
+
+      // The site's system write path is the only one allowed to set a
+      // read-only field's value; an editor save keeps whatever is already stored.
+      for (const field of collection.fields) {
+        if (isReadOnlyField(field)) {
+          values[field.key] = stored.values[field.key];
+        }
+      }
+      applyComputedFields(collection, values, stored.values, stored.liveValues);
+
+      const nextRecord: CmsRecord = {
+        ...cloneRecord(stored),
+        ...resolveSavedStatus(collection, stored, record.publishStatus, values),
+        values,
+        modifiedAt: new Date().toISOString()
+      };
+
+      validateUniqueFieldValues(collection, [nextRecord], collectionRecords);
+      await assertReferencesKept(collection, stored.values, values, (referencing) => records[referencing.id] ?? []);
+      collectionRecords[index] = nextRecord;
+      records[collectionId] = collectionRecords;
+      return delay(cloneRecord(nextRecord), 220);
+    },
+
+    async createRecord(collectionId: string, values?: Partial<Record<string, CmsRecordValue>>) {
+      const collection = assertCreatable(getCollection(collectionId));
+      assertSingletonCapacity(collection, 1);
+      const record = createEmptyRecord(collection);
+      const defaultValues = { ...record.values };
+
+      record.values = { ...record.values, ...collection.createDefaults, ...values };
+      for (const field of collection.fields) {
+        if (isReadOnlyField(field)) record.values[field.key] = defaultValues[field.key];
+        else record.values[field.key] = preserveReadOnlyChildren(field, record.values[field.key], undefined);
+      }
+      applyComputedFields(collection, record.values);
+
+      await assertValidFormats(collection, record.values);
+
+      validateUniqueFieldValues(collection, [record], records[collectionId] ?? []);
+      records[collectionId] = [record, ...(records[collectionId] ?? [])];
+      return delay(cloneRecord(record), 160);
+    },
+
+    async deleteRecord(collectionId: string, recordId: string) {
+      getCollection(collectionId);
+      // Intentionally does NOT call assertWritable: readonly collections still
+      // allow delete ("view, export, delete only" — see CollectionMode in types.ts).
+      const deleted = (records[collectionId] ?? []).find((item) => item.id === recordId);
+      records[collectionId] = (records[collectionId] ?? []).filter((item) => item.id !== recordId);
+      // An asset leaves the library at once; its file waits for the next live publish.
+      if (collectionId === "media-library") queueAssetFile(deleted);
+      return delay(undefined, 160);
+    },
+
+    async importRecords(collectionId: string, rows: Array<Record<string, CmsRecordValue>>, options?: ImportRecordsOptions) {
+      // Form submissions are site-created but `importable`: a backup can be restored.
+      const target = getCollection(collectionId);
+      const collection = target.importable ? target : assertCreatable(target);
+      const imported = await Promise.all(rows.map(async (row) => {
+        const base = createEmptyRecord(collection, generateId(collection.id));
+        const values = { ...base.values };
+
+        for (const field of collection.fields) {
+          // Readonly fields are system-generated ids: importing them would let a
+          // re-imported export duplicate an existing record's id.
+          if (field.type === "readonly") {
+            continue;
+          }
+
+          if (field.key in row && !isReadOnlyField(field)) {
+            values[field.key] = coerceValue(field, row[field.key]);
+          }
+        }
+        for (const field of collection.fields) values[field.key] = preserveReadOnlyChildren(field, values[field.key], undefined);
+        applyComputedFields(collection, values);
+        // A restored submission gets the id the site gives every submission, and keeps its original date.
+        let createdAt = base.createdAt;
+        let validationCollection = collection;
+        if (collection.id === "form-submissions") {
+          values.submissionId = `sub_${base.id}`;
+          const received = typeof values.submittedAt === "string" ? Date.parse(values.submittedAt) : Number.NaN;
+          if (Number.isFinite(received) && received <= Date.now()) createdAt = new Date(received).toISOString();
+          const formId = values.form;
+          if (isCustomFormId(formId)) {
+            const snapshot = parseSubmissionSnapshot(row.customFields);
+            if (!snapshot) throw new CmsError("validation", "Configured answers must contain a valid form response snapshot.");
+            values.customFields = JSON.stringify(snapshot);
+            validationCollection = {
+              ...collection,
+              fields: collection.fields.map((field) => field.key === "form" && field.type === "select" && !field.options.some(({ value }) => value === formId)
+                ? { ...field, options: [...field.options, { label: snapshot.formLabel, value: formId }] }
+                : field)
+            };
+          } else if (row.customFields) {
+            throw new CmsError("validation", "Only a custom form can have configured answers.");
+          }
+        }
+
+        await assertValidFormats(validationCollection, values, !hasPublishWorkflow(collection));
+
+        return { ...base, createdAt, values };
+      }));
+
+      const kept = options?.onExisting === "skip" ? withoutExistingUniqueValues(collection, imported, records[collectionId] ?? []).kept : imported;
+      assertSingletonCapacity(collection, kept.length);
+      validateUniqueFieldValues(collection, kept, records[collectionId] ?? []);
+      if (options?.downloadImages) {
+        // The mock can't fetch, so the "downloaded" copy is the link itself, added to Assets like an upload.
+        const keptIndexes = new Set(kept.map((record) => imported.indexOf(record)));
+        for (const [index, row] of rows.entries()) {
+          if (!keptIndexes.has(index)) continue;
+          const record = imported[index];
+          for (const field of collection.fields) {
+            const url = row[field.key];
+            if ((field.type !== "image" && field.type !== "image-gallery") || typeof url !== "string" || !/^https?:\/\//i.test(url.trim())) continue;
+            const fileName = decodeURIComponent(new URL(url.trim()).pathname.split("/").filter(Boolean).pop() ?? "") || "image";
+            const image = { src: url.trim(), fileName };
+            record.values[field.key] = field.type === "image-gallery" ? serializeImageGallery([image]) : serializeImageValue(image);
+            mockLibraryAsset(url.trim(), fileName);
+          }
+        }
+      }
+      records[collectionId] = [...kept, ...(records[collectionId] ?? [])];
+      return delay(kept.map(cloneRecord), 260);
+    },
+
+    async importUpdates(collectionId: string, matchField: string, rows: Array<Record<string, CmsRecordValue>>) {
+      const collection = assertWritable(getCollection(collectionId));
+      const match = collection.fields.find((field) => field.key === matchField);
+      if (!match) {
+        throw new CmsError("validation", `${collection.label} has no ${matchField} field to match rows by.`);
+      }
+      if (!isUniqueField(match)) {
+        throw new CmsError("validation", `${collection.label} can’t match rows by ${match.label}: it isn’t unique.`);
+      }
+      const current = records[collectionId] ?? [];
+      const matches = matchImportRows(current, matchField, rows);
+      // Every row is checked before any record changes, as on the server.
+      const updates = new Map<string, Record<string, CmsRecordValue>>();
+      let unmatched = 0;
+      for (const [index, row] of rows.entries()) {
+        const record = matches[index];
+        if (!record) {
+          unmatched += 1;
+          continue;
+        }
+        const values = { ...(updates.get(record.id) ?? record.values) };
+        for (const field of collection.fields) {
+          if (field.key === matchField || !(field.key in row) || isReadOnlyField(field)) continue;
+          try {
+            values[field.key] = coerceValue(field, row[field.key]);
+          } catch (error) {
+            throw new CmsError("validation", `Import row ${index + 1}: ${error instanceof Error ? error.message : "Invalid value."}`);
+          }
+        }
+        const publishStatus = hasPublishWorkflow(collection) ? importUpdateStatus(record.publishStatus) : record.publishStatus;
+        await assertValidFormats(collection, values, !hasPublishWorkflow(collection) || publishStatus === "published" || publishStatus === "queued_to_publish");
+        updates.set(record.id, values);
+      }
+      validateUniqueFieldValues(collection, [...updates].map(([id, values]) => ({ id, values })), current);
+      const saved: CmsRecord[] = [];
+      for (const [id, values] of updates) {
+        const stored = current.find((record) => record.id === id)!;
+        const publishStatus = hasPublishWorkflow(collection) ? importUpdateStatus(stored.publishStatus) : stored.publishStatus;
+        saved.push(await backend.data.saveRecord(collectionId, { ...cloneRecord(stored), publishStatus, values }));
+      }
+      return delay({ records: saved, unmatched }, 120);
+    },
+
+    async publishQueued(collectionId?: string) {
+      const targets = collectionId ? [getCollection(collectionId)] : collectionRegistry;
+      const normalizedByCollection = new Map<string, Map<string, Record<string, CmsRecordValue>>>();
+      // Validate every queued record before promoting any of them, so a bad
+      // required or typed value cannot leave a partially published batch behind.
+      for (const collection of targets) {
+        if (!hasPublishWorkflow(collection)) continue;
+        const normalizedById = new Map<string, Record<string, CmsRecordValue>>();
+        for (const record of records[collection.id] ?? []) {
+          if (record.publishStatus !== "queued_to_publish") continue;
+          const values = { ...record.values };
+          await assertValidFormats(collection, values, true);
+          normalizedById.set(record.id, values);
+        }
+        validateUniqueFieldValues(collection, (records[collection.id] ?? []).filter((record) => normalizedById.has(record.id)), records[collection.id] ?? []);
+        normalizedByCollection.set(collection.id, normalizedById);
+      }
+
+      let published = 0;
+
+      for (const collection of targets) {
+        // Only collections with a publish workflow have anything to flip —
+        // "data"/"readonly" collections never carry queued_to_publish records.
+        if (!hasPublishWorkflow(collection)) {
+          continue;
+        }
+
+        const collectionRecords = records[collection.id] ?? [];
+        records[collection.id] = collectionRecords.map((record) => {
+          if (record.publishStatus !== "queued_to_publish") {
+            return record;
+          }
+
+          published += 1;
+          // Promotion: the working values become the live snapshot the site renders.
+          return {
+            ...record,
+            values: normalizedByCollection.get(collection.id)?.get(record.id) ?? record.values,
+            publishStatus: "published" as PublishStatus,
+            liveValues: { ...(normalizedByCollection.get(collection.id)?.get(record.id) ?? record.values) },
+            modifiedAt: new Date().toISOString()
+          };
+        });
+      }
+
+      // Without a site to rebuild the new snapshot is live now; otherwise the READY deployment collects.
+      const publishedAt = Date.now();
+      markFileDeletionsPublished(publishedAt);
+      if (!mockDeployConfigured()) collectDeletedFiles(publishedAt);
+      return delay({ published }, 200);
+    },
+
+    async setPublishStatus(collectionId: string, recordIds: string[], status: Exclude<PublishStatus, "published">) {
+      const collection = assertWritable(getCollection(collectionId));
+
+      if (!hasPublishWorkflow(collection)) {
+        throw new CmsError("validation", `${collection.label} has no publish workflow.`);
+      }
+
+      if (status !== "queued_to_publish" && status !== "draft" && status !== "not_published") {
+        throw new CmsError("validation", "publishStatus must be 'queued_to_publish', 'draft', or 'not_published'.");
+      }
+
+      const idSet = new Set(recordIds);
+      for (const id of idSet) {
+        if (!(records[collectionId] ?? []).some((record) => record.id === id)) throw new CmsError("not_found", `Unknown record: ${id}`);
+      }
+      const now = new Date().toISOString();
+      const updatedById = new Map<string, CmsRecord>();
+      const normalizedById = new Map<string, Record<string, CmsRecordValue>>();
+
+      if (status === "queued_to_publish") {
+        // Validate the complete selection before mutating any record; a
+        // refusal names every failing item.
+        const selected = (records[collectionId] ?? []).filter((record) => idSet.has(record.id));
+        await assertRecordsValidAsync(collection, selected, async (record) => {
+          const values = { ...record.values };
+          await assertValidFormats(collection, values, true);
+          normalizedById.set(record.id, values);
+        });
+      }
+
+      if (status === "queued_to_publish") {
+        validateUniqueFieldValues(collection, (records[collectionId] ?? []).filter((record) => idSet.has(record.id)), records[collectionId] ?? []);
+      }
+
+      records[collectionId] = (records[collectionId] ?? []).map((record) => {
+        if (!idSet.has(record.id)) {
+          return record;
+        }
+
+        // Unpublishing takes the record off the site: its live snapshot goes too.
+        const nextRecord: CmsRecord =
+          status === "not_published"
+            ? { ...record, publishStatus: status, liveValues: null, modifiedAt: now }
+            : { ...record, values: normalizedById.get(record.id) ?? record.values, publishStatus: status, modifiedAt: now };
+        updatedById.set(record.id, nextRecord);
+        return nextRecord;
+      });
+
+      const updated = recordIds.filter((id) => updatedById.has(id)).map((id) => cloneRecord(updatedById.get(id) as CmsRecord));
+
+      return delay(updated, 200);
+    }
+  },
+
+  people: createMockPeople(() => records.customers ?? []),
+
+  publishing: createMockPublishing(countPublished, collectDeletedFiles),
+
+  storage: {
+    async uploadAsset(collectionId: string, fieldKey: string, file: File) {
+      const collection = assertWritable(getCollection(collectionId));
+      const field = resolveFieldPath(collection.fields, fieldKey);
+
+      if (!field || (field.type !== "asset" && field.type !== "image" && field.type !== "image-gallery" && field.type !== "video" && field.type !== "file" && (field.type !== "link" || !field.bucket))) {
+        throw new CmsError("validation", `Field is not an asset field: ${fieldKey}`);
+      }
+
+      if ((field.type === "image" || field.type === "image-gallery") && file.type && !file.type.startsWith("image/")) {
+        throw new CmsError("validation", `${field.label} only accepts images.`);
+      }
+      if (field.type === "video" && file.type && !file.type.startsWith("video/")) {
+        throw new CmsError("validation", `${field.label} only accepts videos.`);
+      }
+      if ((field.type === "video" || field.type === "file" || field.type === "link") && !matchesAccept(file, field.accept)) {
+        throw new CmsError("validation", `${field.label} does not accept this file type.`);
+      }
+      if (file.size <= 0 || file.size > MAX_ASSET_UPLOAD_BYTES) {
+        throw new CmsError("validation", `File exceeds the ${MAX_ASSET_UPLOAD_BYTES / (1024 * 1024)} MiB upload limit.`);
+      }
+
+      const bucket = (field as { bucket: string }).bucket;
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      const result: AssetUploadResult = {
+        path: `${bucket}/${collection.tableName}/${fieldKey}/${Date.now()}-${safeName}`,
+        url: `${MOCK_STORAGE}${bucket}/${collection.tableName}/${fieldKey}/${safeName}`,
+        fileName: file.name,
+        size: file.size
+      };
+      storedFiles.add(result.url);
+
+      return delay(result, 260);
+    }
+  }
+};
+
+/**
+ * The mock backend. Every method can be made to fail like a dropped
+ * connection from sessionStorage (`three-acts:mock-fail`, see mock-faults).
+ */
+export const mockCmsBackend: CmsBackend = {
+  ...backend,
+  data: withMockFailures(backend.data),
+  people: withMockFailures(backend.people, "people."),
+  publishing: withMockFailures(backend.publishing, "publishing.")
+};
+
+/** What the live site holds, as the publishing settings count it: published pages and every other published record. */
+function countPublished(): { records: number; pages: number } {
+  let published = 0;
+  let pages = 0;
+  for (const collection of collectionRegistry) {
+    if (!hasPublishWorkflow(collection) || collection.settingsView === "site") continue;
+    // Live: published, or re-queued / drafted with the published snapshot still serving.
+    const count = (records[collection.id] ?? []).filter((record) => record.publishStatus === "published" || record.liveValues).length;
+    if (collection.settingsView === "pages") pages += count;
+    else published += count;
+  }
+  return { records: published, pages };
+}
+
+function cloneRecord(record: CmsRecord): CmsRecord {
+  return { ...record, values: { ...record.values }, liveValues: record.liveValues ? { ...record.liveValues } : (record.liveValues ?? null) };
+}
+
+function getCollection(collectionId: string): CmsCollection {
+  const collection = collectionRegistry.find((item) => item.id === collectionId);
+
+  if (!collection) {
+    throw new CmsError("not_found", `Unknown collection: ${collectionId}`);
+  }
+
+  return collection;
+}
+
+/** Enforce the collection contract: read-only collections reject editor writes. */
+function assertWritable(collection: CmsCollection) {
+  if (collection.mode === "readonly") {
+    throw new CmsError("readonly", `${collection.label} is read-only: records are created by the site, not editors.`);
+  }
+
+  return collection;
+}
+
+/** An image an import linked, added to Assets (the media library) as an upload would be. */
+function mockLibraryAsset(url: string, fileName: string) {
+  const library = collectionRegistry.find(({ id }) => id === "media-library");
+  if (!library) return;
+  const asset = createEmptyRecord(library, generateId(library.id));
+  const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
+  asset.values = {
+    ...asset.values,
+    assetName: fileName,
+    altText: "",
+    license: "owned",
+    sensitive: false,
+    file: url,
+    fileType: extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : extension === "gif" ? "image/gif" : "image/jpeg",
+    fileSize: 0,
+    uploadedAt: new Date().toISOString()
+  };
+  records[library.id] = [asset, ...(records[library.id] ?? [])];
+}
+
+/** Enforce record-source gating: only collections editors can create into accept a create or import. */
+function assertCreatable(collection: CmsCollection): CmsCollection {
+  if (!canCreateRecords(collection)) {
+    throw new CmsError("forbidden", `${collection.label} records are created by the site, not the CMS.`);
+  }
+
+  return collection;
+}
+
+/** Shared field rules keep the mock and REST editing contracts aligned. */
+async function assertValidFormats(collection: CmsCollection, values: Record<string, CmsRecordValue>, enforceRequired = false) {
+  const issues = createValidationCollector();
+  for (const field of collection.fields) {
+    values[field.key] = issues.attempt(() => validateFieldValue(field, preserveReadOnlyChildren(field, values[field.key], values[field.key]), enforceRequired), values[field.key]);
+  }
+  issues.throwIfAny();
+  await validateReferences(collection.fields, values, async (targetCollectionId, id) => (records[targetCollectionId] ?? []).some(record => record.id === id));
+}
+
+async function assertRecordsValidAsync(collection: CmsCollection, selected: CmsRecord[], validate: (record: CmsRecord) => Promise<void>) {
+  const results = await Promise.allSettled(selected.map(validate));
+  const refusals = results.flatMap((result, index) => {
+    if (result.status !== "rejected" || !(result.reason instanceof CmsError) || result.reason.code !== "validation") return [];
+    const record = selected[index];
+    const title = String((collection.titleField ? record.values[collection.titleField] : "") || "Untitled");
+    return [{ id: record.id, title, message: result.reason.message }];
+  });
+  const unexpected = results.find((result) => result.status === "rejected" && (!(result.reason instanceof CmsError) || result.reason.code !== "validation"));
+  if (unexpected?.status === "rejected") throw unexpected.reason;
+  if (refusals.length) throw new CmsError("validation", `${refusals.length} ${refusals.length === 1 ? "item" : "items"} can't be queued. ${refusals.map((item) => `${item.title}: ${item.message.replace(/\.$/, "")}`).join("; ")}.`, { details: { records: refusals } });
+}
+
+/** Mirrors the API: singleton collections (site settings) hold at most one record. */
+function assertSingletonCapacity(collection: CmsCollection, incoming: number) {
+  if (!collection.singleton || incoming === 0) {
+    return;
+  }
+
+  const existing = (records[collection.id] ?? []).length;
+
+  if (existing + incoming > 1) {
+    throw new CmsError(
+      "validation",
+      existing > 0
+        ? `${collection.label} already has a record. Edit the existing record instead of creating another.`
+        : `${collection.label} holds a single record; import at most one row.`,
+      { details: { singleton: true } }
+    );
+  }
+}
+
+/** Case-insensitive match over the record's display title and its string values. */
+function matchesSearch(collection: CmsCollection, record: CmsRecord, query: string): boolean {
+  const titleKey = collection.titleField ?? "name";
+  const fallback = record.values.name || record.values.title || record.id;
+  const title = String(record.values[titleKey] || fallback).toLowerCase();
+
+  if (title.includes(query)) {
+    return true;
+  }
+
+  return Object.values(record.values).some((value) => {
+    if (typeof value === "boolean" || value === null || value === undefined) {
+      return false;
+    }
+
+    return String(value).toLowerCase().includes(query);
+  });
+}
+
+function fieldValue(record: CmsRecord, key: string): CmsRecordValue {
+  if (key === "id" || key === "publishStatus" || key === "createdAt" || key === "modifiedAt") {
+    return record[key];
+  }
+
+  return record.values[key];
+}
+
+function sortRecords(records: CmsRecord[], sort: { key: string; direction: "asc" | "desc" }): CmsRecord[] {
+  const factor = sort.direction === "desc" ? -1 : 1;
+
+  return [...records].sort((a, b) => {
+    const aValue = fieldValue(a, sort.key);
+    const bValue = fieldValue(b, sort.key);
+
+    if ((aValue ?? null) === (bValue ?? null)) {
+      return 0;
+    }
+
+    if (aValue === null || aValue === undefined) {
+      return 1;
+    }
+
+    if (bValue === null || bValue === undefined) {
+      return -1;
+    }
+
+    if (typeof aValue === "number" && typeof bValue === "number") {
+      return (aValue - bValue) * factor;
+    }
+
+    return String(aValue).localeCompare(String(bValue)) * factor;
+  });
+}
+
+let idCounter = 0;
+
+/** crypto.randomUUID() when available; otherwise a monotonic counter + timestamp fallback. */
+function generateId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+
+  idCounter += 1;
+  return `${prefix}-${Date.now()}-${idCounter}`;
+}
+
+function createEmptyRecord(collection: CmsCollection, id = generateId(collection.id)): CmsRecord {
+  const values = collection.fields.reduce<Record<string, CmsRecordValue>>((nextValues, field) => {
+    if (field.type === "boolean") {
+      nextValues[field.key] = false;
+    } else if (field.type === "number") {
+      nextValues[field.key] = 0;
+    } else if (field.type === "readonly" && field.key.toLowerCase().includes("id")) {
+      nextValues[field.key] = id;
+    } else {
+      nextValues[field.key] = "";
+    }
+
+    const defaultValue = collection.createDefaults?.[field.key];
+    if (!isReadOnlyField(field) && defaultValue !== undefined) nextValues[field.key] = defaultValue;
+    return nextValues;
+  }, {});
+
+  const now = new Date().toISOString();
+
+  return {
+    id,
+    publishStatus: "not_published",
+    createdAt: now,
+    modifiedAt: now,
+    values,
+    liveValues: null
+  };
+}
+
+function coerceValue(field: CmsField, value: CmsRecordValue): CmsRecordValue {
+  if (value === null || value === undefined) {
+    return value;
+  }
+
+  const text = String(value).trim();
+
+  if (field.type === "boolean") {
+    const normalized = text.toLowerCase();
+
+    if (normalized === "true" || normalized === "1" || normalized === "yes") {
+      return true;
+    }
+
+    // Explicit falsy set: "no"/"false"/"0"/"" (and anything else unrecognized).
+    return false;
+  }
+
+  if (field.type === "number") {
+    // Strip thousands separators, currency symbols, and whitespace (e.g. "$1,234.50") before parsing.
+    const cleaned = text.replace(/[^0-9.-]/g, "");
+    const parsed = Number(cleaned);
+
+    // Keep the original value so validation can catch it, rather than silently coercing to 0.
+    return cleaned === "" || Number.isNaN(parsed) ? value : parsed;
+  }
+
+  if (field.type === "select") {
+    const selectField = field as SelectField;
+    const exactMatch = selectField.options.find((option) => option.value === text);
+
+    if (exactMatch) {
+      return exactMatch.value;
+    }
+
+    const lowered = text.toLowerCase();
+    const looseMatch = selectField.options.find(
+      (option) => option.value.toLowerCase() === lowered || option.label.toLowerCase() === lowered
+    );
+
+    return looseMatch ? looseMatch.value : value;
+  }
+
+  if (field.type === "datetime") {
+    return normalizeDateTime(value);
+  }
+
+  return value;
+}

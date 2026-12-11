@@ -7,33 +7,33 @@
     {
       "key": "SplitButton",
       "sourceExport": "SplitButton",
-      "sourcePath": "apps/cms/src/components/atoms/split-button.tsx"
+      "sourcePath": "src/components/atoms/split-button.tsx"
     }
   ],
   "source": {
     "readOnlyInspection": true,
     "paths": [
       {
-        "path": "apps/cms/src/components/atoms/split-button.tsx",
+        "path": "src/components/atoms/split-button.tsx",
         "lines": "1-60"
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "692-745",
         "reason": "Only in-repo runtime SplitButton caller; captures labels, option construction, parent condition and disabled behavior."
       },
       {
-        "path": "apps/cms/src/components/atoms/button.tsx",
+        "path": "src/components/atoms/button.tsx",
         "lines": "13-14",
         "reason": "Button wrapper defaults size to sm when SplitButton does not pass a size."
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "98-119",
         "reason": "Shared button base adds coarse-pointer 40px minimum dimensions; sm size is h-6 (24px), and the variant helper defaults size to sm."
       },
       {
-        "path": "apps/cms/src/styles.css",
+        "path": "src/styles.css",
         "lines": "109-113",
         "reason": "Literal coarse-pointer media query enforces 40px width for the More publish options trigger."
       }
@@ -43,13 +43,13 @@
         "name": "SplitButton",
         "kind": "named function export",
         "declaration": "split-button.tsx:27",
-        "barrel": "apps/cms/src/components/atoms/index.ts:15"
+        "barrel": "src/components/atoms/index.ts:15"
       },
       {
         "name": "SplitButtonOption",
         "kind": "named type export",
         "declaration": "split-button.tsx:8",
-        "barrel": "apps/cms/src/components/atoms/index.ts:15"
+        "barrel": "src/components/atoms/index.ts:15"
       }
     ],
     "notOwned": "MenuButton and MenuButtonOption share this source file but are separate manifest tasks and are excluded here. The component does not export its SplitButtonProps type."
@@ -120,10 +120,10 @@
       "popup": "natural height from option count; minimum width uses min-w-46 class"
     },
     "sizingEvidence": {
-      "primaryDefault": "Button defaults size='sm' at apps/cms/src/components/atoms/button.tsx:13; size sm contributes h-6 (24px) at apps/cms/src/components/atoms/styles.ts:113-115.",
-      "sharedCoarseMinimums": "buttonVariants base contributes pointer-coarse:min-h-10 and pointer-coarse:min-w-10 at apps/cms/src/components/atoms/styles.ts:98-102.",
+      "primaryDefault": "Button defaults size='sm' at src/components/atoms/button.tsx:13; size sm contributes h-6 (24px) at src/components/atoms/styles.ts:113-115.",
+      "sharedCoarseMinimums": "buttonVariants base contributes pointer-coarse:min-h-10 and pointer-coarse:min-w-10 at src/components/atoms/styles.ts:98-102.",
       "triggerDefault": "Menu.Trigger uses buttonVariants({variant:'primary'}) without a size at split-button.tsx:36; buttonVariants defaults size to sm at styles.ts:118-119.",
-      "triggerCoarseWidth": "The trigger class sets w-8 / pointer-coarse:w-10 at split-button.tsx:36; apps/cms/src/styles.css:109-112 has @media (pointer: coarse) with [aria-label=\"More publish options\"] { width: 40px; }.",
+      "triggerCoarseWidth": "The trigger class sets w-8 / pointer-coarse:w-10 at split-button.tsx:36; src/styles.css:109-112 has @media (pointer: coarse) with [aria-label=\"More publish options\"] { width: 40px; }.",
       "responsiveMechanism": "Tailwind pointer-coarse: utilities are the responsive class variants; an explicit CSS media query also sets the trigger width to 40px for coarse pointers."
     },
     "sourceLimits": "The imported buttonVariants, popupClass and Button implementation provide paint, corner/radius, typography and focus details; sizing is resolved by the listed source evidence. Preserve shared styles rather than inventing values."
@@ -159,7 +159,7 @@
     "runtimeCallsiteCount": 1,
     "callSites": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "692-745",
         "composition": "PublishActions derives its primary label from actionLabels[plan.primary], maps plan.secondary into menu options, and conditionally adds 'Revert to live version' for compact headers with a live differing version. It renders <SplitButton disabled={hasConflict} label={actionLabels[plan.primary]} onClick={() => run('queue')} options={options} /> only when plan.primary exists and secondary options are non-empty.",
         "states": "The caller only supplies disabled from hasConflict; primaryDisabled is unused at this callsite. onClick queues publication. Option callbacks route through run(kind) or confirm('revert'); 'Unpublish' may open confirmation."

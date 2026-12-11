@@ -46,7 +46,7 @@
     "changedBy": "/root/component_triads/asset_tile_root_design",
     "handoffStatus": "complete",
     "changedByThisRole": false,
-    "liveSourceValue": "apps/cms/src/components/atoms/asset-tile.tsx",
+    "liveSourceValue": "src/components/atoms/asset-tile.tsx",
     "liveStatus": "Design ahead",
     "reason": "The composed Figma Replace/Delete controls use 16×16 catalog icons; source requests 13px Lucide RefreshCw and Trash2 icons. Two pre-existing linked action icon frames were confirmed at 16px.",
     "rootDesignArtifact": {
@@ -132,8 +132,8 @@
       "Pre-existing master-page component 74:744 named AssetTile.Root / Stacked has no separate source export or part; it was not touched or deleted. The source has one AssetTile.Root with optional stackOnNarrow."
     ],
     "evidenceSources": [
-      "apps/cms/src/components/atoms/asset-tile.tsx:58-70,188-201",
-      "apps/cms/src/components/atoms/image-card.tsx:85-115,123-160",
+      "src/components/atoms/asset-tile.tsx:58-70,188-201",
+      "src/components/atoms/image-card.tsx:85-115,123-160",
       "apps/cms/src/screens/field-controls/fixtures.ts:4,76-80"
     ]
   },
@@ -212,7 +212,7 @@
     },
     "sync": {
       "id": "62:3306",
-      "source": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "source": "src/components/atoms/asset-tile.tsx",
       "status": "Design ahead"
     },
     "intro": {
@@ -299,7 +299,7 @@
     "familyBoard": "62:3303",
     "familyHeader": {
       "id": "62:3306",
-      "source": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "source": "src/components/atoms/asset-tile.tsx",
       "status": "Design ahead",
       "provenance": "Updated under parent-authorized temporary scope by asset_tile_root_design; confirmed live after handoff."
     },

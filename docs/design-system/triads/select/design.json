@@ -6,7 +6,7 @@
   "codeArtifactRevision": 1,
   "figma": {
     "fileKey": "KYhh7BX4OwVVbUPkaRwN7Z",
-    "source": "apps/cms/src/components/atoms/select.tsx",
+    "source": "src/components/atoms/select.tsx",
     "documentationPage": {
       "nodeId": "61:316",
       "pageId": "6:271",
@@ -373,7 +373,7 @@
     ]
   },
   "documentation": {
-    "sourcePath": "apps/cms/src/components/atoms/select.tsx",
+    "sourcePath": "src/components/atoms/select.tsx",
     "syncStatus": "Design ahead",
     "description": "Controlled single-value select. Field/FormField supplies the label and error; Select renders trigger and portal listbox. Option icon/trailing/description and popupHeader behavior documented. No readOnly prop/state.",
     "exactAssemblyIncluded": true,
@@ -442,7 +442,7 @@
     "documentation": {
       "selectBoard": "61:316",
       "pageId": "6:271",
-      "sourcePath": "apps/cms/src/components/atoms/select.tsx",
+      "sourcePath": "src/components/atoms/select.tsx",
       "status": "Design ahead"
     },
     "componentProperties": {

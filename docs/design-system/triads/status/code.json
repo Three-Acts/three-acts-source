@@ -4,11 +4,11 @@
   "component": {
     "name": "StatusBadge / StatusGlyph",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/status.tsx",
-      "apps/cms/src/components/atoms/status-meta.ts",
-      "apps/cms/src/components/atoms/styles.ts",
-      "apps/cms/src/components/atoms/index.ts",
-      "apps/cms/src/theme.css",
+      "src/components/atoms/status.tsx",
+      "src/components/atoms/status-meta.ts",
+      "src/components/atoms/styles.ts",
+      "src/components/atoms/index.ts",
+      "src/theme.css",
       "packages/cms-schema/src/types.ts"
     ],
     "publicExports": {
@@ -34,8 +34,8 @@
         "StatusBadgeProps"
       ],
       "sourceEvidence": [
-        "apps/cms/src/components/atoms/index.ts:20-21",
-        "apps/cms/src/components/atoms/status.tsx:9-103"
+        "src/components/atoms/index.ts:20-21",
+        "src/components/atoms/status.tsx:9-103"
       ]
     },
     "statusDomain": {
@@ -221,7 +221,7 @@
     }
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css; docs/design-system/figma-variables.json; apps/cms/src/components/atoms/styles.ts",
+    "source": "src/theme.css; docs/design-system/figma-variables.json; src/components/atoms/styles.ts",
     "colors": {
       "published": {
         "figma": "Theme/color/success",
@@ -300,42 +300,42 @@
   },
   "useSites": [
     {
-      "source": "apps/cms/src/components/workspace/record-table.tsx:246-247",
+      "source": "src/components/workspace/record-table.tsx:246-247",
       "jsx": "return <StatusBadge live={Boolean(record.liveValues)} status={record.publishStatus} />;",
       "context": "Regular full publish badge in table cell."
     },
     {
-      "source": "apps/cms/src/components/workspace/record-table.tsx:270",
+      "source": "src/components/workspace/record-table.tsx:270",
       "jsx": "return label ? <StatusBadge label={label} tone={column.tones?.[String(value)] ?? 'neutral'} /> : null;",
       "context": "Public tone/label branch for generic badge-valued columns; tone defaults to neutral."
     },
     {
-      "source": "apps/cms/src/components/workspace/record-list-pane.tsx:52-70",
+      "source": "src/components/workspace/record-list-pane.tsx:52-70",
       "jsx": "const summary = publishable ? statusSummary(record.publishStatus, Boolean(record.liveValues)) : '';\n<Tooltip content={summary} side=\"right\">{row containing <StatusBadge compact live={Boolean(record.liveValues)} status={record.publishStatus} /> and an sr-only statusSummary description}</Tooltip>",
       "context": "Compact glyph/dot at record-row end; row tooltip and aria-describedby provide full status."
     },
     {
-      "source": "apps/cms/src/components/settings/page-settings/page-list.tsx:59-77",
+      "source": "src/components/settings/page-settings/page-list.tsx:59-77",
       "jsx": "<StatusBadge compact live={Boolean(page.liveValues)} status={page.publishStatus} />",
       "context": "Page list compact badge; row tooltip plus screen-reader summary provides context."
     },
     {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:675-689",
+      "source": "src/components/editor/record-editor.tsx:675-689",
       "jsx": "<StatusPill compact live={hasLive} status={status} />\n<span className=\"sr-only\">{statusSummary(status, hasLive)}</span>\n<span aria-hidden=\"true\" className=\"hidden min-[600px]:inline text-ui text-cms-muted\">{shortLabel}</span>",
       "context": "Compact editor header uses glyph plus screen-reader full summary, adding a separate short text label from 600px. Wider editor header uses full StatusPill."
     },
     {
-      "source": "apps/cms/src/components/workspace/record-filters.tsx:14-19",
+      "source": "src/components/workspace/record-filters.tsx:14-19",
       "jsx": "icon: <StatusGlyph status={status} />, description: `${statusDescriptions[status]}.`",
       "context": "Publish-status Select options use the standalone glyph with label/description provided by Select."
     },
     {
-      "source": "apps/cms/src/components/settings/page-settings/page-list.tsx:19-21",
+      "source": "src/components/settings/page-settings/page-list.tsx:19-21",
       "jsx": "icon: showStatus ? <StatusGlyph status={page.publishStatus} /> : undefined",
       "context": "StatusGlyph is also used as a list-row icon; row accessible name includes statusSummary."
     },
     {
-      "source": "apps/cms/src/components/editor/reference-control.tsx:57-71",
+      "source": "src/components/editor/reference-control.tsx:57-71",
       "context": "Related-record options reuse statusSummary/statusShortLabels but manually compose their own status dot and label; this is not a StatusBadge API."
     }
   ],
@@ -349,7 +349,7 @@
       "Status/Draft/Live": "25:30",
       "Status/Queued/Live": "25:36"
     },
-    "sourceMap": "docs/design-system/component-source-map.json maps the four base keys and two Live variants to apps/cms/src/components/atoms/status.tsx; current live artifact must still be inspected before design changes."
+    "sourceMap": "docs/design-system/component-source-map.json maps the four base keys and two Live variants to src/components/atoms/status.tsx; current live artifact must still be inspected before design changes."
   },
   "designAcceptance": [
     "Represent exactly the six registered publish-status cases: Published, Draft, Queued, Unpublished, Draft/Live, Queued/Live; live markers occur only on draft/queued states when a liveValues snapshot exists.",
@@ -364,27 +364,27 @@
   ],
   "sourceEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "lines": "1-23, 25-42, 44-103",
       "supports": "Private prop types, status/tone branches, glyph size, live marker, compact accessibility, queued responsiveness, and legacy alias."
     },
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "lines": "4-65",
       "supports": "Public labels, short labels, descriptions, status glyph map, live-marker predicate/summary, tone icon map."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "157-181",
       "supports": "Badge/glyph inline layout, text-ui typography, status colors and tone colors."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "20-21",
       "supports": "Public barrel exports."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-12, 22-24, 40-42, 62-65",
       "supports": "Font family, neutral/status CSS colors, and product UI typography."
     },
@@ -394,27 +394,27 @@
       "supports": "PublishStatus meanings and ListColumnTone union."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "lines": "246-247, 270",
       "supports": "Regular publish badge and tone/label branch caller composition."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "path": "src/components/workspace/record-list-pane.tsx",
       "lines": "52-70",
       "supports": "Compact badge in a row with tooltip and accessible description."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+      "path": "src/components/settings/page-settings/page-list.tsx",
       "lines": "19-21, 59-77",
       "supports": "StatusGlyph and compact StatusBadge list usage."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "675-689",
       "supports": "Compact/full editor header status presentation."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-filters.tsx",
+      "path": "src/components/workspace/record-filters.tsx",
       "lines": "8-19",
       "supports": "Select option glyph, label, and description composition."
     },

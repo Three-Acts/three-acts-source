@@ -1,6 +1,6 @@
 # Three Acts Source context
 
-Source is the React and Vite management app in `apps/cms`. Maintain one Source application for staff and client editors. Client websites start from Three Acts Web, render separately, and consume published data or enabled runtime features through the Three Acts SDK.
+Source is the standalone React and Vite management app. Its entry point, configuration and application source are at the repository root. Maintain one Source application for staff and client editors. Client websites start from Three Acts Web, render separately, and consume published data or enabled runtime features through the Three Acts SDK.
 
 ## Authority
 
@@ -11,7 +11,7 @@ Source is the React and Vite management app in `apps/cms`. Maintain one Source a
 | Typed clients, transport, sessions and browser-safe adapters | Three Acts SDK |
 | Astro starter, public routes, website presentation, and static build | Three Acts Web |
 
-Use the approved typed transport and authoring contract in Source. The archives in `vendor/` are generated upstream dependencies. Update them from their owning projects and refresh the lockfile together. Keep provider calls, secret credentials and authoritative access checks in Three Acts API.
+Use the approved typed transport and authoring contract in Source. The SDK bootstrap verifies the release archives against `platform-release.json` and places them in the ignored `.platform/releases/` directory. Update the release pin and npm lockfile together. Keep provider calls, secret credentials and authoritative access checks in Three Acts API.
 
 ## Source conventions
 

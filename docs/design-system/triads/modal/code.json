@@ -11,37 +11,37 @@
     "readOnlyInspection": true,
     "paths": [
       {
-        "path": "apps/cms/src/components/atoms/modal.tsx",
+        "path": "src/components/atoms/modal.tsx",
         "lines": "1-53",
         "evidence": "Only product implementation: public API, dialog assembly, styling classes, and close behavior."
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "1-12",
         "evidence": "Named Modal barrel export."
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "60-67, 121-131",
         "evidence": "40px panel header, shared popup surface, popup motion, and BareIconButton tone sizing."
       },
       {
-        "path": "apps/cms/src/components/atoms/bare-icon-button.tsx",
+        "path": "src/components/atoms/bare-icon-button.tsx",
         "lines": "1-23",
         "evidence": "Close action is an ordinary Base UI Button wrapper with a native button by default."
       },
       {
-        "path": "apps/cms/src/components/atoms/scroll-area.tsx",
+        "path": "src/components/atoms/scroll-area.tsx",
         "lines": "1-30",
         "evidence": "Modal content viewport and hover/scroll scrollbars."
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "9-27, 58-88, 98-100",
         "evidence": "CMS palette, 11.5px UI typography, 13px title typography, radii, max-height, viewport gutter, and popup shadow tokens."
       },
       {
-        "path": "apps/cms/src/styles.css",
+        "path": "src/styles.css",
         "lines": "40-74",
         "evidence": "Popup opacity/scale and backdrop opacity transitions; reduced-motion rules are in the preceding base layer."
       },
@@ -51,12 +51,12 @@
         "evidence": "Only direct Modal caller, its width override, controlled open/close wiring, and close gating during import."
       },
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "lines": "456, 536-549",
         "evidence": "Toolbar import entry and lazily loaded ImportDialog caller."
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "33, 373",
         "evidence": "Second ImportDialog presentation site, also controlled by local state."
       },
@@ -85,8 +85,8 @@
       {
         "name": "Modal",
         "kind": "named function export",
-        "path": "apps/cms/src/components/atoms/modal.tsx:18",
-        "barrel": "apps/cms/src/components/atoms/index.ts:12"
+        "path": "src/components/atoms/modal.tsx:18",
+        "barrel": "src/components/atoms/index.ts:12"
       }
     ],
     "anatomyBoundary": "There is one public React component, Modal. Header, close action, scroll area/body viewport, and optional footer are internal DOM composition, not exported compound parts, slots/components, or public props. Do not create separate public Figma component APIs for these internals. Figma may label their visual zones as internal anatomy."
@@ -196,16 +196,16 @@
       "path": "apps/cms/src/components/import/import-dialog.tsx",
       "lines": "171-173",
       "jsx": "<Modal className=\"w-180\" footer={footer} onClose={canClose} open={open} title={`Import into ${collection.label}`}>children</Modal>",
-      "context": "ImportDialog is the only direct Modal caller found under apps/cms/src. It supplies a 720px preferred width, dynamic collection title, body content, and optional right-aligned footer."
+      "context": "ImportDialog is the only direct Modal caller found under src. It supplies a 720px preferred width, dynamic collection title, body content, and optional right-aligned footer."
     },
     "presentationSites": [
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "lines": "456, 536-549",
         "context": "Import action sets record-list import-open state. ImportDialog is lazy-loaded on first open, then kept mounted to allow its close transition."
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "33, 373",
         "context": "Redirect collection settings mounts the same ImportDialog and controls it with local isImportOpen state."
       }
@@ -228,16 +228,16 @@
     "Do not infer Figma keys or current native component IDs from this source pass; manifest figmaKeys is empty and the designer must inspect current native state."
   ],
   "evidence": [
-    "apps/cms/src/components/atoms/modal.tsx:1-53",
-    "apps/cms/src/components/atoms/index.ts:8-12",
-    "apps/cms/src/components/atoms/styles.ts:60-67,121-131",
-    "apps/cms/src/components/atoms/bare-icon-button.tsx:13-23",
-    "apps/cms/src/components/atoms/scroll-area.tsx:5-28",
-    "apps/cms/src/theme.css:9-27,58-88,98-100",
-    "apps/cms/src/styles.css:40-74",
+    "src/components/atoms/modal.tsx:1-53",
+    "src/components/atoms/index.ts:8-12",
+    "src/components/atoms/styles.ts:60-67,121-131",
+    "src/components/atoms/bare-icon-button.tsx:13-23",
+    "src/components/atoms/scroll-area.tsx:5-28",
+    "src/theme.css:9-27,58-88,98-100",
+    "src/styles.css:40-74",
     "apps/cms/src/components/import/import-dialog.tsx:13-20,81-95,152-173",
-    "apps/cms/src/screens/cms-workspace.tsx:456,536-549",
-    "apps/cms/src/components/settings/redirect-settings-view.tsx:33,373",
+    "src/screens/cms-workspace.tsx:456,536-549",
+    "src/components/settings/redirect-settings-view.tsx:33,373",
     "node_modules/@base-ui/react/dialog/root/DialogRoot.d.ts:20-53",
     "node_modules/@base-ui/react/dialog/popup/DialogPopup.mjs:32-92",
     "node_modules/@base-ui/react/dialog/root/useDialogRoot.mjs:22-80"

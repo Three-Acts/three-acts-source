@@ -104,7 +104,7 @@
     },
     "documentation": {
       "syncStatus": "Design ahead",
-      "source": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · apps/cms/src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx",
+      "source": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx",
       "body": "39 named Lucide glyphs, shown here at a 16px master size with a 1px optical stroke. The React SVG source remains 24×24 with strokeWidth 2; current CMS callsites commonly request size={13} (about 1.08px rendered), with other explicit uses from 11–22px. Bare and raised icon buttons are 24px and 28px containers (40px for coarse pointers), not glyph sizes. The Figma catalog is Design ahead of the shared source sizing rule.",
       "editableCodeExample": "import { Database, FileText, Settings2 } from \\\"lucide-react\\\";\\n\\n{tabs.map(({ id, label, icon: Icon }) => (\\n  <button key={id} type=\\\"button\\\">\\n    <Icon size={14} />\\n    {label}\\n  </button>\\n))}",
       "compositionExample": {
@@ -122,7 +122,7 @@
         "sourceLayer": {
           "id": "I47:5;56:16",
           "name": "Source paths",
-          "value": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · apps/cms/src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx"
+          "value": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx"
         },
         "codeLayer": {
           "id": "I47:10;38:57",
@@ -293,7 +293,7 @@
       "source": {
         "id": "I47:5;56:16",
         "layerName": "Source paths",
-        "value": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · apps/cms/src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx"
+        "value": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx"
       },
       "code": {
         "id": "I47:10;38:57",
@@ -376,7 +376,7 @@
     },
     "documentation": {
       "syncStatus": "Design ahead",
-      "editableSourceProperty": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · apps/cms/src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx",
+      "editableSourceProperty": "lucide-react 1.43.0 · node_modules/lucide-react/package.json · src/components/atoms/styles.ts · apps/cms/src/components/workspace/workspace-tabs.tsx",
       "composition": {
         "id": "102:915",
         "layoutMode": "VERTICAL",

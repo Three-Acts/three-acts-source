@@ -44,7 +44,7 @@
       "sha256": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd"
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "evidence": "lines 10,123-128,467-471; only current CMS Redo-semantic usage imports and renders Redo2 at size 15 in a disabled/actionable toolbar button; no Redo import/use.",
       "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0"
     },
@@ -99,7 +99,7 @@
     "mappedGlyphProductCallsites": [],
     "relatedRedo2Callsites": [
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "lines": "10,467-471",
         "jsx": "<Redo2 aria-hidden=\"true\" size={15} />",
         "sizePx": 15,
@@ -144,10 +144,10 @@
   "callerComposition": {
     "directMappedGlyphUse": {
       "status": "no current CMS callsite found",
-      "evidence": "rg over apps/cms/src finds no Redo import or JSX use; current related action imports and renders Redo2."
+      "evidence": "rg over src finds no Redo import or JSX use; current related action imports and renders Redo2."
     },
     "relatedRedoAction": {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "part": "RichTextToolbar Redo Toolbar.Button",
       "icon": "Redo2",
       "iconIsMappedCatalogRedo": false,
@@ -163,7 +163,7 @@
   },
   "truthfulExample": {
     "status": "The source contains no Redo callsite to present as a usage example.",
-    "relatedSource": "apps/cms/src/components/rich-text/rich-text-editor.tsx:467-471",
+    "relatedSource": "src/components/rich-text/rich-text-editor.tsx:467-471",
     "jsx": "<ToolbarTooltip label=\"Redo\" shortcut={shortcutLabel(\"mod\", \"shift\", \"z\")}><Toolbar.Button aria-keyshortcuts={ariaShortcut(\"mod\", \"shift\", \"z\")} aria-label=\"Redo\" className={toolbarButtonClass} disabled={!state.canRedo} focusableWhenDisabled onClick={() => run((chain) => chain.redo())} onMouseDown={keepSelection}><Redo2 aria-hidden=\"true\" size={15} /></Toolbar.Button></ToolbarTooltip>",
     "caveat": "This is the related Redo2 caller, not an example instantiating Icon/Redo."
   },

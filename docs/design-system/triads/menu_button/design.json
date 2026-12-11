@@ -14,35 +14,35 @@
     "allMatch": true,
     "files": [
       {
-        "path": "apps/cms/src/components/atoms/split-button.tsx",
+        "path": "src/components/atoms/split-button.tsx",
         "algorithm": "SHA-256",
         "hash": "7038fdc9c05777be275730ee30c2040487376b85134a3a4bd2997ff49d66e48d",
         "role": "manifest source path; defines MenuButton, MenuButtonOption and MenuButton internal assembly",
         "observedHash": "7038fdc9c05777be275730ee30c2040487376b85134a3a4bd2997ff49d66e48d"
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "algorithm": "SHA-256",
         "hash": "983eb5a8dd3d95b8b7a163e5556098a31e7866ccfd03404590540349c5132898",
         "role": "public barrel exports",
         "observedHash": "983eb5a8dd3d95b8b7a163e5556098a31e7866ccfd03404590540349c5132898"
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "algorithm": "SHA-256",
         "hash": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
         "role": "shared button, focus, popup styles",
         "observedHash": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "algorithm": "SHA-256",
         "hash": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "role": "CMS source tokens",
         "observedHash": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
       },
       {
-        "path": "apps/cms/src/styles.css",
+        "path": "src/styles.css",
         "algorithm": "SHA-256",
         "hash": "f03eecd21d4cb2e2199cdc282c29f5bb5de6528aa926db3b48329ce5fa4bf6af",
         "role": "popup motion rule",
@@ -56,7 +56,7 @@
         "observedHash": "b08eacd4c7fb99df3ecd267dc0c410b3af76139ce7e6b2b2cdd90bf75af80a23"
       },
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "algorithm": "SHA-256",
         "hash": "6087378edd477872ec06e79acddfb9a7897686a95d23993fc1e69ebbbca47161",
         "role": "actual UpdateItems caller and option states",
@@ -148,7 +148,7 @@
       "id": "57:116",
       "mainComponentId": "56:13",
       "status": "Design ahead",
-      "sourcePath": "apps/cms/src/components/atoms/split-button.tsx"
+      "sourcePath": "src/components/atoms/split-button.tsx"
     },
     "sourceAssembly": {
       "id": "45:206",
@@ -251,7 +251,7 @@
       "sourceCodeCharacters": 916
     },
     "callerExample": {
-      "sourcePath": "apps/cms/src/screens/cms-workspace.tsx",
+      "sourcePath": "src/screens/cms-workspace.tsx",
       "sourceLines": "409-429",
       "exact": true,
       "sourceCodeSha256": "08589b78ff263b8631262ff64c735c85c79087ee9978080314afd634e413a1b1",

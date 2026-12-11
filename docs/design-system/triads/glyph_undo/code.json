@@ -70,7 +70,7 @@
     "catalogExportUndo": [],
     "catalogExportUsage": "No CMS source file imports or renders the public Undo export. Icon/Undo is a catalog/master asset in the current source tree.",
     "semanticUndoAction": {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "lines": "10, 121-128, 462-465",
       "import": "Undo2",
       "jsx": "<Undo2 aria-hidden=\"true\" size={15} />",
@@ -92,8 +92,8 @@
       "defaultStrokeWidthUserUnits": 2,
       "nominalRenderedStrokePx": 1.25,
       "colorProp": "none; default SVG stroke=currentColor inherits surrounding toolbar button foreground",
-      "defaultToolbarForeground": "text-cms-muted = #A8A8A7 (apps/cms/src/theme.css:24)",
-      "hoverOrPressedForeground": "text-cms-text = #EFEFEE (apps/cms/src/theme.css:23)",
+      "defaultToolbarForeground": "text-cms-muted = #A8A8A7 (src/theme.css:24)",
+      "hoverOrPressedForeground": "text-cms-text = #EFEFEE (src/theme.css:23)",
       "disabledTreatment": "disabled:opacity-40 / data-disabled:opacity-40 is applied by the toolbar button class",
       "enclosingControlSize": "24×24px by default (size-6); 40×40px at coarse pointer. These are button hit-box dimensions, not SVG bounds."
     },
@@ -147,11 +147,11 @@
       "locator": "JSON key /Undo: imported donor SVG with the same two path commands; static black stroke is donor serialization only."
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "locator": "lines 10, 121-128, 462-465: actual semantic Undo action imports Undo2, uses size 15 and inherits toolbar foreground/disabled appearance."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "locator": "lines 23-24: text and muted foreground values in current theme."
     },
     {
@@ -176,8 +176,8 @@
     "node_modules/lucide-react/dist/esm/lucide-react.mjs": "373392873c0c599f843737c6adef929e4a08261507b5d9c575e401cd21e5aa37",
     "node_modules/lucide-react/dist/lucide-react.d.ts": "a4d8acd06d002ef473b4b9321e4cce12fbb0d079cabdffbd8bb969d16cc3bb16",
     "scripts/figma/icons.json": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd",
-    "apps/cms/src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
-    "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+    "src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
+    "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
     "docs/design-system/figma-state.json": "d42883dc7685660dd951850693c9164dca1cb090a55f40495fe69672982f1599",
     "output/figma/.triad-runtime/icons/code.json": "e774b1858bf604ac73524ab554f4adf49c89fddcbfc63a48f2c15045dda31bb9",
     "output/figma/.triad-runtime/icons/design.json": "8dc032892d40421efe38bacabb85bbd91b3217cbaf1bfaa7a49b75b878de691a"

@@ -124,7 +124,7 @@
         "45:225",
         "57:124"
       ],
-      "detail": "Updated the Brand documentation note and editable source metadata. The sync source property now shows the full paths apps/cms/src/components/atoms/logo.tsx and apps/web/src/components/brand/wordmark.astro; status remains Synced for the documented caller contexts."
+      "detail": "Updated the Brand documentation note and editable source metadata. The sync source property now shows the full paths src/components/atoms/logo.tsx and apps/web/src/components/brand/wordmark.astro; status remains Synced for the documented caller contexts."
     },
     {
       "ids": [
@@ -198,13 +198,13 @@
   "documentation": {
     "frameId": "45:218",
     "title": "Brand",
-    "sourceMetadata": "apps/cms/src/components/atoms/logo.tsx · apps/web/src/components/brand/wordmark.astro",
+    "sourceMetadata": "src/components/atoms/logo.tsx · apps/web/src/components/brand/wordmark.astro",
     "status": "Synced",
     "note": "Two separate source-backed assets: the CMS Logo is a 24px named SVG by default (alt=\"\" makes it decorative) and resolves currentColor through text-cms-text. The public-site Wordmark is custom SVG path lettering at 36px high; the aria-labeled white header link supplies text-ink (#000000). Its eight paths stay editable.",
     "examples": [
       {
         "label": "CMS mark · 24px · named image by default",
-        "code": "// apps/cms/src/screens/login-screen.tsx\n<Logo />",
+        "code": "// src/screens/login-screen.tsx\n<Logo />",
         "specimen": {
           "instanceId": "73:395",
           "surface": "Theme/color/surface"
@@ -277,7 +277,7 @@
         "id": "45:218",
         "pageId": "6:271",
         "sourcePaths": [
-          "apps/cms/src/components/atoms/logo.tsx",
+          "src/components/atoms/logo.tsx",
           "apps/web/src/components/brand/wordmark.astro"
         ],
         "exampleRow": "104:2053"

@@ -223,7 +223,7 @@
   "composition": {
     "existingLinkedExample": true,
     "decision": "Reused the existing AssetTile.Root composition on Components — Fields. No sample was added and no shared Button or icon master was modified.",
-    "sourceUsage": "apps/cms/src/components/atoms/asset-tile.tsx:139-150 renders Trash2 aria-hidden at size 13 inside Button variant=\"danger\" beside the visible Delete label when onClick is present.",
+    "sourceUsage": "src/components/atoms/asset-tile.tsx:139-150 renders Trash2 aria-hidden at size 13 inside Button variant=\"danger\" beside the visible Delete label when onClick is present.",
     "sample": {
       "id": "71:1300",
       "name": "AssetTile.Root",
@@ -265,9 +265,9 @@
       "implementation": "Trash2 is a public alias of Trash; it is not a separate vector implementation.",
       "defaultSvg": "24×24 viewBox, strokeWidth 2, currentColor, round caps/joins.",
       "actualProductCallsites": [
-        "apps/cms/src/components/atoms/asset-tile.tsx:142 — size={13}, aria-hidden=true",
+        "src/components/atoms/asset-tile.tsx:142 — size={13}, aria-hidden=true",
         "apps/cms/src/components/workspace/records-toolbar.tsx:146 — size={13}, visible Delete label",
-        "apps/cms/src/components/editor/record-editor.tsx:1047 — size={13}, aria-hidden=true"
+        "src/components/editor/record-editor.tsx:1047 — size={13}, aria-hidden=true"
       ],
       "renderedStrokeAt13": "2 × 13/24 ≈ 1.083px nominal screen stroke."
     },

@@ -8,9 +8,9 @@
     "revision": 2,
     "status": "source_contract_complete",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/textarea.tsx",
-      "apps/cms/src/components/atoms/styles.ts",
-      "apps/cms/src/components/atoms/form-field.tsx"
+      "src/components/atoms/textarea.tsx",
+      "src/components/atoms/styles.ts",
+      "src/components/atoms/form-field.tsx"
     ]
   },
   "figma": {
@@ -164,7 +164,7 @@
     "layoutMode": "VERTICAL",
     "interSectionSpacing": 2,
     "paddingVertical": 8,
-    "sourcePath": "apps/cms/src/components/atoms/textarea.tsx",
+    "sourcePath": "src/components/atoms/textarea.tsx",
     "syncStatus": "Synced",
     "description": "Native textarea: two rows give a 36px text viewport and about 46px initial outer size; 28px min-h-7 is only a floor. Typing does not auto-grow; users can resize vertically. Read-only FieldControl uses a separate 52px display div.",
     "codeExample": "<FormField label=\"JSON-LD\">\n  <Textarea\n    aria-invalid={!result.ok || undefined}\n    className={cn(\"min-h-40 resize-y font-mono leading-5\", !result.ok && \"border-cms-danger\")}\n    onChange={(event) => onChange(event.target.value)}\n    placeholder={SCHEMA_PLACEHOLDER}\n    spellCheck={false}\n    value={value}\n  />\n</FormField>",

@@ -79,17 +79,17 @@
   },
   "sourceCallsites": {
     "catalogExportCopy": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ],
     "catalogExportUsage": "One current product/CMS usage was found: record-editor.tsx imports Copy and renders it inside the Duplicate button. The Figma overlay script also names Copy as an icon donor for a design specimen; it is not a product React callsite.",
     "duplicateAction": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "3, 1024-1029",
       "import": "Copy from \"lucide-react\"",
       "jsx": "<Button disabled={busy} onClick={actions.duplicate}><Copy aria-hidden=\"true\" size={13} />Duplicate</Button>",
       "composition": "Duplicate is a text-labeled Button in the record editor. Button owns the action, accessible name and busy/disabled state; Copy is explicitly decorative and sized 13px.",
       "color": "The Copy instance has no explicit color/stroke props or className; its SVG stroke uses currentColor and follows the enclosing button foreground.",
-      "nominalStrokeAtCallsite": "2 viewBox units × 13/24 = approximately 1.08px with Lucide default strokeWidth 2. No app-level LucideProvider override was found in apps/cms/src."
+      "nominalStrokeAtCallsite": "2 viewBox units × 13/24 = approximately 1.08px with Lucide default strokeWidth 2. No app-level LucideProvider override was found in src."
     }
   },
   "sizingAndColor": {
@@ -145,7 +145,7 @@
       "evidence": "supplied raw SVG donor, key Copy"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "locator": "lines 3, 1024-1029",
       "evidence": "actual Duplicate control callsite; imports Copy and renders it at size 13"
     },
@@ -178,7 +178,7 @@
     "node_modules/lucide-react/dist/esm/lucide-react.mjs": "373392873c0c599f843737c6adef929e4a08261507b5d9c575e401cd21e5aa37",
     "node_modules/lucide-react/dist/lucide-react.d.ts": "a4d8acd06d002ef473b4b9321e4cce12fbb0d079cabdffbd8bb969d16cc3bb16",
     "scripts/figma/icons.json": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd",
-    "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+    "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
     "docs/design-system/figma-state.json": "c2b0946e19cae1a75bb8fdd2aab515d1b265ebaf1ac1a573be335f6c8ede41c5",
     "output/figma/.triad-runtime/manifest.json": "a643e986f5131a5bf2c9b3a4ed615860aa5bbf0874aa29c5ff36da26ceb42c3a",
     "output/figma/.triad-runtime/icons/code.json": "e774b1858bf604ac73524ab554f4adf49c89fddcbfc63a48f2c15045dda31bb9",

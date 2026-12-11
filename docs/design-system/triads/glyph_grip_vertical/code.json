@@ -43,19 +43,19 @@
       "evidence": "GripVertical entry; supplemental raw 24x24 vector donor with six circles, stroke #000000, stroke-width 2, round caps/joins; not product runtime source"
     },
     {
-      "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "path": "src/components/editor/multi-reference-control.tsx",
       "evidence": "lines 2, 60-69; sortable reference row passes handleProps to BareIconButton and renders GripVertical aria-hidden at size 13"
     },
     {
-      "path": "apps/cms/src/components/editor/structured-control.tsx",
+      "path": "src/components/editor/structured-control.tsx",
       "evidence": "lines 2, 141-142, 188-197; two conditional sortable-handle callsites render GripVertical aria-hidden at size 13"
     },
     {
-      "path": "apps/cms/src/components/atoms/sortable-list.tsx",
+      "path": "src/components/atoms/sortable-list.tsx",
       "evidence": "lines 3-12, 49-102; renderItem handleProps carry drag pointer handlers, reorder keyboard handling, disabled state, and handle accessibility text; these behaviors belong to the host button/list, not the glyph"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 121-130; BareIconButton tone uses text-cms-muted by default; callers may override the inherited text color"
     },
     {
@@ -158,19 +158,19 @@
     },
     "callSites": [
       {
-        "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+        "path": "src/components/editor/multi-reference-control.tsx",
         "lines": "2, 60-69",
         "sizePx": 13,
         "jsx": "<BareIconButton {...handleProps} aria-label={`Reorder ${field.label} item ${index + 1}`} className=\"touch-none text-cms-connection\" disabled={Boolean(readOnly || ids.length < 2)}>\n  <GripVertical aria-hidden=\"true\" size={13} />\n</BareIconButton>"
       },
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "2, 188-192",
         "sizePx": 13,
         "jsx": "{!readOnly ? <BareIconButton {...handleProps}><GripVertical aria-hidden=\"true\" size={13} /></BareIconButton> : null}"
       },
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "2, 194-197",
         "sizePx": 13,
         "jsx": "{multiple ? <BareIconButton {...handleProps}><GripVertical aria-hidden=\"true\" size={13} /></BareIconButton> : <span />}"
@@ -209,7 +209,7 @@
     "handoffRecommendation": "Keep the existing Icon/GripVertical master and its stable ID. Compare its six native circles against the source centers/radii, verify 16x16 size, 1px optical stroke, round caps/joins and the shared Theme/color/text binding; do not redraw or detach it."
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/editor/multi-reference-control.tsx:60-69",
+    "source": "src/components/editor/multi-reference-control.tsx:60-69",
     "jsx": "import { GripVertical } from \"lucide-react\";\n\n<BareIconButton {...handleProps} aria-label={`Reorder ${field.label} item ${index + 1}`} className=\"touch-none text-cms-connection\" disabled={Boolean(readOnly || ids.length < 2)}>\n  <GripVertical aria-hidden=\"true\" size={13} />\n</BareIconButton>",
     "contract": "GripVertical only draws the decorative six-dot SVG. SortableList supplies the button's accessible instructions, pointer dragging and Arrow Up/Arrow Down/Home/End reorder behavior through handleProps."
   },

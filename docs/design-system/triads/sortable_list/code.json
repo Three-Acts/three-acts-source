@@ -6,17 +6,17 @@
   "repository": "/Users/Craig/Developer/Projects/three-acts",
   "sourceOfTruth": [
     {
-      "path": "apps/cms/src/components/atoms/sortable-list.tsx",
+      "path": "src/components/atoms/sortable-list.tsx",
       "lines": "1-105",
       "evidence": "Complete implementation: generic props, render-prop API, stable row keys, row wrapper, pointer and keyboard reorder behavior, live announcement, focus restoration and drag autoscroll."
     },
     {
-      "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "path": "src/components/editor/multi-reference-control.tsx",
       "lines": "8-14, 28-40, 54-103, 105-133",
       "evidence": "First production caller: ordered reference IDs, unique IDs as keys, read-only/one-item disabled state, a purple connection row with grip handle, reference picker and removal button, add flow."
     },
     {
-      "path": "apps/cms/src/components/editor/structured-control.tsx",
+      "path": "src/components/editor/structured-control.tsx",
       "lines": "30-32, 38-41, 50-85, 136-199, 260-279",
       "evidence": "Second production caller: typed primitive/object values, stable structured-object identity with position fallback, disabled during read-only/upload/error states, object fieldset or primitive row, conditional grip handle and Add action."
     },
@@ -26,28 +26,28 @@
       "evidence": "Caller identity parsing and moveValue behavior: creates a copied array and splices one item from source index to destination index; invalid indexes return a copy unchanged."
     },
     {
-      "path": "apps/cms/src/components/atoms/bare-icon-button.tsx",
+      "path": "src/components/atoms/bare-icon-button.tsx",
       "lines": "1-21",
       "evidence": "Actual caller handle is a native button by default; forwards Button props to Base UI and merges icon-button styling."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "121-130",
       "evidence": "Bare icon button geometry in actual callers: 24px square at fine pointer, 40px square on coarse pointer, muted icon, raised/text hover, rounded 4px token, shared focus ring."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "14-25, 29-37, 53-65, 76-79",
       "evidence": "CMS colors, 11.5px UI text/16px line height, 4px radius and component connection palette."
     },
     {
-      "path": "apps/cms/src/components/atoms/scroll-area.tsx",
+      "path": "src/components/atoms/scroll-area.tsx",
       "lines": "1-25",
       "evidence": "The existing scroll viewport provides data-scroll-viewport, the selector that SortableList locates for drag autoscroll."
     }
   ],
   "publicApi": {
-    "export": "Named export SortableList<T> from apps/cms/src/components/atoms/sortable-list.tsx. It is imported directly by editor controls; it is not re-exported from apps/cms/src/components/atoms/index.ts or editor.ts. Treat it as an editor-internal generic primitive, not a public compound family.",
+    "export": "Named export SortableList<T> from src/components/atoms/sortable-list.tsx. It is imported directly by editor controls; it is not re-exported from src/components/atoms/index.ts or editor.ts. Treat it as an editor-internal generic primitive, not a public compound family.",
     "props": [
       {
         "name": "items",
@@ -130,12 +130,12 @@
   "callerComposition": {
     "productionCallers": [
       {
-        "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+        "path": "src/components/editor/multi-reference-control.tsx",
         "lines": "54-103",
         "composition": "Inside FormField and a role=group wrapper, SortableList renders ordered reference IDs keyed by ID. Each renderItem row has a purple connection-colored GripVertical button receiving handleProps, a flexing ReferenceControl, and (when editable) a remove button; a separate Add reference button follows the list. Read-only or fewer than two IDs disables sorting."
       },
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "136-260",
         "composition": "Inside FormField, SortableList receives typed values and isObject-aware keys. renderItem returns a nested object fieldset or primitive field row with editor FieldControl content, conditionally placing a GripVertical handle and remove action for multiple/editable items. Add action follows at lines 262-279."
       }

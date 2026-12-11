@@ -138,7 +138,7 @@
   "documentation": {
     "title": "IconButton / BareIconButton",
     "sync": {
-      "source": "apps/cms/src/components/atoms/bare-icon-button.tsx · icon-button.tsx",
+      "source": "src/components/atoms/bare-icon-button.tsx · icon-button.tsx",
       "status": "Synced"
     },
     "sections": {
@@ -325,7 +325,7 @@
       "connectionRest": {
         "token": "VariableID:6:235",
         "glyph": "Icon/GripVertical 17:35",
-        "source": "apps/cms/src/components/editor/multi-reference-control.tsx:67",
+        "source": "src/components/editor/multi-reference-control.tsx:67",
         "instances": [
           "I132:3733;10:358;62:582",
           "I132:3733;10:337;62:582",
@@ -402,7 +402,7 @@
         "instance": "I132:3733;10:358;62:594",
         "glyph": "Icon/X 17:12",
         "state": "Hover",
-        "source": "apps/cms/src/components/editor/multi-reference-control.tsx:91",
+        "source": "src/components/editor/multi-reference-control.tsx:91",
         "hoverFill": "Theme/raised"
       }
     },

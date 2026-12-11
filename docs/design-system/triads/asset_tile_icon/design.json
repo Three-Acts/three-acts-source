@@ -93,7 +93,7 @@
     "publicApi": "AssetTile.Icon remains a public property of the exported AssetTile compound object, implemented internally as a wrapper accepting required ReactNode children. No standalone named export or icon-name/size/color/className prop was invented.",
     "sourceBehavior": "The wrapper fills Preview width and height and centers caller-owned children on both axes. The child glyph and its color, size and accessibility remain caller-owned.",
     "exampleSource": {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "99-101",
       "description": "Real image-load-failure callsite supplies ImageIcon aria-hidden=true, text-cms-muted and size={22}."
     },

@@ -3,10 +3,10 @@
   "scope": "read_only_product_source",
   "component": {
     "name": "Button",
-    "module": "apps/cms/src/components/atoms/button.tsx",
-    "barrelExport": "apps/cms/src/components/atoms/index.ts",
+    "module": "src/components/atoms/button.tsx",
+    "barrelExport": "src/components/atoms/index.ts",
     "barrelExportName": "Button",
-    "styleModule": "apps/cms/src/components/atoms/styles.ts",
+    "styleModule": "src/components/atoms/styles.ts",
     "styleExport": "buttonVariants",
     "props": {
       "extends": "React.ComponentPropsWithRef<\"button\">",
@@ -141,7 +141,7 @@
     "responsive": "No breakpoint or viewport-width rule. The only built-in responsive behavior is pointer-coarse min-height/min-width 40px; callers may add width/wrapping through className or their parent layout."
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css",
+    "source": "src/theme.css",
     "themeIsDarkOnlyInProductSource": true,
     "colors": {
       "surface": {
@@ -219,19 +219,19 @@
     },
     {
       "kind": "Base UI close part rendered as Button",
-      "source": "apps/cms/src/components/atoms/confirm-dialog.tsx:37",
+      "source": "src/components/atoms/confirm-dialog.tsx:37",
       "jsx": "<AlertDialog.Close render={<Button />}>Cancel</AlertDialog.Close>",
       "assembly": "The native button is supplied through Button.render so Base UI's dialog close part adds close behavior while Button provides its styling."
     },
     {
       "kind": "Split primary action plus menu trigger",
-      "source": "apps/cms/src/components/atoms/split-button.tsx:27-40",
+      "source": "src/components/atoms/split-button.tsx:27-40",
       "jsx": "<div className=\"inline-flex\"><Button className=\"rounded-r-none\" variant=\"primary\">Publish</Button><Menu.Trigger className={buttonVariants({ variant: \"primary\" })} aria-label=\"More publish options\"><ChevronDown size={14} /></Menu.Trigger></div>",
       "assembly": "A two-part product composition; the primary segment is Button and the trailing trigger uses the exported buttonVariants directly to make one joined control."
     },
     {
       "kind": "Full-width medium primary",
-      "source": "apps/cms/src/screens/login-screen.tsx:68-70",
+      "source": "src/screens/login-screen.tsx:68-70",
       "jsx": "<Button className=\"mt-2 w-full\" disabled={isLoading} size=\"md\" type=\"submit\" variant=\"primary\">{isLoading ? \"Signing in…\" : \"Log in\"}</Button>",
       "assembly": "Full width and app-level pending text come from call-site className/children; Button has no loading prop."
     }
@@ -259,52 +259,52 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/button.tsx",
+      "path": "src/components/atoms/button.tsx",
       "lines": "1-15",
       "supports": "Base UI delegation, props, defaults, class composition."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "10-13",
       "supports": "Shared focus ring: 2px outline with 2px offset in accent."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "86-119",
       "supports": "Filled disabled rules, all Button tone/state classes, sizes and defaults."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-37",
       "supports": "Font and core neutral/accent values."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "43-47",
       "supports": "Danger fill colors."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "58-79",
       "supports": "Typography scale, compact grid and radii."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "94-96",
       "supports": "Raised control shadow definition."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "5,25-43",
       "supports": "Public atoms barrel exports Button and style helpers/types."
     },
     {
-      "path": "apps/cms/src/components/atoms/confirm-dialog.tsx",
+      "path": "src/components/atoms/confirm-dialog.tsx",
       "lines": "37-45",
       "supports": "Base UI render-slot composition and danger action."
     },
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "lines": "27-40",
       "supports": "Button plus styled menu-trigger composition."
     },
@@ -314,7 +314,7 @@
       "supports": "Medium button with 13px decorative icon and label."
     },
     {
-      "path": "apps/cms/src/screens/login-screen.tsx",
+      "path": "src/screens/login-screen.tsx",
       "lines": "68-70",
       "supports": "Full-width, disabled, app-owned pending label example."
     },

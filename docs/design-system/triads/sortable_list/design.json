@@ -4,7 +4,7 @@
   "revision": 2,
   "codeArtifact": "/tmp/three-acts-figma-triads/sortable_list/code.json",
   "component": "SortableList<T>",
-  "source": "apps/cms/src/components/atoms/sortable-list.tsx",
+  "source": "src/components/atoms/sortable-list.tsx",
   "status": "complete",
   "nativeDesign": {
     "fileKey": "KYhh7BX4OwVVbUPkaRwN7Z",
@@ -82,7 +82,7 @@
     ],
     "codeSync": {
       "instanceId": "132:3687",
-      "source": "apps/cms/src/components/atoms/sortable-list.tsx",
+      "source": "src/components/atoms/sortable-list.tsx",
       "status": "Design ahead"
     },
     "sourceExamples": {
@@ -92,7 +92,7 @@
       "callerCodeInstanceId": "132:3731",
       "callerCompositionMasterId": "10:314",
       "callerCompositionInstanceId": "132:3733",
-      "callerSource": "apps/cms/src/components/editor/multi-reference-control.tsx"
+      "callerSource": "src/components/editor/multi-reference-control.tsx"
     },
     "noSortableListMasterCreated": true,
     "reasonNoMaster": "SortableList<T> is a generic render-prop helper with no built-in visible row, handle, empty state, or Add control. A visual master would invent row UI or a public handle/row API; the documentation shows internal anatomy and a real caller instead."
@@ -2070,7 +2070,7 @@
       "SortableList": {
         "id": "132:3684",
         "pageId": "6:271",
-        "source": "apps/cms/src/components/atoms/sortable-list.tsx",
+        "source": "src/components/atoms/sortable-list.tsx",
         "status": "Design ahead",
         "codeSyncInstanceId": "132:3687",
         "apiSourceInstanceId": "132:3695",

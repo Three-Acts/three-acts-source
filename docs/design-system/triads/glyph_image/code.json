@@ -46,27 +46,27 @@
       "evidence": "line 1 JSON property Image: 24x24 static Lucide SVG donor with rect, circle and path; black stroke is an export placeholder, unlike runtime currentColor"
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "evidence": "lines 4, 97-106: imports Lucide Image and uses it as the decorative fallback glyph inside AssetTile.Icon when image media fails"
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "evidence": "lines 3, 74-90, 231-244: uses decorative Image glyph at 20px in single-image and gallery drop zones"
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "evidence": "lines 1-2, 41-55, 112-129, 142-169: chooses the Image glyph for image asset kind, at 20px in empty dropzone and 22px in fallback preview"
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "evidence": "lines 8-28, 96-123: public icon prop accepts ReactNode and renders it in the dropzone; no Image-specific behavior"
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "evidence": "lines 58-74: Preview and Icon are internal composition wrappers; Icon centers caller-provided children in the preview"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 14-25: CMS dark palette defines --color-cms-muted as #A8A8A7, consumed by text-cms-muted on the SVG"
     }
   ],
@@ -142,19 +142,19 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "4, 97-106",
       "jsx": "import { Image as ImageIcon } from \"lucide-react\";\n\n<AssetTile.Preview aspectRatio={aspectRatio}>\n  {mediaFailed ? (\n    <AssetTile.Icon>\n      <ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={22} />\n    </AssetTile.Icon>\n  ) : (\n    <img\n      alt={image.alt ?? \"\"}\n      className=\"absolute inset-0 h-full w-full object-contain\"\n      draggable={false}\n      onError={() => setMediaFailed(true)}\n      onLoad={(event) => {\n        const target = event.currentTarget;\n        setNaturalSize({ width: target.naturalWidth, height: target.naturalHeight });\n      }}\n      src={image.src}\n    />\n  )}\n</AssetTile.Preview>",
       "compositionBehavior": "When the image preview fails, the Image glyph is centered in the preview by the internal AssetTile.Icon wrapper and represents an unavailable image. It is decorative; no icon action or label is added."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "lines": "3, 74-90",
       "jsx": "import { Image as ImageIcon } from \"lucide-react\";\n\n<FileDropZone\n  accept={field.accept}\n  describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n  icon={<ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={20} />}\n  inputId={inputId}\n  browseButtonRef={setBrowseRef}\n  isUploading={isUploading}\n  onFiles={(files) => {\n    const file = files[0];\n    if (file) {\n      setHasRejectedFile(false);\n      rememberFocus(\"alt\");\n      onFile(file);\n    }\n  }}\n  onRejected={() => setHasRejectedFile(true)}\n  subtitle=\"or click to browse for a file\"\n  title=\"Drag your image here\"\n/>",
       "compositionBehavior": "For an empty editable single-image field, FileDropZone renders the decorative Image glyph above its title and browse button. File filtering, interaction and accessible naming are on FileDropZone/ImageControl. The image-gallery variant uses the same 20px glyph and FileDropZone composition."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "1-2, 41-55, 112-129, 142-169",
       "jsx": "function renderKindIcon(kind: AssetKind, size: number) {\n  if (kind === \"image\") {\n    return <ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={size} />;\n  }\n\n  if (kind === \"video\") {\n    return <Film aria-hidden=\"true\" className=\"text-cms-muted\" size={size} />;\n  }\n\n  return <FileText aria-hidden=\"true\" className=\"text-cms-muted\" size={size} />;\n}\n\n<FileDropZone\n  accept={accept}\n  icon={renderKindIcon(kind, 20)}\n  describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n  inputId={inputId}\n  isUploading={isUploading}\n  onFiles={(files) => {\n    const file = files[0];\n    if (file) {\n      acceptFile(file);\n    }\n  }}\n  onRejected={() => setHasRejectedFile(true)}\n  subtitle=\"or click to browse for a file\"\n  title={`Drag your ${kindNoun(kind)} here`}\n/>\n\n<AssetTile.Preview>\n  {kind === \"image\" && !mediaFailed ? (\n    <img\n      alt=\"\"\n      className=\"size-full object-cover\"\n      onError={() => setMediaFailed(true)}\n      onLoad={(event) => {\n        const target = event.currentTarget;\n        setNaturalSize({ width: target.naturalWidth, height: target.naturalHeight });\n      }}\n      src={value}\n    />\n  ) : kind === \"video\" && !mediaFailed ? (\n    <video\n      className=\"size-full object-contain\"\n      muted\n      onError={() => setMediaFailed(true)}\n      playsInline\n      preload=\"metadata\"\n      src={value}\n    />\n  ) : (\n    <AssetTile.Icon>{renderKindIcon(kind, 22)}</AssetTile.Icon>\n  )}\n</AssetTile.Preview>",
       "compositionBehavior": "AssetControl selects the Image glyph only when the current asset kind is image. It appears at 20px in the empty dropzone and 22px in a preview fallback; the same helper selects Film or FileText for other kinds."
@@ -165,7 +165,7 @@
     "cssClass": "text-cms-muted",
     "colorToken": "--color-cms-muted",
     "darkValue": "#A8A8A7",
-    "sourcePath": "apps/cms/src/theme.css",
+    "sourcePath": "src/theme.css",
     "sourceLine": 24,
     "colorBehavior": "The React SVG stroke uses currentColor and inherits the text-cms-muted class. The static black stroke in icons.json is not a product color token.",
     "fontAndSpacing": "None on the SVG. The empty FileDropZone owns its layout: flex column, gap-1 (4px), padding 16px, min-height 112px, centered. AssetTile.Icon centers its child in the preview box. These are parent properties, not Image glyph padding/spacing."

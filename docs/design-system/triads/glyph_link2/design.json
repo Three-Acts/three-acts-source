@@ -199,7 +199,7 @@
     },
     "observedSourceCallsites": [
       {
-        "path": "apps/cms/src/components/atoms/link-control.tsx",
+        "path": "src/components/atoms/link-control.tsx",
         "lines": "11-19",
         "sizesPx": [
           13
@@ -207,7 +207,7 @@
         "use": "URL LinkType option"
       },
       {
-        "path": "apps/cms/src/components/atoms/link-control.tsx",
+        "path": "src/components/atoms/link-control.tsx",
         "lines": "188-193",
         "sizesPx": [
           12
@@ -215,7 +215,7 @@
         "use": "resolved URL summary; text-cms-subtle currentColor"
       },
       {
-        "path": "apps/cms/src/components/editor/reference-control.tsx",
+        "path": "src/components/editor/reference-control.tsx",
         "lines": "54-61, 129-143",
         "sizesPx": [
           12,
@@ -224,7 +224,7 @@
         "use": "decorative relationship option and popup heading; text-cms-connection"
       },
       {
-        "path": "apps/cms/src/components/editor/record-relations.tsx",
+        "path": "src/components/editor/record-relations.tsx",
         "lines": "18-23",
         "sizesPx": [
           13
@@ -232,7 +232,7 @@
         "use": "decorative incoming-reference marker; text-cms-connection"
       },
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "lines": "327-340",
         "sizesPx": [
           15
@@ -270,7 +270,7 @@
       "labelColorBinding": "VariableID:6:216 / Theme/color/text, matching the source currentColor foreground shown in the example.",
       "codeExampleInstanceId": "137:5764",
       "codeTextLayerId": "I137:5764;38:57",
-      "codeExampleContent": "The LinkControl typeOptions excerpt from apps/cms/src/components/atoms/link-control.tsx, including iconProps with aria-hidden=true and size=13 and the real URL option object.",
+      "codeExampleContent": "The LinkControl typeOptions excerpt from src/components/atoms/link-control.tsx, including iconProps with aria-hidden=true and size=13 and the real URL option object.",
       "sourceNoteId": "137:5766",
       "sourceNote": "Records that Select renders SelectOption.icon beside its label in both the trigger and option row, owns selection, and that the specimen retains the linked canonical master while the source uses 13px and currentColor.",
       "interactionBoundary": "The visible row documents the URL option fragment only; no fake button, state, hit area, selection behavior, or accessible name was added. Select owns the source interaction."

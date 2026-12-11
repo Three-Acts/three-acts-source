@@ -1,62 +1,59 @@
 # Three Acts platform architecture
 
-Three Acts operates one Source application and one logical platform API for client organisations. A new website uses the Astro template, chooses its capabilities and schema, and calls the platform through the official SDK. Client repositories own their presentation and any bespoke functionality.
+Source is the shared management application for Three Acts and authorised clients. Registered websites and applications use one shared API through the Three Acts SDK. Website teams start with Astro, compose the capabilities registered for their site, and own its presentation and bespoke experience.
 
 ## Repository ownership
 
-| Repository | Owns | First place to look |
+| Repository | Responsibility | Reference |
 | --- | --- | --- |
-| [three-acts-source](https://github.com/Three-Acts/three-acts-source) | Source management UI and platform architecture. Staff and client users open their authorised workspaces and manage sites through API endpoints. | This guide, the [website build playbook](build-a-website.md), and [Source setup](../../README.md). |
-| [three-acts-api](https://github.com/Three-Acts/three-acts-api) | Shared HTTP service under `platform/apps/api`. Enforces tenancy, permissions and validation, persists editorial and operational data, and owns the schema registry and provider integrations. The existing enquiry app has its own repository-root deployment. | [Platform API](https://github.com/Three-Acts/three-acts-api/tree/main/platform), [HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/platform/docs/http-contract.md), [API environment](https://github.com/Three-Acts/three-acts-api/blob/main/platform/apps/api/.env.example), and [schema migrations](https://github.com/Three-Acts/three-acts-api/tree/main/platform/apps/api/schema). |
-| [three-acts-sdk](https://github.com/Three-Acts/three-acts-sdk) | The `@three-acts/sdk` package. Owns typed client entry points, transport, request shapes and session behaviour. | [SDK setup, exports and usage](https://github.com/Three-Acts/three-acts-sdk#readme). |
-| [three-acts-web](https://github.com/Three-Acts/three-acts-web) | Astro starter, static build and presentation defaults, and optional local demo content. Client repositories can customise routes, branding, layouts and interactions. | [Template setup and environment variables](https://github.com/Three-Acts/three-acts-web#readme). |
+| [three-acts-source](https://github.com/Three-Acts/three-acts-source) | Standalone React and Vite management application at the root. Staff and clients manage the workspaces and sites they can access. | [Local setup](../../README.md) · [Website build playbook](build-a-website.md) |
+| [three-acts-api](https://github.com/Three-Acts/three-acts-api) | One root HTTP application. Owns tenant resolution, capability configuration, contracts, authorisation, schemas, persistence and provider adapters. The existing enquiry route passes through the same dispatcher and preserves its external contract. | [Local setup](https://github.com/Three-Acts/three-acts-api#readme) · [HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md) · [Schema](https://github.com/Three-Acts/three-acts-api/tree/main/schema) |
+| [three-acts-sdk](https://github.com/Three-Acts/three-acts-sdk) | Official `@three-acts/sdk` package. Provides typed transports and scoped clients for builds, browsers and server requests. | [SDK setup and exports](https://github.com/Three-Acts/three-acts-sdk#readme) |
+| [three-acts-web](https://github.com/Three-Acts/three-acts-web) | Astro template for independent client repositories. Generates public pages and includes runtime features appropriate to the configured capabilities. | [Template setup and environment](https://github.com/Three-Acts/three-acts-web#readme) |
 
-Three Acts Supply is a complementary design resource. Site teams can select components and interactions from it for the site they are building.
+Three Acts Supply can provide components and design assets for a client website.
 
-## How requests flow
+## Request and data flow
 
 ```mermaid
 flowchart LR
   Staff[Staff and client users] --> Source[Three Acts Source]
-  Source -->|Authorised management requests| API[Shared Three Acts API]
-  Astro[Astro build] -->|SDK: published content| API
-  Astro -->|Rendered HTML and assets| Host[Static hosting]
+  Source -->|SDK transport and editor session| API[Shared Three Acts API]
+  Astro[Astro build] -->|SDK public content and site capabilities| API
+  Astro -->|Rendered HTML and assets| Host[Static host]
   Visitors[Website visitors] --> Host
-  Visitors -->|SDK: enabled dynamic actions| API
-  API -->|Selected site and operation| Data[Site databases and media]
-  API -->|Publish and deployment status| Host
+  Visitors -->|SDK dynamic actions| API
+  API -->|Resolves site or approved project owner| Data[Scoped persistent data]
+  API -->|Signed uploads, provider operations, deploy hooks| Providers[Configured integrations]
+  Providers -->|Verified events and status| API
 ```
 
-- **Management.** Source sends the editor session and selected workspace and site. The API checks the editor's access and applies the action. Staff can create and rename projects and add a new site to an explicit project where their role grants site management. Local mock mode supports UI development. Shared authoring helpers and fixtures come from the API-owned `@three-acts/authoring` artifact.
-- **Published pages.** The Astro build reads public snapshots, SEO settings and redirects for the selected site. An explicit project can also opt in to read a published collection from a designated site through the shared content contract. The host serves the generated pages independently of the API. A failed API call during a rebuild can delay the new version. The previously deployed static release stays available when the host keeps it active.
-- **Dynamic actions.** User sessions, account data, current stock, quotes, orders and form submission run through the API when needed. The API resolves live prices and validates the cart again when it receives checkout. Source publication publishes a site's eligible snapshots and can trigger that site's rebuild through the configured deployment integration.
-- **Shared service.** Sites share API code and operational ownership. Data stores, private workflows, storage namespaces and deployment targets retain their site boundaries. Workloads can move independently when an observed availability or scale requirement justifies it.
+- **Management.** Source sends the selected workspace and site with the editor's session. The API resolves current permissions, effective capabilities and collection definitions. In local mock mode, the management UI uses API-authored fixtures. In REST mode, data and management decisions come from the API.
+- **Static delivery.** Astro reads the API's effective capabilities, published content, SEO settings and redirects at build time. Astro includes the appropriate routes and islands for the site. Existing published HTML and assets can remain available during an API incident. A new build needs the API to produce a new static release.
+- **Runtime.** Forms, shopper sessions, profiles, order history, stock, checkout and private operations use the API when needed. The API derives scope from its registry, validates live inputs and enforces role, record ownership and feature policy. Credentials and provider calls stay in the API.
+- **Publishing.** Source promotes the selected site's eligible snapshots and can trigger that site's configured rebuild. Other sites consume explicitly shared published collections when their builds use the project content client.
 
-## Contracts and distribution
+## Contracts and dependencies
 
-Public API behavior is owned by the API repository. Shared TypeScript request and response types are owned by the SDK repository where exported. The API validates incoming requests and its tests bind the SDK contracts to real routes. Source-only contracts, the CMS registry, and compatible authoring helpers have their source in the API repository. Keep policy decisions, privileged credentials and provider calls in the API.
+The API owns wire types, codecs and domain rules under `src/contracts` and its internal domain modules. A release of the SDK compiles the approved API contract revision into its public types and typed clients. Its build and browser entry points consume published or appropriately scoped functionality. The server-only entry point is for a single authenticated request. Source and Web own presentation helpers.
 
-The public API repository pins the filtered, SDK-generated `@three-acts/platform-contracts` archive. The private SDK runtime stays with Source and Web. Those repositories pin the full `@three-acts/sdk` and the API-produced `@three-acts/authoring` archives. Record all three archive versions and digests alongside producer revisions in the release or pull request. Pin the archives through consumer lockfiles, bump a version when its contents change, and run clean installs and integration checks on the updated consumers. Edit the producers to change the published artifacts.
+Source and Web install the same versioned private SDK. Run `node scripts/install-platform.mjs && npm ci` from either repository root. The bootstrap verifies the release archive's SHA-256 from `platform-release.json` before npm installs it from its ignored release cache. Source also consumes an internal authoring archive generated from the compatible API revision. It supplies editor schemas, primitives and fixtures and has no independent release lifecycle. Generated archives stay out of the committed application trees. Use the official producer and documented update path to change either dependency. [Source setup](../../README.md) · [SDK release instructions](https://github.com/Three-Acts/three-acts-sdk#readme)
 
-Make compatible changes additively, keep existing route behavior during transition, and record new fields and response codes in the owning repository. A breaking HTTP change needs a parallel contract or coordinated upgrade with an explicit compatibility window and rollback route. A compatible server-only improvement can ship once to the shared API. SDK adoption, template or presentation changes, and changed static content may each require a site rebuild or deployment.
+Maintain compatible wire behavior as the API evolves. Add fields and routes where possible. Give a breaking change an explicit transition period and compatibility plan. A compatible implementation update can ship to the shared API independently. Changed SDK code, presentation or published static content may call for rebuilding a consuming site.
 
-## Discovery and migration basis
+## Baseline and verification
 
-- The original monorepo supplied the CMS, API, editorial registry, workspace and agency access model, commerce and forms handlers, and publication workflow. Its scoped persistence and routes are the basis of the split. [Monorepo baseline](https://github.com/Three-Acts/three-acts/tree/3226919b75068021f929a4e17322ce1f4539e704)
-- The template already used Astro static output and carried copies of contracts, clients, and schema helpers. The official SDK replaces those copies with a versioned package. [Web baseline](https://github.com/Three-Acts/three-acts-web/tree/b77aa43f531f1f63e29e169a64b0ecf494ad31ae)
-- The existing API repository retains its root enquiry app and HTTP contract. The shared platform has a dedicated deployment root. [API baseline](https://github.com/Three-Acts/three-acts-api/tree/6bcfb7b30285837898852ddf18ba41642ce1f199) · [Migration runbook](migration.md)
+- The original monorepo supplied the CMS, API, editorial registry, workspace access model, commerce and forms handling, and publication workflow. The v2 candidate keeps those application responsibilities, with standalone roots and approved project and site capabilities. [Original reference commit](https://github.com/Three-Acts/three-acts/tree/3226919b75068021f929a4e17322ce1f4539e704)
+- The first extraction demonstrated a scoped SDK, static builds and publication through Source. Its exact proof remains a historical reference. The current acceptance record specifies the v2 behavior and proof. [Acceptance matrix](acceptance.md) · [Verification](verification.md)
+- The enquiry handlers preserve the existing external contract through the unified API. Hosted routing and repository consolidation are tracked in the migration runbook. The current handoff covers local code and verification. [API deployment contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/deployment.md) · [Migration runbook](migration.md)
 
 ## Documentation map
 
 | Topic | Authority |
 | --- | --- |
-| Architecture and ownership | This guide |
-| Feature catalogue, presets and provider conventions | [Capabilities](capabilities.md) |
-| Organisation, project and site boundaries | [Tenancy and security](security.md) |
-| API setup, HTTP contracts, handlers, schema registry, migrations | [API setup](https://github.com/Three-Acts/three-acts-api/tree/main/platform) and [HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/platform/docs/http-contract.md) |
-| SDK signatures, examples, package builds | [SDK README](https://github.com/Three-Acts/three-acts-sdk#readme) |
-| Template setup, Astro presets and environment variables | [Web README](https://github.com/Three-Acts/three-acts-web#readme) |
-| Agent workflow for a new client site | [Build a website](build-a-website.md) |
-| Local integration evidence | [Verification](verification.md) |
-| Cutover, external verification and rollback | [Migration](migration.md) |
-| Implementation gaps and prioritised next work | [Roadmap](roadmap.md) |
+| Capabilities, website compositions and provider conventions | [Capabilities](capabilities.md) |
+| Organisation, project, site and user boundaries | [Tenancy and security](security.md) |
+| API paths, schemas and provider integration | [API contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md) |
+| SDK use and release package | [SDK README](https://github.com/Three-Acts/three-acts-sdk#readme) |
+| Template and client workflow | [Web README](https://github.com/Three-Acts/three-acts-web#readme) · [Build a website](build-a-website.md) |
+| Verification and known gaps | [Acceptance matrix](acceptance.md) · [Verification](verification.md) · [Roadmap](roadmap.md) |

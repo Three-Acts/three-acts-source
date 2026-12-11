@@ -35,7 +35,7 @@
   },
   "sourceGrounding": {
     "api": {
-      "export": "Named FileControl function from apps/cms/src/components/atoms/media-controls.tsx:107-198; editor-only re-export at apps/cms/src/components/atoms/editor.ts:10.",
+      "export": "Named FileControl function from src/components/atoms/media-controls.tsx:107-198; editor-only re-export at src/components/atoms/editor.ts:10.",
       "props": {
         "field": "FileField (required bucket, optional accept)",
         "value": "Controlled string: serialized FileValue JSON or legacy URL",
@@ -49,11 +49,11 @@
     },
     "realCallers": [
       {
-        "source": "apps/cms/src/components/editor/field-control.tsx:218-255",
+        "source": "src/components/editor/field-control.tsx:218-255",
         "composition": "FormField owns label, help text, required marker and external error. It wraps FileControl and passes readOnly, upload state, value, inputId, onFile and onClear."
       },
       {
-        "source": "apps/cms/src/components/atoms/link-control.tsx:159-172",
+        "source": "src/components/atoms/link-control.tsx:159-172",
         "composition": "For a file link with a bucket, LinkControl wraps FileControl in FormField and supplies a synthesized FileField plus serialized href/name/size/contentType. It omits readOnly. Without a bucket it renders a File URL destination input."
       }
     ],

@@ -38,23 +38,23 @@
       "evidence": "line 1 JSON property ArrowLeft: static 24x24 vector donor; stroke #000000 is export placeholder, unlike React runtime currentColor"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 2-3, 553-561 and 1056-1067: import and both direct caller compositions"
     },
     {
-      "path": "apps/cms/src/components/atoms/bare-icon-button.tsx",
+      "path": "src/components/atoms/bare-icon-button.tsx",
       "evidence": "lines 6-21: public button wrapper/prop behavior used by both compositions"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 121-131: bare/raised icon button geometry and colors; these size the button, not SVG glyph"
     },
     {
-      "path": "apps/cms/src/components/atoms/tooltip.tsx",
+      "path": "src/components/atoms/tooltip.tsx",
       "evidence": "lines 6-11, 18-31: tooltip composition contract used by both callers"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 14-25: dark theme CSS custom properties including muted/text/raised colors"
     }
   ],
@@ -109,43 +109,43 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "2-3, 553-561",
       "jsx": "import { ArrowLeft } from \"lucide-react\";\n\nexport function Back() {\n  const { actions } = useEditorSource();\n  return (\n    <Tooltip content=\"Back to table\">\n      <BareIconButton aria-label=\"Back to table\" onClick={actions.back}>\n        <ArrowLeft size={16} />\n      </BareIconButton>\n    </Tooltip>\n  );\n}",
       "compositionBehavior": "Tooltip wraps a BareIconButton. Activating the button invokes actions.back; its accessible name is Back to table. ArrowLeft is decorative and inherits the button text color."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "1056-1067",
       "jsx": "<PanelHeader>\n  <Tooltip content=\"Back to table\">\n    <BareIconButton aria-label=\"Back to table\" onClick={() => guard(() => session.select(null))}>\n      <ArrowLeft size={15} />\n    </BareIconButton>\n  </Tooltip>\n</PanelHeader>",
       "compositionBehavior": "Loading-state header action; activation passes session.select(null) through the navigation guard. Button's accessible name and tooltip are Back to table. ArrowLeft remains decorative."
     }
   ],
   "callerStyleAndTokens": {
-    "buttonExport": "BareIconButton from apps/cms/src/components/atoms/bare-icon-button.tsx; props are ComponentPropsWithRef<'button'> plus render?: ReactElement and nativeButton?: boolean; it uses iconButtonVariants(tone='bare').",
+    "buttonExport": "BareIconButton from src/components/atoms/bare-icon-button.tsx; props are ComponentPropsWithRef<'button'> plus render?: ReactElement and nativeButton?: boolean; it uses iconButtonVariants(tone='bare').",
     "buttonGeometry": "Bare icon button is 24x24 CSS px (size-6) at regular pointer mode, 40x40 under pointer-coarse. Button is a separate control; the ArrowLeft SVG has its own explicit 16px or 15px size.",
     "inheritedColor": "The bare variant sets text-cms-muted, hover:bg-cms-raised, hover:text-cms-text. The SVG stroke=currentColor inherits this text color. In current dark CSS these are --color-cms-muted #A8A8A7, --color-cms-raised #2E2E2D, and --color-cms-text #EFEFEE. No icon-specific source token or wrapper exists.",
     "themeVariables": [
       {
         "cssVariable": "--color-cms-muted",
         "darkValue": "#A8A8A7",
-        "sourcePath": "apps/cms/src/theme.css",
+        "sourcePath": "src/theme.css",
         "line": 24
       },
       {
         "cssVariable": "--color-cms-raised",
         "darkValue": "#2E2E2D",
-        "sourcePath": "apps/cms/src/theme.css",
+        "sourcePath": "src/theme.css",
         "line": 16
       },
       {
         "cssVariable": "--color-cms-text",
         "darkValue": "#EFEFEE",
-        "sourcePath": "apps/cms/src/theme.css",
+        "sourcePath": "src/theme.css",
         "line": 23
       }
     ],
-    "spacingAndTypography": "The glyph has no padding, gap, text, or font. Tooltip text style is text-ui in apps/cms/src/components/atoms/tooltip.tsx; button padding is not added to the SVG."
+    "spacingAndTypography": "The glyph has no padding, gap, text, or font. Tooltip text style is text-ui in src/components/atoms/tooltip.tsx; button padding is not added to the SVG."
   },
   "sizingReconciliation": {
     "actualCallerSizesCssPx": [

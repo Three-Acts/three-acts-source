@@ -391,7 +391,7 @@
       "sharedMasterMutated": false
     },
     "callerSizingAndColor": {
-      "source": "apps/cms/src/components/atoms/image-controls.tsx:79",
+      "source": "src/components/atoms/image-controls.tsx:79",
       "jsx": "icon={<ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={20} />}",
       "sourceColor": "currentColor via text-cms-muted",
       "cmsDarkColor": "#A8A8A7",
@@ -407,7 +407,7 @@
       "codeExampleId": "152:6551",
       "codeExampleMainComponentId": "38:56",
       "codeExampleText": "import { Image as ImageIcon } from \"lucide-react\";\n\nicon={<ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={20} />}",
-      "noteText": "Source: apps/cms/src/components/atoms/image-controls.tsx:79 and theme.css:24. The caller uses size={20} with text-cms-muted, which supplies currentColor #A8A8A7 in the CMS dark theme. This linked example scales the canonical 16×16/1px master to 20px (1.25px optical stroke); Lucide’s 24×24/2-unit source renders about 1.67px at 20px. Design ahead. Source layout uses the linked FileDropZone master 10:409: 4px root gap plus its shared Browse wrapper 132:3866 with 4px top padding (source mt-1)."
+      "noteText": "Source: src/components/atoms/image-controls.tsx:79 and theme.css:24. The caller uses size={20} with text-cms-muted, which supplies currentColor #A8A8A7 in the CMS dark theme. This linked example scales the canonical 16×16/1px master to 20px (1.25px optical stroke); Lucide’s 24×24/2-unit source renders about 1.67px at 20px. Design ahead. Source layout uses the linked FileDropZone master 10:409: 4px root gap plus its shared Browse wrapper 132:3866 with 4px top padding (source mt-1)."
     },
     "sourceSizingMismatch": {
       "canonicalCatalog": {
@@ -433,8 +433,8 @@
     "export": "Image (aliases ImageIcon and LucideImage point to the same implementation)",
     "semantics": "24×24 viewBox, stroke=currentColor, default strokeWidth=2, round caps/joins; decorative in these CMS callers, with aria-hidden=true.",
     "compositionAPI": "Passes Image as a ReactNode through the public FileDropZone.icon prop. No Image-specific Three Acts component, props, state, events, or accessibility label were added.",
-    "otherCallerContexts": "apps/cms/src/components/atoms/asset-field.tsx uses size 20 in the empty image dropzone and 22 in preview fallback; apps/cms/src/components/atoms/image-card.tsx uses size 22 for failed-image preview.",
-    "sourceBrowseLayout": "apps/cms/src/components/atoms/file-drop-zone.tsx applies parent gap-1 (4px) and Browse wrapper mt-1 (4px); live shared master 10:409 + wrapper 132:3866 renders an 8px subtitle-to-button gap."
+    "otherCallerContexts": "src/components/atoms/asset-field.tsx uses size 20 in the empty image dropzone and 22 in preview fallback; src/components/atoms/image-card.tsx uses size 22 for failed-image preview.",
+    "sourceBrowseLayout": "src/components/atoms/file-drop-zone.tsx applies parent gap-1 (4px) and Browse wrapper mt-1 (4px); live shared master 10:409 + wrapper 132:3866 renders an 8px subtitle-to-button gap."
   },
   "evidence": {
     "liveResponse": "/Users/Craig/Developer/Projects/three-acts/output/figma/.triad-runtime/glyph_image/final-audit-response.json",

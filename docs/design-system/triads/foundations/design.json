@@ -5,11 +5,11 @@
   "status": "complete",
   "codeArtifact": "/tmp/three-acts-figma-triads/foundations/code.json",
   "sourceOfTruth": {
-    "path": "apps/cms/src/theme.css",
+    "path": "src/theme.css",
     "lines": "1-101",
     "scope": "Single global Tailwind v4 @theme block; declarations are emitted as theme variables/utilities, not CSS variables scoped to a component.",
     "additionalConsumerEvidence": {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "lines": "99",
       "fact": "Tailwind min-h-28 resolves to a 112px minimum-height. This is a consumer utility, not a custom theme.css variable."
     }
@@ -699,7 +699,7 @@
       ],
       "removedNonexistentGeneratedWebSyntax": true,
       "exactSourceMappingsApplied": 18,
-      "note": "Removed fake generated WEB names such as var(--base-*) / var(--layout-*) / var(--spacing-*) from non-source variables. Source-backed entries above now use exact var(--name) values from apps/cms/src/theme.css. Existing variable IDs and values were retained.",
+      "note": "Removed fake generated WEB names such as var(--base-*) / var(--layout-*) / var(--spacing-*) from non-source variables. Source-backed entries above now use exact var(--name) values from src/theme.css. Existing variable IDs and values were retained.",
       "removedNonexistentWebSyntaxCount": 167
     },
     "publicSiteInk": {
@@ -727,7 +727,7 @@
       "limit": "One exact public ink token pair added for Wordmark use. The rest of the public-site theme is outside Foundations scope."
     },
     "buttonLineHeight": {
-      "sourcePath": "apps/cms/src/components/atoms/styles.ts",
+      "sourcePath": "src/components/atoms/styles.ts",
       "sourceLine": 100,
       "sourcePattern": "text-ui leading-none",
       "sourceSize": "11.5px",
@@ -741,7 +741,7 @@
     },
     "documentationStatusColors": {
       "sourceAudit": [
-        "apps/cms/src/theme.css",
+        "src/theme.css",
         "apps/web/src/theme.css"
       ],
       "sourceTokenExists": false,
@@ -770,7 +770,7 @@
       ]
     },
     "fileDropZoneMinimum": {
-      "sourcePath": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "sourcePath": "src/components/atoms/file-drop-zone.tsx",
       "sourceLine": 99,
       "sourceUtility": "min-h-28",
       "tailwindSpacingStep": 28,
@@ -1241,7 +1241,7 @@
       "screenshot": "/tmp/three-acts-figma-triads/foundations/foundation-architecture-verify.png"
     },
     "fileDropZoneMinHeight": {
-      "sourcePath": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "sourcePath": "src/components/atoms/file-drop-zone.tsx",
       "sourceLine": 99,
       "sourceUtility": "min-h-28",
       "actualAncestorPath": [

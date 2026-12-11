@@ -72,7 +72,7 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "2, 449-456",
       "import": "import { Calculator, ExternalLink, Lock, TriangleAlert } from \"lucide-react\";",
       "jsx": "<ExternalLink size={12} aria-hidden=\"true\" />",
@@ -80,7 +80,7 @@
       "sizing": "12px; nominal Lucide stroke is 1px at this rendered size (2 × 12 / 24)."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+      "path": "src/components/settings/page-settings-view.tsx",
       "lines": "2, 288-300",
       "import": "import { ExternalLink, FileText } from \"lucide-react\";",
       "jsx": "<ExternalLink aria-hidden=\"true\" size={12} />",
@@ -155,11 +155,11 @@
       "locator": "JSON property ExternalLink: static import donor with the same three path commands."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "locator": "lines 2 and 449-456: actual public import/render at size 12 in a decorative URL-prefix display."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+      "path": "src/components/settings/page-settings-view.tsx",
       "locator": "lines 2 and 288-300: actual public import/render at size 12 inside an external anchor."
     },
     {
@@ -187,8 +187,8 @@
     "node_modules/lucide-react/dist/esm/Icon.mjs": "34006c9bfc3dd1c2664bde54da3f93b7040a3731a9897b904f8610a93e46964c",
     "node_modules/lucide-react/dist/lucide-react.d.ts": "a4d8acd06d002ef473b4b9321e4cce12fbb0d079cabdffbd8bb969d16cc3bb16",
     "scripts/figma/icons.json": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd",
-    "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-    "apps/cms/src/components/settings/page-settings-view.tsx": "803daace6649c0f88c44432ea7be90e2da70b9dcc1c0f31cbe141f9604b9927c",
+    "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+    "src/components/settings/page-settings-view.tsx": "803daace6649c0f88c44432ea7be90e2da70b9dcc1c0f31cbe141f9604b9927c",
     "scripts/figma/fields.js": "ed86642c2e1f7e8f4ca7ea204c768abbffa26af41c98047b272ca88763115815",
     "docs/design-system/figma-state.json": "c2b0946e19cae1a75bb8fdd2aab515d1b265ebaf1ac1a573be335f6c8ede41c5",
     "output/figma/.triad-runtime/icons/code.json": "e774b1858bf604ac73524ab554f4adf49c89fddcbfc63a48f2c15045dda31bb9",

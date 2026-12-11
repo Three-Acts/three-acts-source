@@ -139,7 +139,7 @@
       "mainComponentId": "56:13",
       "status": "Design ahead",
       "sourceTextProperty": "Source#38:4",
-      "sourceText": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/arrow-left.mjs · apps/cms/src/components/editor/record-editor.tsx"
+      "sourceText": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/arrow-left.mjs · src/components/editor/record-editor.tsx"
     },
     "descriptionTextId": "137:5774",
     "description": "Lucide keeps the original 24×24 viewBox and two path commands. The catalog scales that geometry to 16×16 and binds its 1px stroke to Theme/color/text; React uses the default 2-unit stroke at size={15} or size={16}. Status: Design ahead. The glyph is decorative; the host button owns its accessible name, tooltip, and back action.",

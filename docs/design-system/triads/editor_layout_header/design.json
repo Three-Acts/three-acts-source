@@ -21,35 +21,35 @@
     "gitHead": "1adbc1cf0e037800ee05dce7bfb4d53afb2e7a03",
     "files": [
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8"
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d"
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "sha256": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56"
       },
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "sha256": "6087378edd477872ec06e79acddfb9a7897686a95d23993fc1e69ebbbca47161"
       },
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
       }
     ]

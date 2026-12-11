@@ -1,144 +1,144 @@
 {
-  "status": "Source paths verified; native Code Connect unavailable on this Figma plan",
+  "status": "Current Source paths use src/. Historical CMS paths are labeled. Native Code Connect unavailable on this Figma plan.",
   "mappings": [
     {
       "figmaName": "Button/Normal",
       "nodeId": "7:14",
       "componentName": "Button",
-      "source": "apps/cms/src/components/atoms/button.tsx",
+      "source": "src/components/atoms/button.tsx",
       "note": ""
     },
     {
       "figmaName": "Button/Primary",
       "nodeId": "7:28",
       "componentName": "Button",
-      "source": "apps/cms/src/components/atoms/button.tsx",
+      "source": "src/components/atoms/button.tsx",
       "note": ""
     },
     {
       "figmaName": "Button/Danger",
       "nodeId": "7:42",
       "componentName": "Button",
-      "source": "apps/cms/src/components/atoms/button.tsx",
+      "source": "src/components/atoms/button.tsx",
       "note": ""
     },
     {
       "figmaName": "Button/Ghost",
       "nodeId": "7:56",
       "componentName": "Button",
-      "source": "apps/cms/src/components/atoms/button.tsx",
+      "source": "src/components/atoms/button.tsx",
       "note": ""
     },
     {
       "figmaName": "IconButton/Bare",
       "nodeId": "7:134",
       "componentName": "BareIconButton",
-      "source": "apps/cms/src/components/atoms/bare-icon-button.tsx",
+      "source": "src/components/atoms/bare-icon-button.tsx",
       "note": ""
     },
     {
       "figmaName": "IconButton/Raised",
       "nodeId": "7:150",
       "componentName": "IconButton",
-      "source": "apps/cms/src/components/atoms/icon-button.tsx",
+      "source": "src/components/atoms/icon-button.tsx",
       "note": ""
     },
     {
       "figmaName": "Checkbox/Off",
       "nodeId": "7:167",
       "componentName": "Checkbox",
-      "source": "apps/cms/src/components/atoms/checkbox.tsx",
+      "source": "src/components/atoms/checkbox.tsx",
       "note": ""
     },
     {
       "figmaName": "Checkbox/On",
       "nodeId": "7:173",
       "componentName": "Checkbox",
-      "source": "apps/cms/src/components/atoms/checkbox.tsx",
+      "source": "src/components/atoms/checkbox.tsx",
       "note": ""
     },
     {
       "figmaName": "Switch/Off",
       "nodeId": "7:186",
       "componentName": "Toggle",
-      "source": "apps/cms/src/components/atoms/toggle.tsx",
+      "source": "src/components/atoms/toggle.tsx",
       "note": ""
     },
     {
       "figmaName": "Switch/On",
       "nodeId": "7:198",
       "componentName": "Toggle",
-      "source": "apps/cms/src/components/atoms/toggle.tsx",
+      "source": "src/components/atoms/toggle.tsx",
       "note": ""
     },
     {
       "figmaName": "Input/Default",
       "nodeId": "7:214",
       "componentName": "Input",
-      "source": "apps/cms/src/components/atoms/input.tsx",
+      "source": "src/components/atoms/input.tsx",
       "note": ""
     },
     {
       "figmaName": "Input/Focus",
       "nodeId": "7:216",
       "componentName": "Input",
-      "source": "apps/cms/src/components/atoms/input.tsx",
+      "source": "src/components/atoms/input.tsx",
       "note": ""
     },
     {
       "figmaName": "Input/Error",
       "nodeId": "7:218",
       "componentName": "Input",
-      "source": "apps/cms/src/components/atoms/input.tsx",
+      "source": "src/components/atoms/input.tsx",
       "note": ""
     },
     {
       "figmaName": "Input/Disabled",
       "nodeId": "7:220",
       "componentName": "Input",
-      "source": "apps/cms/src/components/atoms/input.tsx",
+      "source": "src/components/atoms/input.tsx",
       "note": ""
     },
     {
       "figmaName": "Input/ReadOnly",
       "nodeId": "7:222",
       "componentName": "Input",
-      "source": "apps/cms/src/components/atoms/input.tsx",
+      "source": "src/components/atoms/input.tsx",
       "note": ""
     },
     {
       "figmaName": "Select/Default",
       "nodeId": "7:225",
       "componentName": "Select",
-      "source": "apps/cms/src/components/atoms/select.tsx",
+      "source": "src/components/atoms/select.tsx",
       "note": ""
     },
     {
       "figmaName": "Select/Focus",
       "nodeId": "7:230",
       "componentName": "Select",
-      "source": "apps/cms/src/components/atoms/select.tsx",
+      "source": "src/components/atoms/select.tsx",
       "note": ""
     },
     {
       "figmaName": "Select/Error",
       "nodeId": "7:235",
       "componentName": "Select",
-      "source": "apps/cms/src/components/atoms/select.tsx",
+      "source": "src/components/atoms/select.tsx",
       "note": ""
     },
     {
       "figmaName": "Select/Disabled",
       "nodeId": "7:240",
       "componentName": "Select",
-      "source": "apps/cms/src/components/atoms/select.tsx",
+      "source": "src/components/atoms/select.tsx",
       "note": ""
     },
     {
       "figmaName": "Select/ReadOnly",
       "nodeId": "7:245",
       "componentName": "Select",
-      "source": "apps/cms/src/components/atoms/select.tsx",
+      "source": "src/components/atoms/select.tsx",
       "note": ""
     },
     {
@@ -146,62 +146,62 @@
       "nodeId": "7:251",
       "componentName": "SearchInput",
       "source": "apps/cms/src/components/atoms/search-input.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Search/Focus",
       "nodeId": "7:256",
       "componentName": "SearchInput",
       "source": "apps/cms/src/components/atoms/search-input.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Search/Error",
       "nodeId": "7:261",
       "componentName": "SearchInput",
       "source": "apps/cms/src/components/atoms/search-input.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Search/Disabled",
       "nodeId": "7:266",
       "componentName": "SearchInput",
       "source": "apps/cms/src/components/atoms/search-input.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Search/ReadOnly",
       "nodeId": "7:271",
       "componentName": "SearchInput",
       "source": "apps/cms/src/components/atoms/search-input.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Status/Published",
       "nodeId": "7:280",
       "componentName": "StatusBadge",
-      "source": "apps/cms/src/components/atoms/status.tsx",
+      "source": "src/components/atoms/status.tsx",
       "note": ""
     },
     {
       "figmaName": "Status/Draft",
       "nodeId": "7:285",
       "componentName": "StatusBadge",
-      "source": "apps/cms/src/components/atoms/status.tsx",
+      "source": "src/components/atoms/status.tsx",
       "note": ""
     },
     {
       "figmaName": "Status/Queued",
       "nodeId": "7:290",
       "componentName": "StatusBadge",
-      "source": "apps/cms/src/components/atoms/status.tsx",
+      "source": "src/components/atoms/status.tsx",
       "note": ""
     },
     {
       "figmaName": "Status/Unpublished",
       "nodeId": "7:295",
       "componentName": "StatusBadge",
-      "source": "apps/cms/src/components/atoms/status.tsx",
+      "source": "src/components/atoms/status.tsx",
       "note": ""
     },
     {
@@ -209,153 +209,153 @@
       "nodeId": "7:302",
       "componentName": "WorkspaceTabs",
       "source": "apps/cms/src/components/workspace/workspace-tabs.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Tab/Active",
       "nodeId": "7:304",
       "componentName": "WorkspaceTabs",
       "source": "apps/cms/src/components/workspace/workspace-tabs.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Tag",
       "nodeId": "7:306",
       "componentName": "TagInput",
-      "source": "apps/cms/src/components/atoms/tag-input.tsx",
+      "source": "src/components/atoms/tag-input.tsx",
       "note": ""
     },
     {
       "figmaName": "Field/Default",
       "nodeId": "10:247",
       "componentName": "FormField",
-      "source": "apps/cms/src/components/atoms/form-field.tsx",
+      "source": "src/components/atoms/form-field.tsx",
       "note": ""
     },
     {
       "figmaName": "Field/Required",
       "nodeId": "10:251",
       "componentName": "FormField",
-      "source": "apps/cms/src/components/atoms/form-field.tsx",
+      "source": "src/components/atoms/form-field.tsx",
       "note": ""
     },
     {
       "figmaName": "Field/Error",
       "nodeId": "10:255",
       "componentName": "FormField",
-      "source": "apps/cms/src/components/atoms/form-field.tsx",
+      "source": "src/components/atoms/form-field.tsx",
       "note": ""
     },
     {
       "figmaName": "Field/ReadOnly",
       "nodeId": "10:260",
       "componentName": "FormField",
-      "source": "apps/cms/src/components/atoms/form-field.tsx",
+      "source": "src/components/atoms/form-field.tsx",
       "note": ""
     },
     {
       "figmaName": "Textarea",
       "nodeId": "10:265",
       "componentName": "Textarea",
-      "source": "apps/cms/src/components/atoms/textarea.tsx",
+      "source": "src/components/atoms/textarea.tsx",
       "note": ""
     },
     {
       "figmaName": "NumberInput",
       "nodeId": "10:269",
       "componentName": "NumberInput",
-      "source": "apps/cms/src/components/atoms/number-input.tsx",
+      "source": "src/components/atoms/number-input.tsx",
       "note": ""
     },
     {
       "figmaName": "SegmentedSwitch",
       "nodeId": "10:275",
       "componentName": "LinkControl",
-      "source": "apps/cms/src/components/atoms/link-control.tsx",
+      "source": "src/components/atoms/link-control.tsx",
       "note": ""
     },
     {
       "figmaName": "ReferenceControl",
       "nodeId": "10:283",
       "componentName": "ReferenceControl",
-      "source": "apps/cms/src/components/editor/reference-control.tsx",
+      "source": "src/components/editor/reference-control.tsx",
       "note": ""
     },
     {
       "figmaName": "ReferenceRow",
       "nodeId": "10:293",
       "componentName": "MultiReferenceControl",
-      "source": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "source": "src/components/editor/multi-reference-control.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "MultiReferenceControl",
       "nodeId": "10:314",
       "componentName": "MultiReferenceControl",
-      "source": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "source": "src/components/editor/multi-reference-control.tsx",
       "note": ""
     },
     {
       "figmaName": "LinkControl",
       "nodeId": "10:384",
       "componentName": "LinkControl",
-      "source": "apps/cms/src/components/atoms/link-control.tsx",
+      "source": "src/components/atoms/link-control.tsx",
       "note": ""
     },
     {
       "figmaName": "SlugField",
       "nodeId": "10:401",
       "componentName": "FieldControl",
-      "source": "apps/cms/src/components/editor/field-control.tsx",
+      "source": "src/components/editor/field-control.tsx",
       "note": ""
     },
     {
       "figmaName": "FileDropZone",
       "nodeId": "10:409",
       "componentName": "FileDropZone",
-      "source": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "source": "src/components/atoms/file-drop-zone.tsx",
       "note": ""
     },
     {
       "figmaName": "ImageCard",
       "nodeId": "10:418",
       "componentName": "ImageCard",
-      "source": "apps/cms/src/components/atoms/image-card.tsx",
+      "source": "src/components/atoms/image-card.tsx",
       "note": ""
     },
     {
       "figmaName": "VideoCard",
       "nodeId": "10:435",
       "componentName": "VideoControl",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx",
+      "source": "src/components/atoms/media-controls.tsx",
       "note": ""
     },
     {
       "figmaName": "FileCard",
       "nodeId": "10:448",
       "componentName": "FileControl",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx",
+      "source": "src/components/atoms/media-controls.tsx",
       "note": ""
     },
     {
       "figmaName": "ObjectCard",
       "nodeId": "10:466",
       "componentName": "StructuredControl",
-      "source": "apps/cms/src/components/editor/structured-control.tsx",
+      "source": "src/components/editor/structured-control.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "RepeatedObjects",
       "nodeId": "10:489",
       "componentName": "StructuredControl",
-      "source": "apps/cms/src/components/editor/structured-control.tsx",
+      "source": "src/components/editor/structured-control.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "RichTextEditor",
       "nodeId": "10:542",
       "componentName": "RichTextEditor",
-      "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "source": "src/components/rich-text/rich-text-editor.tsx",
       "note": ""
     },
     {
@@ -363,41 +363,41 @@
       "nodeId": "10:579",
       "componentName": "MarkdownControl",
       "source": "apps/cms/src/components/editor/markdown-control.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Relations",
       "nodeId": "10:586",
       "componentName": "RecordRelations",
-      "source": "apps/cms/src/components/editor/record-relations.tsx",
+      "source": "src/components/editor/record-relations.tsx",
       "note": ""
     },
     {
       "figmaName": "SidebarItem/Default",
       "nodeId": "12:5",
       "componentName": "CollectionSidebar",
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx",
+      "source": "src/components/workspace/collection-sidebar.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "SidebarItem/Hover",
       "nodeId": "12:8",
       "componentName": "CollectionSidebar",
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx",
+      "source": "src/components/workspace/collection-sidebar.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "SidebarItem/Active",
       "nodeId": "12:11",
       "componentName": "CollectionSidebar",
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx",
+      "source": "src/components/workspace/collection-sidebar.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "CollectionSidebar",
       "nodeId": "12:15",
       "componentName": "CollectionSidebar",
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx",
+      "source": "src/components/workspace/collection-sidebar.tsx",
       "note": ""
     },
     {
@@ -405,76 +405,76 @@
       "nodeId": "12:73",
       "componentName": "TopBar",
       "source": "apps/cms/src/components/workspace/top-bar.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "RecordsToolbar",
       "nodeId": "12:89",
       "componentName": "RecordsToolbar.Root",
       "source": "apps/cms/src/components/workspace/records-toolbar.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "EditorHeader",
       "nodeId": "12:99",
       "componentName": "EditorLayout.Header",
-      "source": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "source": "src/components/editor/record-editor-layout.tsx",
       "note": ""
     },
     {
       "figmaName": "EditorFooter",
       "nodeId": "12:108",
       "componentName": "EditorLayout.Footer",
-      "source": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "source": "src/components/editor/record-editor-layout.tsx",
       "note": ""
     },
     {
       "figmaName": "TableHeader",
       "nodeId": "12:117",
       "componentName": "RecordTable",
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "TableRow/Default",
       "nodeId": "12:120",
       "componentName": "RecordTable",
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "TableRow/Hover",
       "nodeId": "12:127",
       "componentName": "RecordTable",
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "TableRow/Selected",
       "nodeId": "12:134",
       "componentName": "RecordTable",
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "RecordListRow",
       "nodeId": "12:141",
       "componentName": "RecordListPane",
-      "source": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "source": "src/components/workspace/record-list-pane.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "EditorSection",
       "nodeId": "12:146",
       "componentName": "EditorSection",
-      "source": "apps/cms/src/components/editor/editor-section.tsx",
+      "source": "src/components/editor/editor-section.tsx",
       "note": ""
     },
     {
       "figmaName": "ItemDetails",
       "nodeId": "12:153",
       "componentName": "Details",
-      "source": "apps/cms/src/components/editor/record-editor.tsx",
+      "source": "src/components/editor/record-editor.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
@@ -516,14 +516,14 @@
       "figmaName": "PublishReview",
       "nodeId": "13:50",
       "componentName": "PublishReview",
-      "source": "apps/cms/src/components/workspace/publish-review.tsx",
+      "source": "src/components/workspace/publish-review.tsx",
       "note": ""
     },
     {
       "figmaName": "ConfirmDialog",
       "nodeId": "13:82",
       "componentName": "ConfirmDialog",
-      "source": "apps/cms/src/components/atoms/confirm-dialog.tsx",
+      "source": "src/components/atoms/confirm-dialog.tsx",
       "note": ""
     },
     {
@@ -531,41 +531,41 @@
       "nodeId": "13:94",
       "componentName": "ImportDialog",
       "source": "apps/cms/src/components/import/import-dialog.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "Notice",
       "nodeId": "13:118",
       "componentName": "Alerts",
-      "source": "apps/cms/src/components/editor/record-editor.tsx",
+      "source": "src/components/editor/record-editor.tsx",
       "note": ""
     },
     {
       "figmaName": "Toast",
       "nodeId": "13:124",
       "componentName": "ToastProvider",
-      "source": "apps/cms/src/components/atoms/toast.tsx",
+      "source": "src/components/atoms/toast.tsx",
       "note": ""
     },
     {
       "figmaName": "EmptyState",
       "nodeId": "13:130",
       "componentName": "RecordTable",
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "note": ""
     },
     {
       "figmaName": "LoadingState",
       "nodeId": "13:136",
       "componentName": "Loading",
-      "source": "apps/cms/src/components/editor/record-editor.tsx",
+      "source": "src/components/editor/record-editor.tsx",
       "note": ""
     },
     {
       "figmaName": "RecordListHeader",
       "nodeId": "16:821",
       "componentName": "RecordListPane",
-      "source": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "source": "src/components/workspace/record-list-pane.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
@@ -845,70 +845,70 @@
       "figmaName": "Icon/Brand",
       "nodeId": "17:267",
       "componentName": "Logo",
-      "source": "apps/cms/src/components/atoms/logo.tsx",
+      "source": "src/components/atoms/logo.tsx",
       "note": "Exact supplied SVG mark."
     },
     {
       "figmaName": "TagInput",
       "nodeId": "21:205",
       "componentName": "TagInput",
-      "source": "apps/cms/src/components/atoms/tag-input.tsx",
+      "source": "src/components/atoms/tag-input.tsx",
       "note": ""
     },
     {
       "figmaName": "CodeEditor",
       "nodeId": "21:217",
       "componentName": "CodeEditor",
-      "source": "apps/cms/src/components/atoms/code-editor.tsx",
+      "source": "src/components/atoms/code-editor.tsx",
       "note": ""
     },
     {
       "figmaName": "ImageGalleryControl",
       "nodeId": "21:222",
       "componentName": "ImageGalleryControl",
-      "source": "apps/cms/src/components/atoms/image-controls.tsx",
+      "source": "src/components/atoms/image-controls.tsx",
       "note": ""
     },
     {
       "figmaName": "ImageCard/Narrow",
       "nodeId": "21:249",
       "componentName": "ImageCard",
-      "source": "apps/cms/src/components/atoms/image-card.tsx",
+      "source": "src/components/atoms/image-card.tsx",
       "note": ""
     },
     {
       "figmaName": "SplitButton",
       "nodeId": "22:36",
       "componentName": "SplitButton",
-      "source": "apps/cms/src/components/atoms/split-button.tsx",
+      "source": "src/components/atoms/split-button.tsx",
       "note": ""
     },
     {
       "figmaName": "MenuButton",
       "nodeId": "22:42",
       "componentName": "MenuButton",
-      "source": "apps/cms/src/components/atoms/split-button.tsx",
+      "source": "src/components/atoms/split-button.tsx",
       "note": ""
     },
     {
       "figmaName": "Tooltip",
       "nodeId": "22:46",
       "componentName": "Tooltip",
-      "source": "apps/cms/src/components/atoms/tooltip.tsx",
+      "source": "src/components/atoms/tooltip.tsx",
       "note": ""
     },
     {
       "figmaName": "ReferenceRow/Touch",
       "nodeId": "22:287",
       "componentName": "MultiReferenceControl",
-      "source": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "source": "src/components/editor/multi-reference-control.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "MultiReferenceControl/Touch",
       "nodeId": "22:312",
       "componentName": "MultiReferenceControl",
-      "source": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "source": "src/components/editor/multi-reference-control.tsx",
       "note": ""
     },
     {
@@ -916,34 +916,34 @@
       "nodeId": "23:129",
       "componentName": "TopBar",
       "source": "apps/cms/src/components/workspace/top-bar.tsx",
-      "note": ""
+      "note": "Historical path in the pre-extraction CMS."
     },
     {
       "figmaName": "SiteSettingsSidebar",
       "nodeId": "23:1030",
       "componentName": "SiteSettingsView",
-      "source": "apps/cms/src/components/settings/site-settings-view.tsx",
+      "source": "src/components/settings/site-settings-view.tsx",
       "note": "Internal anatomy/composition of the named source component."
     },
     {
       "figmaName": "PageSettingsSidebar",
       "nodeId": "23:1041",
       "componentName": "PageList",
-      "source": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+      "source": "src/components/settings/page-settings/page-list.tsx",
       "note": ""
     },
     {
       "figmaName": "Status/Draft/Live",
       "nodeId": "25:30",
       "componentName": "StatusBadge",
-      "source": "apps/cms/src/components/atoms/status.tsx",
+      "source": "src/components/atoms/status.tsx",
       "note": ""
     },
     {
       "figmaName": "Status/Queued/Live",
       "nodeId": "25:36",
       "componentName": "StatusBadge",
-      "source": "apps/cms/src/components/atoms/status.tsx",
+      "source": "src/components/atoms/status.tsx",
       "note": ""
     },
     {

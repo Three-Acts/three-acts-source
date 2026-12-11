@@ -12,6 +12,17 @@ Figma recreation. It includes 18 component families, 65 rendered source modules,
 32 semantic color roles, typography, geometry, states and screen compositions.
 This inventory used static source inspection, not a new browser audit.
 
+Source now lives at the repository root. Current implementation paths use
+`src/`, and references to an old `apps/cms/` path in the inventory and source
+map describe prior implementations. The captured Figma state and historical
+verification reports retain the paths present when the evidence was recorded.
+
+Run `python3 scripts/figma/make-source-map.py` to regenerate the source map
+from the captured Figma state and the component inventory. The generator checks
+current files and labels historical paths. Use
+`python3 scripts/figma/make-token-manifest.py` to regenerate the token manifest
+from the root-level theme.
+
 Use exactly four variable collections:
 
 | Collection | Contents | Modes |
@@ -21,7 +32,7 @@ Use exactly four variable collections:
 | Layout | Component/region dimensions, radii and size constraints | Default |
 | Spacing | Padding, margin and gap aliases to Base numbers | Default |
 
-Dark values match `apps/cms/src/theme.css`. Light is not implemented in the app:
+Dark values match `src/theme.css`. Light is not implemented in the app:
 the manifest's separate `lightModeProposal` is an authored starting palette,
 not an implemented source match. Native Light aliases exist as a design proposal;
 their presence does not imply Light mode is implemented in the running CMS.

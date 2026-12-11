@@ -38,27 +38,27 @@
       "evidence": "line 1, RefreshCw supplemental SVG donor; 24x24 viewBox and the same four path commands. Donor's explicit black stroke is not the React runtime default."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "evidence": "lines 1-7, 96-135, 181-201; sole product import/use of RefreshCw, internal Replace props and implementation, semantic label/file input behavior, and exported AssetTile compound object"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 98-119; normal button variant and size-sm defaults, text/spacing/focus behavior inherited by AssetTile.Replace"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 14-37, 60-66; source CSS color variables including cms-text and dense UI font metrics"
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "evidence": "lines 25-103, 107-195; video and file AssetTile compositions invoke Replace inside Actions when editing is allowed"
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "evidence": "lines 176-188; generic asset-field Replace composition and file-selection callbacks"
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "evidence": "lines 143-158; image-card Replace composition gated by canReplace"
     },
     {
@@ -117,7 +117,7 @@
     "sizeProp": "size sets width and height; explicit width and height can independently override those values. strokeWidth is expressed in the viewBox coordinate system unless absoluteStrokeWidth or nonScalingStroke behavior is requested.",
     "productCallsites": [
       {
-        "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+        "path": "src/components/atoms/asset-tile.tsx",
         "lines": "3, 108-135",
         "jsx": "<RefreshCw aria-hidden=\"true\" size={13} />",
         "sizePx": 13,
@@ -134,7 +134,7 @@
   },
   "colorAndTokens": {
     "sourceColorAlias": "RefreshCw has no explicit color/stroke prop in its product callsite; currentColor inherits from the containing Replace label.",
-    "callerToken": "AssetTile.Replace receives text-cms-text from buttonVariants normal in apps/cms/src/components/atoms/styles.ts:106. apps/cms/src/theme.css:23 defines --color-cms-text; the semantic CSS token varies with the CMS theme.",
+    "callerToken": "AssetTile.Replace receives text-cms-text from buttonVariants normal in src/components/atoms/styles.ts:106. src/theme.css:23 defines --color-cms-text; the semantic CSS token varies with the CMS theme.",
     "callerVisualState": "When isUploading, the enclosing label adds cursor-not-allowed and opacity-50; the icon is affected only by this enclosing control opacity. There is no spinning/animated state on RefreshCw.",
     "designVariableFromSharedIconsContract": {
       "id": "VariableID:6:216",
@@ -146,7 +146,7 @@
   "callerComposition": {
     "replacePart": {
       "export": "AssetTile.Replace (internal function exposed as a key on the AssetTile object)",
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "props": {
         "accept": "optional string forwarded to input accept and checked by matchesAccept",
         "describedBy": "optional id for aria-describedby while a rejected-file note is shown",
@@ -159,17 +159,17 @@
       "behavior": "The label wraps a screen-reader-only native file input. Selecting an accepted file calls onFile; a rejected type calls onRejected; the input value resets after selection. aria-describedby points to a rejection note when supplied. RefreshCw is aria-hidden decorative artwork; label/input and optional aria-label supply control semantics.",
       "actualCompositionSites": [
         {
-          "path": "apps/cms/src/components/atoms/media-controls.tsx",
+          "path": "src/components/atoms/media-controls.tsx",
           "lines": "81-99, 174-192",
           "usage": "VideoControl and FileControl include AssetTile.Replace in AssetTile.Actions only when the asset is editable."
         },
         {
-          "path": "apps/cms/src/components/atoms/asset-field.tsx",
+          "path": "src/components/atoms/asset-field.tsx",
           "lines": "176-188",
           "usage": "Editable generic asset field supplies accept, input id, uploading/rejection state and file callbacks."
         },
         {
-          "path": "apps/cms/src/components/atoms/image-card.tsx",
+          "path": "src/components/atoms/image-card.tsx",
           "lines": "143-158",
           "usage": "ImageCard includes Replace in its AssetTile.Actions when canReplace is true and an input id is supplied."
         }
@@ -179,7 +179,7 @@
     "productBoundary": "RefreshCw represents only the SVG glyph. Replace is a separate internal AssetTile part whose label, native input, aria attributes, focus style and callbacks provide the action. Do not model the icon master as a button, a loading spinner, the file input, or a composed AssetTile control."
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/atoms/asset-tile.tsx:108-135",
+    "source": "src/components/atoms/asset-tile.tsx:108-135",
     "jsx": "function Replace({ accept, describedBy, inputId, isUploading, object, onFile, onRejected }: ReplaceProps) {\n  return (\n    <label\n      className={cn(buttonVariants({ variant: \"normal\" }), isUploading ? \"cursor-not-allowed opacity-50\" : \"cursor-pointer\", fileLabelFocusRing)}\n    >\n      <RefreshCw aria-hidden=\"true\" size={13} />\n      Replace\n      <input\n        accept={accept}\n        aria-describedby={describedBy}\n        aria-label={object ? `Replace ${object}` : undefined}\n        className=\"sr-only\"\n        disabled={isUploading}\n        id={inputId}\n        onChange={(event) => {\n          const file = event.target.files?.[0];\n          if (file) {\n            if (matchesAccept(file, accept)) {\n              onFile(file);\n            } else {\n              onRejected?.();\n            }\n          }\n          event.target.value = \"\";\n        }}\n        type=\"file\"\n      />\n    </label>\n  );\n}"
   },
   "sharedIconsContract": {

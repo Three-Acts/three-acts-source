@@ -10,31 +10,31 @@
   },
   "sourceHashes": [
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "algorithm": "SHA-256",
       "hash": "7038fdc9c05777be275730ee30c2040487376b85134a3a4bd2997ff49d66e48d",
       "role": "manifest source path; defines MenuButton, MenuButtonOption and MenuButton internal assembly"
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "algorithm": "SHA-256",
       "hash": "983eb5a8dd3d95b8b7a163e5556098a31e7866ccfd03404590540349c5132898",
       "role": "public barrel exports"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "algorithm": "SHA-256",
       "hash": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
       "role": "shared button, focus, popup styles"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "algorithm": "SHA-256",
       "hash": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
       "role": "CMS source tokens"
     },
     {
-      "path": "apps/cms/src/styles.css",
+      "path": "src/styles.css",
       "algorithm": "SHA-256",
       "hash": "f03eecd21d4cb2e2199cdc282c29f5bb5de6528aa926db3b48329ce5fa4bf6af",
       "role": "popup motion rule"
@@ -46,7 +46,7 @@
       "role": "caller wrapper and action-group composition"
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "algorithm": "SHA-256",
       "hash": "6087378edd477872ec06e79acddfb9a7897686a95d23993fc1e69ebbbca47161",
       "role": "actual UpdateItems caller and option states"
@@ -72,23 +72,23 @@
   ],
   "sources": [
     {
-      "path": "apps/cms/src/components/atoms/split-button.tsx",
+      "path": "src/components/atoms/split-button.tsx",
       "evidence": "lines 1-6 imports; lines 14-15 public MenuButtonOption alias; lines 62-70 local MenuButtonProps; lines 72-97 exported MenuButton and exact Base UI assembly"
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "evidence": "line 15 exports MenuButton, SplitButton, SplitButtonOption and MenuButtonOption from the atom barrel"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 12-15 focusRing; lines 56-67 popup surface and shared popup motion class; lines 83-119 button variants, base dimensions and default sm size"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 9-12 font families; lines 14-37 CMS colors; lines 61-79 type scale, radii and compact spacing explanation"
     },
     {
-      "path": "apps/cms/src/styles.css",
+      "path": "src/styles.css",
       "evidence": "lines 46-59 cms-popup-motion transition and starting/ending styles"
     },
     {
@@ -108,7 +108,7 @@
       "evidence": "lines 4, 59-63 imports and Actions group; lines 152-155 UpdateItems wrapper"
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "evidence": "lines 387-392 and 408-430 actual composition and option callbacks"
     }
   ],
@@ -117,8 +117,8 @@
       "MenuButton",
       "MenuButtonOption"
     ],
-    "implementationPath": "apps/cms/src/components/atoms/split-button.tsx",
-    "barrelPath": "apps/cms/src/components/atoms/index.ts",
+    "implementationPath": "src/components/atoms/split-button.tsx",
+    "barrelPath": "src/components/atoms/index.ts",
     "relatedTypeDefinition": "export type MenuButtonOption = SplitButtonOption; SplitButtonOption is { disabled?: boolean; label: string; onSelect: () => void }.",
     "propsTypeVisibility": "MenuButtonProps is a local non-exported type. MenuButtonOption is publicly re-exported; the MenuButtonProps symbol is not.",
     "componentShape": "One public wrapper owns Base UI Menu.Root, Menu.Trigger, Menu.Portal, Menu.Positioner, Menu.Popup and mapped Menu.Item children. These are internal implementation parts, not exported MenuButton compound slots.",
@@ -161,7 +161,7 @@
       "compositionBehavior": "UpdateItems is a calling wrapper, not a MenuButton subcomponent. It supplies the visible label and forwards options and remaining supported trigger props."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "409-429",
       "jsx": "<RecordsToolbar.UpdateItems\n  options={[\n    { disabled: !selectedRecords.some((record) => record.publishStatus !== \"queued_to_publish\"), label: \"Queue to publish\", onSelect: () => void list.updateStatus(\"queued_to_publish\") },\n    { label: \"Move to draft\", onSelect: () => void list.updateStatus(\"draft\") },\n    {\n      disabled: !selectedRecords.some((record) => Boolean(record.liveValues)),\n      label: \"Unpublish\",\n      // Only live items change; the dialog says how many.\n      onSelect: () => {\n        const liveRecords = selectedRecords.filter((record) => Boolean(record.liveValues));\n        const uses = liveRecords.flatMap((record) => recordReferenceUses(data, collection.id, record) ?? []);\n        const distinct = uses.filter((use, index) => uses.findIndex((other) => other.collectionId === use.collectionId && other.id === use.id) === index);\n        setPendingUnpublish({\n          ids: liveRecords.map((record) => record.id),\n          selected: selectedRecords.length,\n          impact: describeDeleteImpact(collection.id, distinct)\n        });\n      }\n    }\n  ]}\n/>",
       "compositionBehavior": "This exact source call appears inside RecordsToolbar.Actions at lines 392-430. The containing branch requires selection mode, selectedRecords.length > 0 and publishable. RecordsToolbar.UpdateItems supplies the visible label “Update items”. The three actions are Queue to publish, Move to draft and Unpublish; Queue and Unpublish can be disabled independently. The actual call does not pass render, align, className or variant."

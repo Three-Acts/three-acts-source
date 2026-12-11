@@ -10,7 +10,7 @@
       "path": "apps/cms/src/components/workspace/records-toolbar.tsx",
       "lines": "157-160",
       "facts": [
-        "The module exports a real named function `Separator`; `apps/cms/src/components/workspace/index.ts:3` re-exports the module as the `RecordsToolbar` namespace, so consumers use `RecordsToolbar.Separator`.",
+        "The module exports a real named function `Separator`; `src/components/workspace/index.ts:3` re-exports the module as the `RecordsToolbar` namespace, so consumers use `RecordsToolbar.Separator`.",
         "Separator returns a real visual span. It is not a headless provider, hook, or a fake/internal API inferred from the manifest.",
         "Its source comment identifies its role: a divider before Cancel, hidden on narrow screens where the row wraps and a divider would dangle."
       ]
@@ -25,14 +25,14 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/workspace/index.ts",
+        "path": "src/components/workspace/index.ts",
         "lines": "1-5",
         "facts": [
           "The workspace barrel uses `export * as RecordsToolbar from \"./records-toolbar\"`; public parts are accessed from that namespace."
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "14-25",
         "facts": [
           "CMS product theme is a dark palette; `--color-cms-line-strong` is `#373736` and is the token behind `bg-cms-line-strong`."
@@ -42,18 +42,18 @@
         "path": "node_modules/tailwindcss/theme.css",
         "lines": "327-331",
         "facts": [
-          "The installed Tailwind default defines `--breakpoint-sm: 40rem`; apps/cms/src/theme.css does not override it."
+          "The installed Tailwind default defines `--breakpoint-sm: 40rem`; src/theme.css does not override it."
         ]
       }
     ],
     "callers": [
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "lines": "387-440",
         "use": "In selection mode, within `RecordsToolbar.Actions`, Separator follows the selected-record actions and precedes `CancelSelection`; this branch renders it only when selectedRecords.length > 0."
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "325-339",
         "use": "In selection mode, within `RecordsToolbar.Actions`, Separator follows ExportSelected and DeleteSelected and precedes CancelSelection; this branch renders it only when selectedRecords.length > 0."
       }
@@ -104,7 +104,7 @@
     }
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css",
+    "source": "src/theme.css",
     "css": {
       "color-cms-line-strong": "#373736",
       "spacingScale": "4px base spacing; `mx-0.5` = 2px each side",
@@ -121,7 +121,7 @@
   "compositionExamples": [
     {
       "kind": "Minimal real API composition",
-      "source": "apps/cms/src/components/workspace/records-toolbar.tsx:59-63,157-160; actual order at apps/cms/src/screens/cms-workspace.tsx:431-439",
+      "source": "apps/cms/src/components/workspace/records-toolbar.tsx:59-63,157-160; actual order at src/screens/cms-workspace.tsx:431-439",
       "jsx": "<RecordsToolbar.Root title=\"Articles\">\n  <RecordsToolbar.SelectionTitle count={2} />\n  <RecordsToolbar.Actions>\n    <RecordsToolbar.ExportSelected onClick={() => {}} />\n    <RecordsToolbar.DeleteSelected onClick={() => {}} />\n    <RecordsToolbar.Separator />\n    <RecordsToolbar.CancelSelection onClick={() => {}} />\n  </RecordsToolbar.Actions>\n</RecordsToolbar.Root>",
       "assembly": "In selection mode with selected records, Actions groups selected-record commands, then the decorative divider, then Cancel. The divider is visible at `sm` (40rem) and above; Actions itself may wrap. Each member and the order are actual RecordsToolbar exports and match the inspected caller."
     }
@@ -147,22 +147,22 @@
       "supports": "Actual Actions composition context and parent layout classes."
     },
     {
-      "path": "apps/cms/src/components/workspace/index.ts",
+      "path": "src/components/workspace/index.ts",
       "lines": "1-5",
       "supports": "Public `RecordsToolbar` namespace barrel."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "387-440",
       "supports": "Real selection-mode use/order and conditional rendering."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "325-339",
       "supports": "Second real selection-mode use/order."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "14-25",
       "supports": "CMS line-strong token value and dark product colors."
     },

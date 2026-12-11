@@ -12,7 +12,7 @@
       "SegmentedSwitch"
     ],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/link-control.tsx",
+      "src/components/atoms/link-control.tsx",
       "packages/cms-schema/src/links.ts",
       "packages/cms-schema/src/types.ts"
     ],
@@ -22,9 +22,9 @@
     "kind": "Controlled CMS link-field editor with its own read-only display.",
     "export": {
       "name": "LinkControl",
-      "path": "apps/cms/src/components/atoms/link-control.tsx:32-200",
+      "path": "src/components/atoms/link-control.tsx:32-200",
       "moduleExport": "Named export from this source module only.",
-      "atomsBarrel": "Not re-exported from apps/cms/src/components/atoms/index.ts:1-46; the editor imports it directly by module path.",
+      "atomsBarrel": "Not re-exported from src/components/atoms/index.ts:1-46; the editor imports it directly by module path.",
       "refForwarding": false
     },
     "propsType": "LinkControlProps is file-local and not exported.",
@@ -54,7 +54,7 @@
       "rel": "LinkValue has no rel field. LinkControl renders no anchor and has no rel prop/attribute; it edits destination metadata and shows a preview string only."
     },
     "sourceEvidence": [
-      "apps/cms/src/components/atoms/link-control.tsx:11-32",
+      "src/components/atoms/link-control.tsx:11-32",
       "packages/cms-schema/src/types.ts:209-236"
     ]
   },
@@ -132,9 +132,9 @@
       "containerSizing": "All containers HUG vertically; child Select/Input controls fill available parent width. No LinkControl width/max-width token."
     },
     "tokenSource": [
-      "apps/cms/src/theme.css:10-12,14-25,34-37,43,61-72,76-80",
-      "apps/cms/src/components/atoms/styles.ts:133-145",
-      "apps/cms/src/components/atoms/link-control.tsx:81-197"
+      "src/theme.css:10-12,14-25,34-37,43,61-72,76-80",
+      "src/components/atoms/styles.ts:133-145",
+      "src/components/atoms/link-control.tsx:81-197"
     ]
   },
   "states": {
@@ -157,7 +157,7 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:139-157",
+      "path": "src/components/editor/field-control.tsx:139-157",
       "fact": "FieldControl is the only product caller found. It passes the field, controlled string, update callback, file callback, uploading flag, read-only mode and record-field input id. The incoming FieldControl error prop is not forwarded.",
       "exactJsx": "if (field.type === \"link\") {\n  return <LinkControl field={field} inputId={uploadId} isUploading={uploadingField === field.key} onChange={(next) => onUpdateValue(field.key, next)} onFile={(file) => onAssetUpload(field, file)} readOnly={fieldReadOnly} value={String(value)} />;\n}"
     },
@@ -183,17 +183,17 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx",
+      "path": "src/components/atoms/link-control.tsx",
       "lines": "1-200",
       "supports": "Only direct named export, props, link type options, state, read-only and editing render branches, target radio group, validation conditions, icons, local tokens and exact classes."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "34-57,139-157",
       "supports": "Parent props/call site, read-only/uploading mapping and omitted external error forwarding."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "1-46",
       "supports": "LinkControl is not in the shared atoms barrel export."
     },
@@ -218,22 +218,22 @@
       "supports": "Rendered demo record's URL link sample."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "10-12,14-25,34-37,43,61-72,76-80",
       "supports": "CMS font stacks, colors, type sizes and radii."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "133-145",
       "supports": "Shared Input/Select control size and semantic appearance inherited by nested controls."
     },
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "40-79",
       "supports": "Nested labels/help/error structure and wrapper behavior used by LinkControl's internal destination fields."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "107-165",
       "supports": "Nested FileControl prop contract and upload/dropzone composition."
     }

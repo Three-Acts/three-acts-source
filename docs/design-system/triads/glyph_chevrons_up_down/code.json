@@ -43,7 +43,7 @@
       "evidence": "lines 33-42, 4751-4761; LucideIcon SVG forwardRef prop contract and ChevronsUpDown declaration"
     },
     {
-      "path": "apps/cms/src/components/atoms/select.tsx",
+      "path": "src/components/atoms/select.tsx",
       "evidence": "lines 1, 79-82; named import and sole product runtime callsite at size 13 inside BaseSelect.Icon"
     },
     {
@@ -140,7 +140,7 @@
     },
     "productCallSites": [
       {
-        "path": "apps/cms/src/components/atoms/select.tsx",
+        "path": "src/components/atoms/select.tsx",
         "lines": "1, 79-82",
         "jsx": "<BaseSelect.Icon className=\"shrink-0 text-cms-subtle\">\n  <ChevronsUpDown size={13} />\n</BaseSelect.Icon>",
         "sizePx": 13,
@@ -204,7 +204,7 @@
     "handoffRecommendation": "Preserve the existing node and vector. Have design/verify compare both native paths to the installed Lucide geometry, confirm 16x16 / 1px optical stroke, round caps/joins and the Theme/color/text (VariableID:6:216) foreground binding, and record their own live Figma evidence. Do not redraw or detach the master."
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/atoms/select.tsx:79-82",
+    "source": "src/components/atoms/select.tsx:79-82",
     "jsx": "import { ChevronsUpDown } from \"lucide-react\";\n\n<BaseSelect.Icon className=\"shrink-0 text-cms-subtle\">\n  <ChevronsUpDown size={13} />\n</BaseSelect.Icon>",
     "contract": "Exact source excerpt inside the Select trigger. BaseSelect.Trigger owns selection behavior and accessible semantics; ChevronsUpDown is decorative and Lucide defaults it to aria-hidden absent explicit accessibility props."
   },

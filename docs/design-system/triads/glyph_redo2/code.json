@@ -49,7 +49,7 @@
       "sha256": "a4d8acd06d002ef473b4b9321e4cce12fbb0d079cabdffbd8bb969d16cc3bb16"
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "evidence": "line 10 imports Redo2; lines 123-128 define toolbar icon-button sizing/color/state classes; lines 467-470 contain the actual Redo toolbar callsite",
       "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0"
     },
@@ -105,7 +105,7 @@
     "sizeProp": "size sets width and height; explicit width and height can independently override size. Default strokeWidth=2 is in viewBox units, so nominal rendered stroke scales proportionally with size unless absoluteStrokeWidth or nonScalingStroke is requested.",
     "productCallsites": [
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "lines": "10, 467-470",
         "jsx": "<Redo2 aria-hidden=\"true\" size={15} />",
         "sizePx": 15,
@@ -129,7 +129,7 @@
     }
   },
   "callerComposition": {
-    "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+    "path": "src/components/rich-text/rich-text-editor.tsx",
     "lines": "467-470",
     "component": "RichTextEditor toolbar Redo action",
     "composition": "ToolbarTooltip(label='Redo', shortcut=shortcutLabel('mod', 'shift', 'z')) wraps Toolbar.Button with aria-label='Redo', aria-keyshortcuts for mod+shift+z, disabled={!state.canRedo}, and onClick={() => run((chain) => chain.redo())}. keepSelection prevents mouse-down from moving the text selection. The button owns the accessible name, tooltip, shortcut, disabled state and undo-history action; Redo2 is decorative artwork only.",

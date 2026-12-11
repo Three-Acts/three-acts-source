@@ -9,13 +9,13 @@
     "kind": "public part",
     "figmaKeys": [],
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ],
     "dependsOn": []
   },
   "publicApi": {
     "kind": "Headless React context provider for the RecordEditor parts.",
-    "export": "Named export Provider from apps/cms/src/components/editor/record-editor.tsx:97-99; the editor barrel re-exports the module as the RecordEditor namespace at apps/cms/src/components/editor/index.ts:1, so callers use <RecordEditor.Provider>.",
+    "export": "Named export Provider from src/components/editor/record-editor.tsx:97-99; the editor barrel re-exports the module as the RecordEditor namespace at src/components/editor/index.ts:1, so callers use <RecordEditor.Provider>.",
     "props": {
       "children": "Required ReactNode. Rendered unchanged as the context provider's children; commonly a RecordEditor.Root composition or a RecordEditor.Scope hosting editor parts elsewhere.",
       "source": "Required EditorSource value containing the subscribable record session store, a view mapper, and EditorActions. There is no default source prop value."
@@ -69,14 +69,14 @@
     "localSourceHook": "The exported useLocalSource helper is separate from Provider. It creates a small store from screen-owned state, updates it in useLayoutEffect before paint, keeps latest callbacks in a ref, and returns an EditorSource. It is the typical source adapter for a settings screen."
   },
   "implementation": {
-    "source": "apps/cms/src/components/editor/record-editor.tsx:94-99",
-    "barrel": "apps/cms/src/components/editor/index.ts:1",
+    "source": "src/components/editor/record-editor.tsx:94-99",
+    "barrel": "src/components/editor/index.ts:1",
     "exactJsx": "const EditorSourceContext = createContext<EditorSource | null>(null);\n\nexport function Provider({ children, source }: { children: ReactNode; source: EditorSource }) {\n  return <EditorSourceContext.Provider value={source}>{children}</EditorSourceContext.Provider>;\n}",
     "visualStyle": "None: no rendered wrapper element or visual styling. The context provider itself has no width, height, spacing, font, color, border, surface, or tokens to map."
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx:266-322",
+      "path": "src/components/settings/redirect-settings-view.tsx:266-322",
       "fact": "The Redirects and Media Library screen owns its draft record state, creates an EditorSource through RecordEditor.useLocalSource, and wraps the full Root composition with Provider. The source maps screen callbacks for edit, upload, save, reload/discard, duplicate, delete and focus intent.",
       "assembly": "<RecordEditor.Provider source={editorSource}>\n  <RecordEditor.Root>\n    <RecordEditor.Header>…</RecordEditor.Header>\n    <RecordEditor.Alerts />\n    <RecordEditor.Content />\n    <RecordEditor.Footer>…</RecordEditor.Footer>\n  </RecordEditor.Root>\n</RecordEditor.Provider>",
       "note": "Ellipses here summarize caller-owned nested children; they are not literal JSX or a new slot. See the cited source for exact nested composition."
@@ -88,7 +88,7 @@
       "note": "The comments indicate omitted existing caller expressions; use source lines for exact UI. Provider remains only a context boundary."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:9-37",
+      "path": "src/screens/editor-pane.tsx:9-37",
       "fact": "The ordinary workspace editor renders RecordEditor.Root and its parts without Provider. The source is obtained by useEditorSource's WorkspaceContext fallback. This is evidence that Provider is only required for explicit non-workspace sessions."
     }
   ],
@@ -102,32 +102,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "63-99",
       "supports": "Exported EditorActions/EditorSource types, private source context, and exact Provider implementation."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "101-159",
       "supports": "Workspace source adapter, explicit-source precedence, missing-source error, and external-store selector usage."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "238-260, 390-489",
       "supports": "Root and Scope separately establish editor UI context and own effects; Provider does not."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "1119",
       "supports": "useLocalSource is re-exported from the RecordEditor module namespace."
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1",
       "supports": "Module namespace export exposing <RecordEditor.Provider>."
     },
     {
-      "path": "apps/cms/src/components/editor/local-source.ts",
+      "path": "src/components/editor/local-source.ts",
       "lines": "9-89",
       "supports": "LocalEditorState, store synchronization, latest action refs and EditorSource construction."
     },
@@ -137,12 +137,12 @@
       "supports": "Provider + Scope composition for an external settings header."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "266-322",
       "supports": "Provider + Root composition for settings-owned record editing."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx",
+      "path": "src/screens/editor-pane.tsx",
       "lines": "9-37",
       "supports": "Workspace composition without Provider, using the fallback source."
     }

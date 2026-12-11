@@ -1,0 +1,811 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Mail } from "lucide-react";
+import { cn } from "../lib/class-names";
+import type { SiteFeature } from "@three-acts/sdk";
+import type { AuthUser } from "@three-acts/sdk/auth";
+import { collectionRegistry } from "../cms/registry";
+import type { CmsSiteFeatures } from "../cms/resolve-backend";
+import type { CmsCollectionSummary } from "../cms/types";
+import { recordNoun, singularize } from "../lib/format";
+import { canDeleteEditorRecord } from "../lib/order-editor";
+import { canCreate, hasPublishWorkflow } from "../lib/records";
+import { describeDeleteImpact, isReferencedCollection, loadReferenceUses, recordReferenceUses } from "../lib/reference-uses";
+import { useCmsBackend } from "../cms/backend-context";
+import { Button, ConfirmDialog, focusRing, NavItem, ToastProvider, useToast, ViewportBarrier } from "../components/atoms";
+import { CollectionSidebar, RecordListPane, Toolbar, RecordTable } from "../components/workspace";
+import { SiteRail } from "../components/site/site-rail";
+import { SiteTopBar } from "../components/site/site-top-bar";
+import { SitePreview } from "../components/site/site-preview";
+import type { SiteSwitcherProps } from "../components/site/site-switcher";
+import type { PreviewWidth } from "../components/site/preview-widths";
+import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isCollectionArea, landingCollection, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
+import * as SitePanel from "../components/site/site-panel";
+import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
+import { countByForm, formFilter, formOptions, noSubmissionsDescription, recordCountLabel, submissionsTitle } from "../components/forms/submissions";
+// Not needed for the first paint: settings screens and the CSV import dialog load on demand.
+const SiteSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
+const PageSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
+const CollectionImport = lazy(() => import("../components/import/collection-import").then((module) => ({ default: module.CollectionImport })));
+const EditorPane = lazy(() => import("./editor-pane"));
+const AssetsView = lazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
+const SubmissionPane = lazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
+const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
+
+const editorFallback = (
+  <div aria-busy="true" className="grid min-w-0 flex-1 place-items-center bg-cms-bg p-8 text-center">
+    <p className="m-0 text-ui text-cms-subtle" role="status">Loading record…</p>
+  </div>
+);
+import { useCollections, useRecordList, useRecordSession, useWorkspace, useWorkspaceActions, useWorkspaceState, WorkspaceProvider } from "../workspace";
+import type { BulkIssue, CollectionsView, RecordListView, RecordSessionView } from "../workspace";
+import { NavigationGuardProvider, useNavigationGuard } from "../workspace/navigation";
+import { SitePublishingProvider } from "../hooks/use-site-publishing";
+import type { WorkspaceNotice } from "../workspace/state";
+import { LoginLoadingScreen } from "./login-screen";
+
+// Site options are confirmed before mounting the editor. The base areas keep
+// their usual positions while collection summaries load.
+const registeredAreas = SITE_AREAS.filter(({ id }) => {
+  if (id === "pages") return collectionRegistry.some((collection) => collection.settingsView === "pages");
+  if (id === "assets") return collectionRegistry.some((collection) => collection.settingsView === "media");
+  if (id === "settings") return collectionRegistry.some((collection) => collection.settingsView === "site");
+  if (id === "ecommerce") return collectionRegistry.some((collection) => !collection.settingsView && collectionArea(collection.id) === "ecommerce");
+  if (id === "forms") return collectionRegistry.some((collection) => collection.id === FORM_SUBMISSIONS_ID);
+  return true;
+});
+
+const areaFeatures: Partial<Record<SiteArea, SiteFeature>> = {
+  ecommerce: "commerce",
+  forms: "forms",
+  people: "auth"
+};
+
+/** The area in the address (`#pages`), or the CMS. */
+function openingArea(availableAreas: typeof registeredAreas): SiteArea {
+  const requested = areaFromHash(window.location.hash);
+  return availableAreas.find(({ id }) => id === requested)?.id ?? "cms";
+}
+
+/** Keeps the area in the address without adding history entries, so a reload reopens it. */
+function showArea(area: SiteArea) {
+  const hash = areaHash(area, window.location.hash);
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + hash);
+}
+
+const settingsFallback = (
+  <main className="grid flex-1 place-items-center p-8 text-center" role="status">
+    <p className="m-0 text-ui text-cms-subtle">Loading settings…</p>
+  </main>
+);
+
+/**
+ * The CMS workspace. State lives in `WorkspaceProvider` (collections, record
+ * list, record session) and navigation safety in `NavigationGuardProvider`;
+ * this screen only composes the regions that read them.
+ */
+export type SiteSwitcher = Omit<SiteSwitcherProps, "site" | "workspaceName" | "disabled">;
+
+type CmsWorkspaceProps = {
+  loadFeatures: (signal: AbortSignal) => Promise<CmsSiteFeatures>;
+  onSignOut: () => Promise<void>;
+  onOpenWorkspace?: () => void;
+  siteSwitcher?: SiteSwitcher;
+  user: AuthUser;
+};
+
+export function CmsWorkspace({ loadFeatures, ...props }: CmsWorkspaceProps) {
+  const [features, setFeatures] = useState<CmsSiteFeatures | null>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadFeatures(controller.signal).then(
+      (enabled) => {
+        if (!controller.signal.aborted) setFeatures(enabled);
+      },
+      () => {
+        if (!controller.signal.aborted) setFeatures(null);
+      }
+    );
+    return () => controller.abort();
+  }, [attempt, loadFeatures]);
+
+  if (features === undefined) return <LoginLoadingScreen label="Loading site capabilities…" />;
+  if (features === null) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-cms-bg p-6 text-cms-text">
+        <section aria-labelledby="site-load-error" className="flex max-w-95 flex-col items-start gap-3">
+          <h1 className="m-0 text-ui-lg font-semibold" id="site-load-error">Could not open this site</h1>
+          <p className="m-0 text-ui text-cms-muted" role="alert">The site's capabilities could not be loaded. Try again or return to your workspace.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => { setFeatures(undefined); setAttempt((current) => current + 1); }} variant="primary">Try again</Button>
+            {props.onOpenWorkspace && <Button onClick={props.onOpenWorkspace}>Back to workspace</Button>}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <ToastProvider>
+      <ViewportBarrier>
+        <WorkspaceProvider>
+          <NavigationGuardProvider>
+            <WorkspaceScreen {...props} features={features} />
+          </NavigationGuardProvider>
+        </WorkspaceProvider>
+      </ViewportBarrier>
+    </ToastProvider>
+  );
+}
+
+const selectActive = (view: CollectionsView) => view.active;
+const selectSettingsCollections = (view: CollectionsView) => view.settingsCollections;
+const selectSelectedId = (view: RecordSessionView) => view.selectedId;
+const selectHasRecord = (view: RecordSessionView) => view.record !== null;
+
+const skipLinkClass = cn(
+  "sr-only z-70 rounded-cms bg-cms-raised px-3 py-2 text-ui font-medium text-cms-text",
+  "focus:not-sr-only focus:absolute focus:left-2 focus:top-14 focus:px-3 focus:py-2",
+  focusRing
+);
+
+function skipTo(event: { preventDefault: () => void }, selector: string) {
+  event.preventDefault();
+  document.querySelector<HTMLElement>(selector)?.focus();
+}
+
+type WorkspaceScreenProps = Omit<CmsWorkspaceProps, "loadFeatures"> & { features: CmsSiteFeatures };
+
+function WorkspaceScreen({ features: { features, managesShopAccounts, managesAnalytics }, onOpenWorkspace, onSignOut, siteSwitcher, user }: WorkspaceScreenProps) {
+  const availableAreas = registeredAreas.filter(({ id }) => {
+    if (id === "people" && managesShopAccounts === false) return false;
+    const feature = areaFeatures[id];
+    return feature === undefined || features.includes(feature);
+  });
+  const { actions, store, views } = useWorkspace();
+  const { guard, isSettingsDirty, setSettingsDirty } = useNavigationGuard();
+  const activeCollection = useCollections(selectActive);
+  const settingsCollections = useCollections(selectSettingsCollections);
+  const selectedRecordId = useRecordSession(selectSelectedId);
+  const hasRecord = useRecordSession(selectHasRecord);
+  // The dashboard's "Site settings" opens a site with `#site-settings`.
+  const [area, setArea] = useState<SiteArea>(() => openingArea(availableAreas));
+  const [preview, setPreview] = useState<PreviewWidth | null>(null);
+  const activeId = useCollections(selectActiveId);
+  // The collection last open in each collection area, so the rail reopens it.
+  const [lastOpen, setLastOpen] = useState<Partial<Record<CollectionArea, string>>>({});
+  // The rail follows the open collection: a reference into another area's
+  // collection (an article's product) moves to that area. Collections no
+  // panel lists (customers, reviews) open where you are. The first id is the
+  // store's default, which the opening area may not own; the effect below lands it.
+  const [followedId, setFollowedId] = useState(activeId);
+  if (activeId !== followedId) {
+    setFollowedId(activeId);
+    const owner = collectionArea(activeId);
+    if (owner) setLastOpen((current) => (current[owner] === activeId ? current : { ...current, [owner]: activeId }));
+    if (followedId !== "" && owner && isCollectionArea(area) && owner !== area && availableAreas.some(({ id }) => id === owner)) setArea(owner);
+  }
+  // Bumping the revision remounts a clean settings screen so it re-reads
+  // records the publish pipeline just changed.
+  const [settingsRevision, setSettingsRevision] = useState(0);
+  const siteSettingsCollection = settingsCollections.find((collection) => collection.settingsView === "site");
+  const redirectRulesCollection = settingsCollections.find((collection) => collection.settingsView === "redirects");
+  const mediaCollection = settingsCollections.find((collection) => collection.settingsView === "media");
+  const pageSettingsCollection = settingsCollections.find((collection) => collection.settingsView === "pages");
+  const settingsCollection = area === "settings" ? siteSettingsCollection : area === "pages" ? pageSettingsCollection : area === "assets" ? mediaCollection : undefined;
+  const collectionView = isCollectionArea(area);
+
+  // The publish pipeline flips queued records to published server-side, so
+  // both the record list and the collection summaries (queued counts, the
+  // sidebar's per-collection totals) need a refetch once it settles.
+  // Pending edits in the open record are saved before the queue is published.
+  const handleBeforePublish = useCallback(() => actions.session.flush(), [actions]);
+  const handlePublished = useCallback(() => {
+    void actions.list.refresh();
+    void actions.collections.refresh();
+    if (!isSettingsDirty) setSettingsRevision((revision) => revision + 1);
+  }, [actions, isSettingsDirty]);
+
+  // A link to an area (`#ecommerce`) lands on one of its collections once they load.
+  useEffect(() => {
+    const owner = collectionArea(activeId);
+    if (!isCollectionArea(area) || owner === null || owner === area) return;
+    const target = landingCollection(area, views.collections(store.get()).groups, lastOpen[area]);
+    if (target) actions.collections.select(target);
+  }, [actions, activeId, area, lastOpen, store, views]);
+
+  useEffect(() => showArea(area), [area]);
+
+  function handleAreaChange(next: SiteArea) {
+    if (next === area || !availableAreas.some(({ id }) => id === next)) return;
+    guard(() => {
+      // Opening a collection area lands on the collection last open there, or its first.
+      const current = views.collections(store.get()).activeId;
+      if (isCollectionArea(next) && collectionArea(current) !== next) {
+        const target = landingCollection(next, views.collections(store.get()).groups, lastOpen[next]);
+        if (target) actions.collections.select(target);
+      }
+      setArea(next);
+    });
+  }
+
+  function handleSignOutRequest(): Promise<void> {
+    guard(() => void onSignOut());
+    return Promise.resolve();
+  }
+
+  const guardedSwitcher = siteSwitcher && {
+    ...siteSwitcher,
+    onChange: (slug: string) => guard(() => siteSwitcher.onChange(slug)),
+    onNewSite: siteSwitcher.onNewSite && (() => guard(() => siteSwitcher.onNewSite?.())),
+    onAllWorkspaces: siteSwitcher.onAllWorkspaces && (() => guard(() => siteSwitcher.onAllWorkspaces?.()))
+  };
+
+  return (
+    <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished}>
+    <div className="cms-workspace relative flex h-dvh flex-col overflow-clip bg-cms-bg text-ui text-cms-text">
+      {selectedRecordId && hasRecord && collectionView && !preview ? (
+        <a
+          className={skipLinkClass}
+          href="#record-editor"
+          onClick={(event) => {
+            event.preventDefault();
+            document.querySelector<HTMLElement>("#record-editor [data-record-heading]")?.focus();
+          }}
+        >
+          Skip to editor
+        </a>
+      ) : null}
+      {!selectedRecordId && collectionView && !preview && activeCollection ? (
+        // The table view: past the top bar and the collection list, to the records and to New.
+        <nav aria-label="Skip links" className="contents">
+          <a className={skipLinkClass} href="#records" onClick={(event) => skipTo(event, '[role="grid"] [role="row"][tabindex="0"]')}>
+            Skip to records
+          </a>
+          {canCreate(activeCollection) ? (
+            <a className={skipLinkClass} href="#records" onClick={(event) => skipTo(event, '[data-toolbar-action="create"]')}>
+              Skip to New {singularize(activeCollection.label)}
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
+      <ErrorToasts />
+      <NoticeToasts />
+      <BulkIssueToast />
+      <SiteTopBar
+        onOpenWorkspace={onOpenWorkspace ? () => guard(onOpenWorkspace) : undefined}
+        onPreviewChange={setPreview}
+        onSignOut={handleSignOutRequest}
+        preview={preview}
+        switcher={guardedSwitcher}
+        user={user}
+      />
+      {preview ? <SitePreview width={preview} /> : null}
+      {/* Hidden rather than unmounted in preview, so unsaved edits survive a look at the site. */}
+      <div className="flex min-h-0 flex-1" hidden={preview !== null}>
+        <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
+        {collectionView ? <Sidebar area={area} /> : null}
+
+        {area === "people" ? (
+          <main className="relative flex min-h-0 min-w-0 flex-1">
+            <Suspense fallback={settingsFallback}>
+              <PeopleView />
+            </Suspense>
+          </main>
+        ) : !collectionView && !settingsCollection ? (
+          <main className="grid flex-1 place-items-center p-8 text-center" role="status">
+            <p className="m-0 text-ui text-cms-subtle">Loading settings…</p>
+          </main>
+        ) : settingsCollection ? (
+          // Pages and Settings bring their own panel (the page list, the settings sections).
+          <main className="relative flex min-h-0 min-w-0 flex-1">
+            <Suspense fallback={settingsFallback}>
+            {area === "assets" ? (
+              <AssetsView collection={settingsCollection} key={settingsCollection.id} />
+            ) : area === "pages" ? (
+              <PageSettingsView
+                collection={settingsCollection}
+                key={`${settingsCollection.id}-${settingsRevision}`}
+                onDirtyChange={setSettingsDirty}
+                onSaved={actions.collections.refresh}
+              />
+            ) : (
+              <SiteSettingsView
+                analyticsEnabled={managesAnalytics !== false}
+                collection={settingsCollection}
+                key={`${settingsCollection.id}-${settingsRevision}`}
+                onDirtyChange={setSettingsDirty}
+                onSaved={actions.collections.refresh}
+                redirectCollection={redirectRulesCollection}
+              />
+            )}
+            </Suspense>
+          </main>
+        ) : activeCollection && isCollectionArea(area) && collectionArea(activeCollection.id) !== area && collectionArea(activeCollection.id) !== null ? (
+          // A moment while a link to an area lands on one of its own collections.
+          <main className="flex-1" />
+        ) : activeCollection ? (
+          // Clipped so the editor's enter motion (a few px of translate) never widens the page.
+          <main className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+            <section
+              aria-label={`${activeCollection.label} records`}
+              className={cn(
+                "flex min-h-0 flex-col border-r border-cms-line-strong",
+                // Beside an open record the list narrows to a title pane (wider
+                // than the sidebar so titles stay readable).
+                selectedRecordId ? "hidden w-72 shrink-0 xl:flex" : "min-w-0 flex-1"
+              )}
+            >
+              {selectedRecordId ? <ListPane collection={activeCollection} /> : <CollectionView collection={activeCollection} />}
+            </section>
+
+            {selectedRecordId ? (
+              <Suspense fallback={editorFallback}>
+                {activeCollection.id === FORM_SUBMISSIONS_ID ? <SubmissionPane /> : <EditorPane hasRecord={hasRecord} />}
+              </Suspense>
+            ) : null}
+          </main>
+        ) : (
+          <main className="grid flex-1 place-items-center p-8 text-center">
+            <p className="m-0 text-ui text-cms-subtle">No collections are registered yet. Add one to the Collection Registry to start editing.</p>
+          </main>
+        )}
+      </div>
+
+    </div>
+    </SitePublishingProvider>
+  );
+}
+
+/** Surfaces each workspace error once as a toast, then clears it. */
+function ErrorToasts() {
+  const toast = useToast();
+  const { clearError } = useWorkspaceActions();
+  const error = useWorkspaceState(selectError);
+
+  useEffect(() => {
+    if (!error) return;
+    // Base UI's toast `add` flushes synchronously, which React rejects from
+    // inside an effect body, so hand it to the next task. Deliberately not
+    // cancelled in a cleanup: clearing the error below re-runs this effect,
+    // and a cleanup would cancel the toast before it ever showed.
+    const message = error;
+    window.setTimeout(() => {
+      toast.push({ tone: "error", emphasis: "tinted", title: "Something went wrong", description: message, duration: 8000 });
+    }, 0);
+    // Reset back to null so the next error — even with identical text —
+    // is a genuine state transition the toast effect will react to.
+    clearError();
+  }, [clearError, error, toast]);
+
+  return null;
+}
+
+const selectError = (state: { error: string | null }) => state.error;
+const selectNotice = (state: { notice: WorkspaceNotice | null }) => state.notice;
+
+/** Confirms completed actions once ("Deleted “…”", "Exported 2 articles"), then clears. */
+function NoticeToasts() {
+  const toast = useToast();
+  const { clearNotice } = useWorkspaceActions();
+  const notice = useWorkspaceState(selectNotice);
+
+  useEffect(() => {
+    if (!notice) return;
+    const message = notice;
+    window.setTimeout(() => {
+      toast.push({ tone: "success", ...(typeof message === "string" ? { title: message } : message), duration: 4000 });
+    }, 0);
+    clearNotice();
+  }, [clearNotice, notice, toast]);
+
+  return null;
+}
+
+const selectBulkIssue = (view: RecordListView) => view.bulkIssue;
+
+/**
+ * A refused bulk status change, as a persistent error toast (bottom right, over
+ * the table rather than pushing it down): which items failed and why — each
+ * name opens the item, where its refused fields can be completed — and the
+ * option to go ahead with the others. It stays until dismissed; dismissing it,
+ * or starting another bulk change, clears the issue.
+ */
+function BulkIssueToast() {
+  const toast = useToast();
+  const { guard } = useNavigationGuard();
+  const { list, session } = useWorkspaceActions();
+  const issue = useRecordList(selectBulkIssue);
+  const toastId = useRef<string | null>(null);
+  const latest = useRef(issue);
+
+  useEffect(() => {
+    latest.current = issue;
+    // Base UI's toast calls flush synchronously, which React rejects inside an
+    // effect body, so they run on the next task (see ErrorToasts).
+    if (!issue) {
+      const id = toastId.current;
+      toastId.current = null;
+      if (id) window.setTimeout(() => toast.dismiss(id), 0);
+      return;
+    }
+    const verbs = bulkVerbs[issue.status];
+    const total = issue.records.length + issue.otherIds.length;
+    const openRecord = (recordId: string) => {
+      const refused = issue.records.find((record) => record.id === recordId);
+      guard(() => {
+        if (refused) session.setPendingStatusIssue(recordId, { action: issue.status, message: refused.message, fields: refused.fields ?? [] });
+        session.select(recordId);
+      });
+    };
+    const options = {
+      tone: "error" as const,
+      emphasis: "tinted" as const,
+      title: issue.records.length ? `${verbs.cant} ${issue.records.length} of ${total}. Nothing was changed.` : `${verbs.cant} the selected items.`,
+      description: issue.records.length ? undefined : `${issue.message} Nothing was changed.`,
+      content: issue.records.length ? <RefusedRecords onOpen={openRecord} records={issue.records} /> : undefined,
+      actions: issue.otherIds.length ? [{ label: verbs.others(issue.otherIds.length), onClick: () => void list.updateStatus(issue.status, issue.otherIds) }] : undefined,
+      onClose: () => {
+        toastId.current = null;
+        // Closed from the keyboard inside the toast: carry on from the toolbar's
+        // bulk menu (or Select once selection mode has ended), not from <body>.
+        const fromToast = document.activeElement instanceof HTMLElement && document.activeElement.closest("[data-cms-toast]");
+        list.dismissBulkIssue();
+        if (fromToast) {
+          window.setTimeout(() => {
+            const target = document.querySelector<HTMLElement>('[data-toolbar-action="update-items"]') ?? document.querySelector<HTMLElement>('[data-toolbar-action="select"]');
+            target?.focus();
+          }, 0);
+        }
+      }
+    };
+    window.setTimeout(() => {
+      // A newer issue (or none) replaced this one before the task ran.
+      if (latest.current !== issue) return;
+      if (toastId.current) toast.update(toastId.current, options);
+      else toastId.current = toast.push(options);
+    }, 0);
+  }, [guard, issue, list, session, toast]);
+
+  return null;
+}
+
+/** The records a bulk change refused, each opening the item to fix it. */
+function RefusedRecords({ onOpen, records }: { onOpen: (recordId: string) => void; records: BulkIssue["records"] }) {
+  return (
+    <ul className="m-0 grid max-h-40 list-disc gap-1 overflow-y-auto pl-4 text-cms-muted">
+      {records.map((record) => (
+        <li key={record.id}>
+          <button
+            className={cn("rounded-cms-sm text-left font-medium text-cms-text underline decoration-cms-muted underline-offset-2 hover:decoration-cms-text", focusRing)}
+            onClick={() => onOpen(record.id)}
+            type="button"
+          >
+            “{record.title}”
+          </button>
+          {record.message ? ` — ${record.message}` : ""}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const selectGroups = (view: CollectionsView) => view.groups;
+const selectActiveId = (view: CollectionsView) => view.activeId;
+const selectCollectionsLoading = (view: CollectionsView) => view.isLoading;
+
+/** A collection area's panel: its collections by group. */
+function Sidebar({ area }: { area: CollectionArea }) {
+  if (area === "forms") return <FormsSidebar />;
+  return <CollectionsSidebar area={area} />;
+}
+
+function CollectionsSidebar({ area }: { area: Exclude<CollectionArea, "forms"> }) {
+  const { guard } = useNavigationGuard();
+  const { collections } = useWorkspaceActions();
+  const groups = areaGroups(area, useCollections(selectGroups));
+  const activeId = useCollections(selectActiveId);
+  const isLoading = useCollections(selectCollectionsLoading);
+  return (
+    <CollectionSidebar
+      activeCollectionId={activeId}
+      groups={groups}
+      isLoading={isLoading}
+      onSelectCollection={(collectionId) => {
+        if (collectionId !== activeId) guard(() => collections.select(collectionId));
+      }}
+      title={area === "ecommerce" ? "Ecommerce" : "Collections"}
+    />
+  );
+}
+
+const selectListView = (view: RecordListView) => view;
+
+/** Forms' panel: every submission, then one row per form, with counts. */
+function FormsSidebar() {
+  const { guard } = useNavigationGuard();
+  const { list, session } = useWorkspaceActions();
+  const { collection, fieldFilter, isLoading, records } = useRecordList(selectListView);
+  const ready = collection?.id === FORM_SUBMISSIONS_ID && !isLoading;
+  const counts = countByForm(records);
+  const open = (value: string | null) => {
+    if ((fieldFilter?.value ?? null) === value) return;
+    guard(() => {
+      session.select(null);
+      list.setFieldFilter(formFilter(value));
+    });
+  };
+  return (
+    <SitePanel.Root title="Form submissions">
+      <SitePanel.List>
+        <NavItem active={!fieldFilter} count={ready ? records.length : undefined} onSelect={() => open(null)}>
+          All submissions
+        </NavItem>
+        {formOptions(collection).map((form) => (
+          <NavItem active={fieldFilter?.value === form.value} count={ready ? (counts.get(form.value) ?? 0) : undefined} key={form.value} onSelect={() => open(form.value)}>
+            {form.label}
+          </NavItem>
+        ))}
+      </SitePanel.List>
+    </SitePanel.Root>
+  );
+}
+
+/** The table's title: the collection, or in Forms the form that's open. */
+function listTitle(collection: CmsCollectionSummary, filter: RecordListView["fieldFilter"]): string {
+  return collection.id === FORM_SUBMISSIONS_ID ? submissionsTitle(collection, filter) : collection.label;
+}
+
+const selectFiltered = (view: RecordListView) => view.filteredRecords;
+const selectFieldFilter = (view: RecordListView) => view.fieldFilter;
+
+/** The narrow title list beside an open record. */
+function ListPane({ collection }: { collection: CmsCollectionSummary }) {
+  const { guard } = useNavigationGuard();
+  const { session } = useWorkspaceActions();
+  const records = useRecordList(selectFiltered);
+  const fieldFilter = useRecordList(selectFieldFilter);
+  const selectedRecordId = useRecordSession(selectSelectedId);
+  if (!selectedRecordId) return null;
+  return (
+    <RecordListPane
+      collection={collection}
+      title={listTitle(collection, fieldFilter)}
+      onCreate={() => guard(() => void session.create())}
+      onSelectRecord={(recordId) => {
+        if (recordId !== selectedRecordId) guard(() => session.select(recordId));
+      }}
+      records={records}
+      selectedRecordId={selectedRecordId}
+    />
+  );
+}
+
+/** The full table: toolbar, filters, rows, count, and the bulk confirmations. */
+function RecordsView({ collection }: { collection: CmsCollectionSummary }) {
+  const { guard } = useNavigationGuard();
+  const { list, session } = useWorkspaceActions();
+  const { bulkIssue, fieldFilter, filteredRecords, isLoading, records, search, selectedIds, selectedRecords, selectionMode, sort, status } = useRecordList(selectListView);
+  // In Forms the panel narrows the table to one form: counts are out of that form's submissions.
+  const scopedTotal = fieldFilter ? records.filter((record) => String(record.values[fieldFilter.key] ?? "") === fieldFilter.value).length : records.length;
+  const isForms = collection.id === FORM_SUBMISSIONS_ID;
+  const [pendingUnpublish, setPendingUnpublish] = useState<{ ids: string[]; selected: number; impact: string | null } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ ids: string[]; live: number; impact: string | null } | null>(null);
+  const { data } = useCmsBackend();
+  // Deleting a record others point at (an author) is announced with the count: load who points where.
+  useEffect(() => {
+    if (isReferencedCollection(collection.id)) void loadReferenceUses(data, collection.id);
+  }, [collection.id, data]);
+  const publishable = hasPublishWorkflow(collection);
+  const deleteCount = pendingDelete?.ids.length ?? 0;
+
+  // Back from a record (or after deleting one): RecordTable focuses its row, or its neighbour's,
+  // so keyboard users keep their place.
+  const [focusRecordId, setFocusRecordId] = useState(() => session.peekReturnFocus() ?? undefined);
+  useEffect(() => {
+    if (!focusRecordId) return;
+    session.consumeReturnFocus();
+    if (isLoading || filteredRecords.length === 0) return;
+    // The table (a child, so its effect ran first) has focused the row; clearing the
+    // prop afterwards re-arms it for the next return.
+    const frame = requestAnimationFrame(() => setFocusRecordId(undefined));
+    return () => cancelAnimationFrame(frame);
+  }, [filteredRecords, focusRecordId, isLoading, session]);
+
+  // Mode switches replace the control that was used: put focus where the task continues.
+  const toolbarRef = useRef<HTMLElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<"rows" | "select" | "update-items" | null>(null);
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    const frame = requestAnimationFrame(() => {
+      const toolbar = toolbarRef.current;
+      const target =
+        pending === "rows"
+          ? viewRef.current?.querySelector<HTMLElement>('[role="grid"] [role="row"][tabindex="0"]')
+          : pending === "select"
+            ? toolbar?.querySelector<HTMLElement>('[data-toolbar-action="select"]')
+            : (toolbar?.querySelector<HTMLElement>('button[aria-haspopup="menu"]') ?? toolbar?.querySelector<HTMLElement>('[data-toolbar-action="cancel-selection"]'));
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectionMode, bulkIssue]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col transition-opacity duration-150 ease-out starting:opacity-0" ref={viewRef}>
+      <Toolbar.Root ref={toolbarRef} title={listTitle(collection, fieldFilter)}>
+        {selectionMode ? (
+          <>
+            <Toolbar.SelectionTitle count={selectedRecords.length} />
+            <Toolbar.SearchChip onClear={() => list.setSearch("")} query={search} />
+            <Toolbar.Actions>
+              {selectedRecords.length > 0 ? (
+                <>
+                  <Toolbar.ExportSelected onClick={() => list.exportRecords(selectedRecords)} />
+                  {selectedRecords.every((record) => canDeleteEditorRecord(collection.id, record)) ? <Toolbar.DeleteSelected
+                    onClick={() => {
+                      const uses = selectedRecords.flatMap((record) => recordReferenceUses(data, collection.id, record) ?? []);
+                      // A record using two of the selected items is one record that loses references.
+                      const distinct = uses.filter((use, index) => uses.findIndex((other) => other.collectionId === use.collectionId && other.id === use.id) === index);
+                      setPendingDelete({
+                        ids: selectedRecords.map((record) => record.id),
+                        live: selectedRecords.filter((record) => Boolean(record.liveValues)).length,
+                        impact: describeDeleteImpact(collection.id, distinct)
+                      });
+                    }}
+                  /> : null}
+                  {publishable ? (
+                    <Toolbar.UpdateItems
+                      options={[
+                        { disabled: !selectedRecords.some((record) => record.publishStatus !== "queued_to_publish"), label: "Queue to publish", onSelect: () => void list.updateStatus("queued_to_publish") },
+                        { label: "Move to draft", onSelect: () => void list.updateStatus("draft") },
+                        {
+                          disabled: !selectedRecords.some((record) => Boolean(record.liveValues)),
+                          label: "Unpublish",
+                          // Only live items change; the dialog says how many.
+                          onSelect: () => {
+                            const liveRecords = selectedRecords.filter((record) => Boolean(record.liveValues));
+                            const uses = liveRecords.flatMap((record) => recordReferenceUses(data, collection.id, record) ?? []);
+                            const distinct = uses.filter((use, index) => uses.findIndex((other) => other.collectionId === use.collectionId && other.id === use.id) === index);
+                            setPendingUnpublish({
+                              ids: liveRecords.map((record) => record.id),
+                              selected: selectedRecords.length,
+                              impact: describeDeleteImpact(collection.id, distinct)
+                            });
+                          }
+                        }
+                      ]}
+                    />
+                  ) : null}
+                  <Toolbar.Separator />
+                </>
+              ) : null}
+              <Toolbar.CancelSelection
+                onClick={() => {
+                  pendingFocus.current = "select";
+                  list.toggleSelectionMode();
+                }}
+              />
+            </Toolbar.Actions>
+          </>
+        ) : (
+          <>
+            <Toolbar.Title />
+            <Toolbar.BrowseActions
+              // Importing creates new records, so it follows the same permission as New ….
+              create={canCreate(collection) ? { label: singularize(collection.label), onClick: () => guard(() => void session.create()) } : null}
+              onExport={() => list.exportRecords(filteredRecords)}
+              // Forms may restore a backup for one form or for the whole submissions collection.
+              onImport={canCreate(collection) || (collection.importable && isForms) ? () => list.setImportOpen(true) : null}
+              onSearch={list.setSearch}
+              onSelect={() => {
+                pendingFocus.current = "rows";
+                list.toggleSelectionMode();
+              }}
+              search={search}
+              searchPlaceholder={isForms ? "Search submissions…" : undefined}
+            >
+              <RecordViewOptions onSortChange={list.setSort} onStatusChange={list.setStatus} publishable={publishable} sort={sort} status={status} />
+            </Toolbar.BrowseActions>
+          </>
+        )}
+      </Toolbar.Root>
+      {/* The footer shows the count; this keeps search and filter results announced without repeating it on screen. */}
+      <RecordResultCount className="sr-only" count={filteredRecords.length} noun={isForms ? "submission" : undefined} total={scopedTotal} />
+      <RecordTable
+        collection={collection}
+        empty={
+          isForms
+            ? { icon: <Mail aria-hidden="true" size={16} />, title: "No submissions yet", description: noSubmissionsDescription(collection) }
+            : undefined
+        }
+        focusRecordId={focusRecordId}
+        hasSearch={search.trim().length > 0 || status !== "all"}
+        isLoading={isLoading}
+        onResetView={list.resetView}
+        onSelectRecord={(recordId) => guard(() => session.select(recordId))}
+        onToggleSelectAll={list.toggleSelectAll}
+        onToggleSelected={list.toggleSelected}
+        records={filteredRecords}
+        selectedIds={selectedIds}
+        selectionMode={selectionMode}
+      />
+      <footer className="flex h-7 shrink-0 items-center border-t border-cms-line px-3 text-ui tabular-nums text-cms-subtle">
+        {recordCountLabel(collection, filteredRecords.length, scopedTotal)}
+      </footer>
+
+      <ConfirmDialog
+        confirmLabel="Unpublish"
+        description={unpublishDescription(pendingUnpublish)}
+        onConfirm={() => {
+          if (pendingUnpublish?.ids.length) void list.updateStatus("not_published", pendingUnpublish.ids);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setPendingUnpublish(null);
+        }}
+        open={pendingUnpublish !== null}
+        title={`Unpublish ${pendingUnpublish?.ids.length ?? 0} live item${pendingUnpublish?.ids.length === 1 ? "" : "s"}?`}
+      />
+      <ConfirmDialog
+        confirmLabel="Delete"
+        description={deleteDescription(pendingDelete)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            pendingFocus.current = "select";
+            list.toggleSelectionMode();
+            void list.deleteRecords(pendingDelete.ids);
+          }
+        }}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        open={pendingDelete !== null}
+        title={`Delete ${deleteCount} ${recordNoun(collection, deleteCount)}?`}
+      />
+    </div>
+  );
+}
+
+const selectImportOpen = (view: RecordListView) => view.isImportOpen;
+
+/** The collection's table, or the import screen in its place while an import is open. */
+function CollectionView({ collection }: { collection: CmsCollectionSummary }) {
+  const { list } = useWorkspaceActions();
+  const importing = useRecordList(selectImportOpen);
+  const fieldFilter = useRecordList(selectFieldFilter);
+  if (!importing) return <RecordsView collection={collection} />;
+  // A form selection constrains the import. All submissions preserves the imported form IDs.
+  const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: submissionsTitle(collection, fieldFilter) } : null;
+  return (
+    <Suspense fallback={<div className="flex-1" />}>
+      <CollectionImport collection={collection} form={form} importRecords={list.importRecords} key={collection.id} onClose={() => list.setImportOpen(false)} />
+    </Suspense>
+  );
+}
+
+function unpublishDescription(pending: { ids: string[]; selected: number; impact: string | null } | null) {
+  if (!pending) return "";
+  const live = pending.ids.length;
+  const scope = live < pending.selected ? `Only the ${live} live item${live === 1 ? "" : "s"} of the ${pending.selected} selected change; the others are left as they are. ` : "";
+  const impact = pending.impact ? `${pending.impact} ` : "";
+  return `${scope}${impact}Unpublished items leave the site at the next rebuild and keep their current values as drafts.`;
+}
+
+function deleteDescription(pending: { ids: string[]; live: number; impact: string | null } | null) {
+  if (!pending) return "";
+  const { ids, live, impact } = pending;
+  const prefix = impact ? `${impact} ` : "";
+  if (live === 0) return `${prefix}This cannot be undone.`;
+  const who = ids.length === 1 ? "This item is" : live === ids.length ? `All ${ids.length} are` : `${live} of the ${ids.length} selected are`;
+  return `${prefix}${who} live on the site. Deleting removes ${ids.length === 1 ? "it" : "them"} from the site at the next rebuild. To keep ${ids.length === 1 ? "the item" : "items"} but take ${ids.length === 1 ? "it" : "them"} off the site, Unpublish instead. This cannot be undone.`;
+}
+
+const bulkVerbs: Record<BulkIssue["status"], { cant: string; others: (count: number) => string }> = {
+  queued_to_publish: { cant: "Can't queue", others: (count) => `Queue the ${count} other${count === 1 ? "" : "s"}` },
+  draft: { cant: "Can't move to draft", others: (count) => `Move the ${count} other${count === 1 ? "" : "s"} to draft` },
+  not_published: { cant: "Can't unpublish", others: (count) => `Unpublish the ${count} other${count === 1 ? "" : "s"}` }
+};
+

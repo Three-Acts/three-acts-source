@@ -4,12 +4,12 @@
   "component": {
     "name": "AssetTile.Delete",
     "kind": "public action part of a compound export; conditionally renders a Button",
-    "sourcePath": "apps/cms/src/components/atoms/asset-tile.tsx",
+    "sourcePath": "src/components/atoms/asset-tile.tsx",
     "sourceLines": "2-7, 139-150, 188-201",
     "implementationSymbol": "function Delete({ onClick, label = \"Delete\", object }: { onClick?: () => void; label?: string; object?: string })",
     "publicMember": "AssetTile.Delete",
     "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
-    "exportBoundary": "Delete and its inline props type are module-private. The supported public entry is the Delete property on the exported AssetTile object, re-exported from apps/cms/src/components/atoms/editor.ts:6. Do not invent a named Delete export, a DeleteProps type, or a standalone package export.",
+    "exportBoundary": "Delete and its inline props type are module-private. The supported public entry is the Delete property on the exported AssetTile object, re-exported from src/components/atoms/editor.ts:6. Do not invent a named Delete export, a DeleteProps type, or a standalone package export.",
     "manifestScope": "The asset_tile_delete manifest task is kind \"public part\" and has figmaKeys: [] and figmaNodes: {}. It owns Delete-specific documentation only if justified; the AssetTile family task owns the shared introduction and composed example."
   },
   "publicContract": {
@@ -63,27 +63,27 @@
   },
   "callerEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "81-82, 143-158",
       "supports": "ImageCard computes canDelete as Boolean(onDelete) && !readOnly. Inside the conditionally rendered Actions row, it passes object and onClick={canDelete ? onDelete : undefined}; Delete is omitted from DOM when the callback is unavailable."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "59-62, 81-99",
       "supports": "VideoControl computes canDelete as !readOnly, supplies the field-derived video object name and onClear callback when allowed, and places Delete beside optional Replace inside Actions."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "152-155, 174-192",
       "supports": "FileControl computes canDelete as !readOnly, supplies the field-derived file object name and onClear callback when allowed, and places Delete beside optional Replace inside Actions."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "70-80, 176-189",
       "supports": "AssetControl documents the field label as the noun for Replace/Delete; it omits the Actions row when readOnly and otherwise supplies a field/kind-derived object name plus onClear."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "5-10",
       "supports": "AssetTile is re-exported from the editor-only atoms entry. There is no separate Delete export."
     }

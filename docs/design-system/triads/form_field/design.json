@@ -129,7 +129,7 @@
         "height": 1128,
         "verticalSizing": "HUG",
         "status": "Synced",
-        "source": "apps/cms/src/components/atoms/form-field.tsx",
+        "source": "src/components/atoms/form-field.tsx",
         "code": "<FormField label=\"Name\" description=\"Shown on the public site.\">\n  <Input placeholder=\"Enter a name\" value={name} onChange={(event) => setName(event.target.value)} />\n</FormField>\n<FormField label=\"Email\" required>\n  <Input autoComplete=\"email\" required type=\"email\" value={email} onChange={(event) => setEmail(event.target.value)} />\n</FormField>",
         "composition": {
           "heading": "Composed example · 16px between sibling fields (mb-4, last:mb-0)",

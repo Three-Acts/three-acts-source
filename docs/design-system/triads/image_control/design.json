@@ -415,7 +415,7 @@
   "sourceParity": {
     "status": "Design ahead",
     "evidence": [
-      "Doc / Code sync is an editable instance with exact source path apps/cms/src/components/atoms/image-controls.tsx.",
+      "Doc / Code sync is an editable instance with exact source path src/components/atoms/image-controls.tsx.",
       "The reused FileDropZone includes the canonical Figma 16px Browse icon while React renders Upload size={12}; this inherited discrepancy is disclosed.",
       "The source API has readOnly, but the live ImageCard master 10:418 exposes no readOnly Figma property. Populated read-only behavior is described from source with display-only alt text, without showing the editable card as read-only."
     ]

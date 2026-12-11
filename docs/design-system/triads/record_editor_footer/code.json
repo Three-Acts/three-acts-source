@@ -19,7 +19,7 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "169-199, 494-499, 515-546, 1024-1048, 1086-1117",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "facts": [
@@ -35,7 +35,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "lines": "94-96",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
         "facts": [
@@ -44,7 +44,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "lines": "7-38",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
         "facts": [
@@ -52,7 +52,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "295-323",
         "sha256": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
         "facts": [
@@ -60,7 +60,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "lines": "1-1",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
         "facts": [
@@ -68,7 +68,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "98-119",
         "sha256": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
         "facts": [
@@ -78,7 +78,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "9-25, 58-79",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "facts": [
@@ -88,13 +88,13 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
-      "apps/cms/src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
+      "src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
     }
   },
   "publicApi": {
@@ -163,15 +163,15 @@
   },
   "callers": [
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:31-35",
+      "path": "src/screens/editor-pane.tsx:31-35",
       "context": "Workspace composition under Root; Footer receives Duplicate, Discard and Delete after Content."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx:316-320",
+      "path": "src/components/settings/redirect-settings-view.tsx:316-320",
       "context": "Alternate editor session under Provider and Root; passes the same three child actions."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:1110-1114",
+      "path": "src/components/editor/record-editor.tsx:1110-1114",
       "context": "DefaultLayout's explicit composition also passes Duplicate, Discard and Delete in that order. DefaultLayout is a public helper, not a Footer default tree."
     }
   ],

@@ -105,7 +105,7 @@
     "sourceDefaults": "Lucide supplies a 24x24 SVG and 2-unit source stroke. size sets rendered width and height unless callers override width/height separately; strokeWidth remains expressed in the 24-unit source coordinate system unless scaling options are supplied.",
     "alertCircleExportCallsites": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "3, 815-826",
         "jsx": "<AlertCircle aria-hidden=\"true\" className=\"shrink-0 text-cms-draft\" size={14} />",
         "context": "Decorative glyph in a role=alert editor status issue row, next to the issue description and optional Show field action."
@@ -117,7 +117,7 @@
         "context": "Progress-status glyph for publishing phases other than ready or actively publishing; adjacent progress title and polite status text explain the state."
       },
       {
-        "path": "apps/cms/src/components/workspace/publish-review.tsx",
+        "path": "src/components/workspace/publish-review.tsx",
         "lines": "2, 101-104",
         "jsx": "<AlertCircle aria-hidden=\"true\" className=\"shrink-0\" size={13} />",
         "context": "Decorative glyph in a role=alert publication review error message; the adjacent review.message supplies the text."
@@ -125,13 +125,13 @@
     ],
     "sameImplementationUnderCircleAlertName": [
       {
-        "path": "apps/cms/src/components/workspace/record-table.tsx",
+        "path": "src/components/workspace/record-table.tsx",
         "lines": "2, 309-315",
         "jsx": "<CircleAlert aria-hidden=\"true\" className=\"shrink-0 text-cms-draft\" size={12} />",
         "context": "Decorative missing-related-record marker inside a tooltip; the value and screen-reader-only missing-reference text supply meaning."
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings/fields.tsx",
+        "path": "src/components/settings/page-settings/fields.tsx",
         "lines": "2, 88-100",
         "jsx": "<CircleAlert aria-hidden=\"true\" className=\"mt-0.5 shrink-0\" size={12} />",
         "context": "Decorative invalid-JSON-LD glyph beside the parser error text."
@@ -190,7 +190,7 @@
         "sha256": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd"
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
       },
       {
@@ -198,15 +198,15 @@
         "sha256": "0ff52a1b518f772323b62a296ddd30eab31e658afc0732da0bd83ae45a3e85ae"
       },
       {
-        "path": "apps/cms/src/components/workspace/publish-review.tsx",
+        "path": "src/components/workspace/publish-review.tsx",
         "sha256": "87ae4e9d0d8f5c80659e3045f94b7aa4e3ba4eabfbf2e474ca934a6791d154f4"
       },
       {
-        "path": "apps/cms/src/components/workspace/record-table.tsx",
+        "path": "src/components/workspace/record-table.tsx",
         "sha256": "aaa2268d9eebd78d584b8e5b26e52a3f864090e16fa66e63b75f6c3dc30cd86a"
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings/fields.tsx",
+        "path": "src/components/settings/page-settings/fields.tsx",
         "sha256": "bf7798f267471587510d3becde2129fdfc379afd52aa505a6f84a3abb4be85d8"
       }
     ],

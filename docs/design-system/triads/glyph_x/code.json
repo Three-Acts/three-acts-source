@@ -114,19 +114,19 @@
     },
     "callSites": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "3, 830",
         "sizePx": 14,
         "jsx": "<X size={14} />"
       },
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "2, 174",
         "sizePx": 13,
         "jsx": "<X aria-hidden=\"true\" size={13} />"
       },
       {
-        "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+        "path": "src/components/editor/multi-reference-control.tsx",
         "lines": "2, 97",
         "sizePx": 13,
         "jsx": "<X aria-hidden=\"true\" size={13} />"
@@ -144,25 +144,25 @@
         "jsx": "<X aria-hidden=\"true\" size={12} />"
       },
       {
-        "path": "apps/cms/src/components/workspace/publish-review.tsx",
+        "path": "src/components/workspace/publish-review.tsx",
         "lines": "2, 76",
         "sizePx": 13,
         "jsx": "<X aria-hidden=\"true\" size={13} />"
       },
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "4, 94",
         "sizePx": 13,
         "jsx": "<X size={13} />"
       },
       {
-        "path": "apps/cms/src/components/atoms/tag-input.tsx",
+        "path": "src/components/atoms/tag-input.tsx",
         "lines": "3, 119",
         "sizePx": 11,
         "jsx": "<X aria-hidden=\"true\" size={11} />"
       },
       {
-        "path": "apps/cms/src/components/atoms/modal.tsx",
+        "path": "src/components/atoms/modal.tsx",
         "lines": "2, 40",
         "sizePx": 15,
         "jsx": "<X size={15} />"
@@ -193,7 +193,7 @@
     "handoffRecommendation": "Keep the existing Icon/X master and its stable ID. Compare its two native paths against the source paths, verify 16x16/1px optical stroke and the shared Theme/color/text binding, and do not redraw or detach it."
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/editor/record-editor.tsx:828-832",
+    "source": "src/components/editor/record-editor.tsx:828-832",
     "jsx": "import { X } from \"lucide-react\";\n\n<Tooltip content=\"Dismiss\">\n  <BareIconButton aria-label=\"Dismiss\" onClick={() => { actions.dismissStatusIssue?.(); restoreFocus(); }}>\n    <X size={14} />\n  </BareIconButton>\n</Tooltip>",
     "contract": "The parent button owns the accessible name and behavior; X is a decorative SVG."
   },

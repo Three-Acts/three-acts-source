@@ -9,7 +9,7 @@
     "title": "RichTextEditor",
     "kind": "component",
     "sourcePaths": [
-      "apps/cms/src/components/rich-text/rich-text-editor.tsx"
+      "src/components/rich-text/rich-text-editor.tsx"
     ],
     "figmaKeys": [
       "RichTextEditor"
@@ -22,7 +22,7 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "lines": "1-16, 73-85, 260-474, 478-665",
       "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
       "facts": [
@@ -37,7 +37,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "32, 139-149, 304-324",
         "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
         "facts": [
@@ -48,7 +48,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "875, 905-943",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
         "facts": [
@@ -56,7 +56,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/extensions.ts",
+        "path": "src/components/rich-text/extensions.ts",
         "lines": "7-19, 135-189, 191-229, 231-282",
         "sha256": "6b47c9098bd94f24eebcc4e1ae01f94a58bc0d5ba1f8ca5c679c85b2947f7314",
         "facts": [
@@ -65,7 +65,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/convert.ts",
+        "path": "src/components/rich-text/convert.ts",
         "lines": "14-22, 65-85, 87-152",
         "sha256": "7b9f81b2afce91d9d47b7df8e67a7683f99f0dbe1b625ffe70c55a1228a6a5c5",
         "facts": [
@@ -81,7 +81,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/prose.css",
+        "path": "src/components/rich-text/prose.css",
         "lines": "7-17, 22-41, 43-103, 107-125",
         "sha256": "de0b45a6dc52af49b7204d86751f5eb81692943bd0818ccb145caf6a899ebb09",
         "facts": [
@@ -89,7 +89,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-skeleton.tsx",
+        "path": "src/components/rich-text/rich-text-skeleton.tsx",
         "lines": "6-29",
         "sha256": "67f9612eb7ebe997b13addd5d5b86aba2d8bfc23bf7ed606cbf6f73c4239a06c",
         "facts": [
@@ -97,7 +97,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/body-content.tsx",
+        "path": "src/components/rich-text/body-content.tsx",
         "lines": "37-74",
         "sha256": "86fcfbaffe6c02b4b59753e9f09faebeabadbbfe20ef9455fae4cd0c9731711e",
         "facts": [
@@ -106,21 +106,21 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/rich-text/extensions.ts": "6b47c9098bd94f24eebcc4e1ae01f94a58bc0d5ba1f8ca5c679c85b2947f7314",
-      "apps/cms/src/components/rich-text/convert.ts": "7b9f81b2afce91d9d47b7df8e67a7683f99f0dbe1b625ffe70c55a1228a6a5c5",
-      "apps/cms/src/components/rich-text/prose.css": "de0b45a6dc52af49b7204d86751f5eb81692943bd0818ccb145caf6a899ebb09",
-      "apps/cms/src/components/rich-text/rich-text-skeleton.tsx": "67f9612eb7ebe997b13addd5d5b86aba2d8bfc23bf7ed606cbf6f73c4239a06c",
-      "apps/cms/src/components/rich-text/body-content.tsx": "86fcfbaffe6c02b4b59753e9f09faebeabadbbfe20ef9455fae4cd0c9731711e",
+      "src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/rich-text/extensions.ts": "6b47c9098bd94f24eebcc4e1ae01f94a58bc0d5ba1f8ca5c679c85b2947f7314",
+      "src/components/rich-text/convert.ts": "7b9f81b2afce91d9d47b7df8e67a7683f99f0dbe1b625ffe70c55a1228a6a5c5",
+      "src/components/rich-text/prose.css": "de0b45a6dc52af49b7204d86751f5eb81692943bd0818ccb145caf6a899ebb09",
+      "src/components/rich-text/rich-text-skeleton.tsx": "67f9612eb7ebe997b13addd5d5b86aba2d8bfc23bf7ed606cbf6f73c4239a06c",
+      "src/components/rich-text/body-content.tsx": "86fcfbaffe6c02b4b59753e9f09faebeabadbbfe20ef9455fae4cd0c9731711e",
       "packages/cms-schema/src/rich-text.ts": "e8c744ddb596a62ef64de26793c5abe97eb928cb391c0aa982604e905ec9b1d0"
     }
   },
   "publicApi": {
     "name": "RichTextEditor",
     "export": "export default function RichTextEditor({ ... }: RichTextEditorProps)",
-    "import": "Default dynamic import in apps/cms/src/components/editor/field-control.tsx:32; no component barrel export.",
+    "import": "Default dynamic import in src/components/editor/field-control.tsx:32; no component barrel export.",
     "props": {
       "required": [
         "id:string",
@@ -171,19 +171,19 @@
   "glyphCallsiteAudit": {
     "scopeNote": "Cross-scope audit input reports four existing Figma RichTextEditor examples use Icon/Undo. CODE did not inspect Figma; callsite facts establish current CMS source truth for DESIGN.",
     "undo": {
-      "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx:10,462-465",
+      "source": "src/components/rich-text/rich-text-editor.tsx:10,462-465",
       "import": "Undo2 from lucide-react",
       "jsx": "<Undo2 aria-hidden=\"true\" size={15} />",
       "semantics": "Private Undo action: accessible name Undo; Mod+Z tooltip/aria-keyshortcuts; disabled when canUndo=false; invokes focused editor undo command."
     },
     "redo": {
-      "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx:10,467-470",
+      "source": "src/components/rich-text/rich-text-editor.tsx:10,467-470",
       "import": "Redo2 from lucide-react",
       "jsx": "<Redo2 aria-hidden=\"true\" size={15} />",
       "semantics": "Private Redo action: accessible name Redo; Mod+Shift+Z tooltip/aria-keyshortcuts; disabled when canRedo=false; invokes focused editor redo command."
     },
     "ellipsisVertical": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:3,532-537",
+      "source": "src/components/editor/record-editor.tsx:3,532-537",
       "import": "EllipsisVertical from lucide-react",
       "jsx": "<EllipsisVertical aria-hidden=\"true\" size={15} />",
       "semantics": "Separate record-editor scope: compact record-action menu trigger named More actions, disabled while busy. MoreHorizontal separately represents More publish options.",

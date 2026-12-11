@@ -60,11 +60,11 @@
       "evidence": "revision 3 liveStructuralAudit records an aggregate 39-icon family audit: IDs preserved, all masters 16x16 with strokeWeight 1, 39/39 donor primitive-count parity and foreground variable VariableID:6:216; it does not retain a Type-specific path/bounds/paint snapshot"
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "evidence": "line 10 and lines 378-393: nearby formatting-toolbar imports and callsites use Pilcrow, Heading2, Heading3, Bold, Italic, Code, List, ListOrdered and Quote, not Type. Repository search found no Type named import, TypeIcon import or <Type /> product callsite."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 121-130: shared icon-button styling defines 24px bare, 28px raised and 40px coarse-pointer button containers; these are not Type glyph sizes"
     },
     {
@@ -134,7 +134,7 @@
     "searchScope": "Repository source files outside node_modules and generated triad runtime; searched named Type imports, TypeIcon, and JSX <Type /> usage.",
     "currentTypeCallsites": [],
     "nearbyFormattingToolbar": {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "lines": "10, 378-393",
       "iconsActuallyUsed": [
         "Pilcrow",
@@ -161,7 +161,7 @@
         11,
         22
       ],
-      "evidence": "docs/design-system/triads/icons/code.json sourceAndDesignReconciliation: size=11 ChevronUp in apps/cms/src/components/atoms/number-input.tsx:38 and size=22 FileText in apps/cms/src/components/atoms/media-controls.tsx:162; these are family examples, not Type callsites.",
+      "evidence": "docs/design-system/triads/icons/code.json sourceAndDesignReconciliation: size=11 ChevronUp in src/components/atoms/number-input.tsx:38 and size=22 FileText in src/components/atoms/media-controls.tsx:162; these are family examples, not Type callsites.",
       "nominalRenderedStrokePxAtCommon13": 1.083
     },
     "canonicalDesignTarget": {

@@ -14,7 +14,7 @@
       "AssetTile/Preview": "62:3340"
     },
     "sourcePaths": [
-      "apps/cms/src/components/atoms/asset-tile.tsx"
+      "src/components/atoms/asset-tile.tsx"
     ],
     "sourceScope": "Inspected asset-tile.tsx and only its direct AssetTile callers in asset-field.tsx, image-card.tsx and media-controls.tsx. No Figma calls or product edits."
   },
@@ -22,10 +22,10 @@
     "kind": "AssetTile compound part: clipped media/icon frame",
     "export": {
       "compoundExport": "AssetTile",
-      "compoundExportPath": "apps/cms/src/components/atoms/asset-tile.tsx:188-201",
+      "compoundExportPath": "src/components/atoms/asset-tile.tsx:188-201",
       "partName": "AssetTile.Preview",
       "partImplementation": "Preview",
-      "partPath": "apps/cms/src/components/atoms/asset-tile.tsx:58-70",
+      "partPath": "src/components/atoms/asset-tile.tsx:58-70",
       "namedPartExport": false,
       "usage": "Preview is a property of the exported AssetTile object; it is not independently named-exported. The inspected callers import AssetTile directly from ./asset-tile. No atoms/index.ts barrel export was found."
     },
@@ -88,19 +88,19 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx:84-115",
+      "path": "src/components/atoms/image-card.tsx:84-115",
       "kind": "ImageCard/gallery image with intrinsic ratio",
       "fact": "ImageCard computes aspectRatio from source dimensions, falling back to natural dimensions and then 1, and passes it to Preview. The Root uses stackOnNarrow. The image child is absolute/inset-0, fills the frame, uses object-contain, updates natural dimensions onLoad, and swaps to AssetTile.Icon onError. On wider layouts the Details/alt/action stack sets the row height and Preview derives a proportional width; at the 520px breakpoint the Preview caps/recalculates its own width while preserving ratio.",
       "jsx": "<AssetTile.Preview aspectRatio={aspectRatio}>\n  {mediaFailed ? (\n    <AssetTile.Icon>\n      <ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={22} />\n    </AssetTile.Icon>\n  ) : (\n    <img\n      alt={image.alt ?? \"\"}\n      className=\"absolute inset-0 h-full w-full object-contain\"\n      draggable={false}\n      onError={() => setMediaFailed(true)}\n      onLoad={(event) => {\n        const target = event.currentTarget;\n        setNaturalSize({ width: target.naturalWidth, height: target.naturalHeight });\n      }}\n      src={image.src}\n    />\n  )}\n</AssetTile.Preview>"
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx:144-170",
+      "path": "src/components/atoms/asset-field.tsx:144-170",
       "kind": "Single asset control without aspectRatio",
       "fact": "AssetControl omits aspectRatio for images, video, and other file types, so this caller always gets the 96px square frame. Its image child uses size-full object-cover; video uses size-full object-contain; an error or non-image/video uses a caller-composed icon. This differs materially from ImageCard's ratio-preserving object-contain image presentation.",
       "jsx": "<AssetTile.Preview>\n  {kind === \"image\" && !mediaFailed ? (\n    <img\n      alt=\"\"\n      className=\"size-full object-cover\"\n      onError={() => setMediaFailed(true)}\n      onLoad={(event) => {\n        const target = event.currentTarget;\n        setNaturalSize({ width: target.naturalWidth, height: target.naturalHeight });\n      }}\n      src={value}\n    />\n  ) : kind === \"video\" && !mediaFailed ? (\n    <video\n      className=\"size-full object-contain\"\n      muted\n      onError={() => setMediaFailed(true)}\n      playsInline\n      preload=\"metadata\"\n      src={value}\n    />\n  ) : (\n    <AssetTile.Icon>{renderKindIcon(kind, 22)}</AssetTile.Icon>\n  )}\n</AssetTile.Preview>"
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx:65-72,159-165",
+      "path": "src/components/atoms/media-controls.tsx:65-72,159-165",
       "kind": "File/video populated icon tile",
       "fact": "FileControl and VideoControl omit aspectRatio and place a 22px Lucide FileText or Film icon inside AssetTile.Icon. These use the compact square frame; no media itself is rendered inside Preview by these callers."
     }
@@ -122,32 +122,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "58-70",
       "supports": "Preview props, truthiness branch, exact classes, responsive ratio sizing, inline CSS variable and compact square path."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "37-55",
       "supports": "Root article grid dimensions/alignment that provide the ratio branch's stretched row context."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "188-201",
       "supports": "AssetTile is the exported compound object and Preview is a property, not a named export."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "55-68,84-115",
       "supports": "ImageCard derives a ratio from intrinsic/natural size with 1 fallback, opts into ratio branch and supplies object-contain media/error fallback."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "144-170",
       "supports": "Single asset caller omits aspectRatio and supplies object-cover image, contained video, or an icon fallback."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "65-72,159-165",
       "supports": "File/video callers use compact Preview and caller-composed 22px icon."
     }

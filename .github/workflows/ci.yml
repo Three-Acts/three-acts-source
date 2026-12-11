@@ -18,6 +18,7 @@ permissions:
 jobs:
   checks:
     name: Typecheck, lint, test and build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,7 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+      - name: Verify and install platform release files
+        env:
+          THREE_ACTS_RELEASE_READ_TOKEN: ${{ secrets.THREE_ACTS_RELEASE_READ_TOKEN }}
+        run: node scripts/install-platform.mjs
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -36,6 +40,7 @@ jobs:
 
   browser:
     name: Browser suite
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -52,27 +57,41 @@ jobs:
           ref: ${{ inputs.api_ref || vars.THREE_ACTS_API_REF || 'main' }}
           path: .integration-api
           persist-credentials: false
+      - name: Resolve the API root
+        id: api
+        run: |
+          api_dir=.integration-api
+          api_health=/api/platform-health
+          if [[ -f "$api_dir/platform/package.json" ]]; then
+            api_dir="$api_dir/platform"
+            api_health=/api/health
+          fi
+          echo "dir=$api_dir" >> "$GITHUB_OUTPUT"
+          echo "health=$api_health" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            .integration-api/platform/package-lock.json
+      - name: Verify and install platform release files
+        env:
+          THREE_ACTS_RELEASE_READ_TOKEN: ${{ secrets.THREE_ACTS_RELEASE_READ_TOKEN }}
+        run: node scripts/install-platform.mjs
       - run: npm ci
       - run: npm ci
-        working-directory: .integration-api/platform
+        working-directory: ${{ steps.api.outputs.dir }}
       - name: Start the platform API and Source
+        env:
+          PLATFORM_API_DIR: ${{ steps.api.outputs.dir }}
+          PLATFORM_API_HEALTH: ${{ steps.api.outputs.health }}
         run: |
           mkdir -p "$CMS_AUDIT_OUT"
           (
-            cd .integration-api/platform
-            PORT=5195 CMS_DATA_BACKEND=file CMS_STORAGE_BACKEND=file CMS_DATA_DIR="$RUNNER_TEMP/cms-data" \
+            cd "$PLATFORM_API_DIR"
+            PORT=5195 THREE_ACTS_SKIP_LOCAL_ENV=1 PLATFORM_FEATURES=auth,commerce,forms,analytics CMS_DATA_BACKEND=file CMS_STORAGE_BACKEND=file CMS_DATA_DIR="$RUNNER_TEMP/cms-data" \
               PUBLISH_TOKEN=local CMS_AUTH_MODE=open nohup npm run dev
           ) > "$CMS_AUDIT_OUT/api.log" 2>&1 &
-          VITE_CMS_BACKEND=rest API_ORIGIN="$API_URL" nohup npm run dev -w @three-acts/cms -- --port 5194 --strictPort > "$CMS_AUDIT_OUT/source.log" 2>&1 &
+          VITE_CMS_BACKEND=rest API_ORIGIN="$API_URL" nohup npm run dev -- --port 5194 --strictPort > "$CMS_AUDIT_OUT/source.log" 2>&1 &
           for ((attempt = 0; attempt < 60; attempt++)); do
-            curl -sf "$API_URL/api/health" > /dev/null && curl -sf "$CMS_URL/" > /dev/null && exit 0
+            curl -sf "$API_URL$PLATFORM_API_HEALTH" > /dev/null && curl -sf "$CMS_URL/" > /dev/null && exit 0
             sleep 2
           done
           echo "The platform API or Source did not start"

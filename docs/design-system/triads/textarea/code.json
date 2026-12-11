@@ -4,21 +4,21 @@
   "status": "source_contract_complete",
   "component": "Textarea",
   "publicApi": {
-    "export": "Named export Textarea from apps/cms/src/components/atoms/textarea.tsx; re-exported by apps/cms/src/components/atoms/index.ts:17.",
+    "export": "Named export Textarea from src/components/atoms/textarea.tsx; re-exported by src/components/atoms/index.ts:17.",
     "props": "TextareaHTMLAttributes<HTMLTextAreaElement> from React. There are no component-specific props or variant props. Standard textarea props (including value/defaultValue, onChange, name, placeholder, rows, required, disabled, readOnly, spellCheck, aria-*, id) pass through. The component does not supply a rows value, so native HTML defaults to rows=2. className is destructured and merged with the shared style classes.",
     "children": "No custom children/slot API. It renders a native textarea through Base UI Field.Control's render prop.",
     "state": "No internal state. Controlled and uncontrolled use follow native React textarea props.",
     "composition": "Designed to sit under FormField/Base UI Field so the native control receives its associated label, description, and field validation wiring. Textarea itself does not render a label or error message."
   },
   "implementation": {
-    "source": "apps/cms/src/components/atoms/textarea.tsx:1-12",
-    "sharedStyles": "apps/cms/src/components/atoms/styles.ts:133-155 (inputVariants)",
-    "exportSource": "apps/cms/src/components/atoms/index.ts:17",
+    "source": "src/components/atoms/textarea.tsx:1-12",
+    "sharedStyles": "src/components/atoms/styles.ts:133-155 (inputVariants)",
+    "exportSource": "src/components/atoms/index.ts:17",
     "jsx": "export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {\n  const controlProps = props as ComponentPropsWithoutRef<typeof Field.Control>;\n  return <Field.Control className={cn(inputVariants(), className)} render={<textarea />} {...controlProps} />;\n}",
     "notes": "The cast adapts Field.Control's input-oriented TypeScript props; render={<textarea />} makes the rendered DOM control a textarea. Remaining native textarea props are spread to Field.Control. className is supplied before the props spread and is therefore composed by the component rather than passed twice."
   },
   "baseStyle": {
-    "classSource": "inputVariants() from apps/cms/src/components/atoms/styles.ts:134-155; the textarea calls the default variant.",
+    "classSource": "inputVariants() from src/components/atoms/styles.ts:134-155; the textarea calls the default variant.",
     "classes": [
       "min-h-7",
       "w-full",
@@ -94,7 +94,7 @@
         "value": "#e4715c"
       }
     ],
-    "tokenSource": "apps/cms/src/theme.css:14-30, 62-79, 99",
+    "tokenSource": "src/theme.css:14-30, 62-79, 99",
     "disabledOpacity": "50% via data-disabled:opacity-50"
   },
   "states": {
@@ -107,19 +107,19 @@
   },
   "callerCompositions": [
     {
-      "source": "apps/cms/src/components/settings/page-settings/fields.tsx:47-54",
+      "source": "src/components/settings/page-settings/fields.tsx:47-54",
       "use": "SEO multiline field; controlled value and onChange, optional placeholder, aria-invalid on error, className min-h-16 resize-y leading-5."
     },
     {
-      "source": "apps/cms/src/components/settings/page-settings/fields.tsx:112-119",
+      "source": "src/components/settings/page-settings/fields.tsx:112-119",
       "use": "JSON-LD editor; controlled value, spellCheck=false, validation via aria-invalid, placeholder, className min-h-40 resize-y font-mono leading-5."
     },
     {
-      "source": "apps/cms/src/components/settings/site-settings-view.tsx:259-270",
+      "source": "src/components/settings/site-settings-view.tsx:259-270",
       "use": "Site JSON-LD editor in FormField; controlled value, spellCheck=false, validation via aria-invalid, className min-h-44 resize-y font-mono leading-5, and caller-supplied placeholder."
     },
     {
-      "source": "apps/cms/src/components/editor/field-control.tsx:377-386",
+      "source": "src/components/editor/field-control.tsx:377-386",
       "use": "CMS textarea field under FormField; controlled value, required prop, resize-y, minimum height 88px for normal fields or 288px for long fields."
     },
     {
@@ -127,7 +127,7 @@
       "use": "Markdown source editor; controlled value, min-h-36 (144px), resize-y inherited from Tailwind Preflight, font-mono, text-ui, leading-5; composed with Markdown preview in a FormField."
     },
     {
-      "source": "apps/cms/src/components/editor/field-control.tsx:343-365 (read-only branch)",
+      "source": "src/components/editor/field-control.tsx:343-365 (read-only branch)",
       "use": "Read-only textarea field is rendered as a display div, not Textarea; min-h-13 = 52px, non-resizable. It is not a Textarea variant or state."
     }
   ],
@@ -144,7 +144,7 @@
   "verificationNotes": [
     "Tailwind v4 Preflight sets textarea resize: vertical (node_modules/tailwindcss/preflight.css:304-308).",
     "cn() uses tailwind-merge configured with project text scale names, so caller utility conflicts are merged rather than both blindly appended (packages/utils/src/class-names.ts:1-27).",
-    "Native textarea has no rows or field-sizing override in apps/cms/src/components/atoms/textarea.tsx:11. Native rows defaults to 2; Tailwind v4 has no rule here that enables auto-growth. apps/cms/src/components/editor/field-control.tsx renders read-only textarea fields as a div with min-h-13 (52px), not as Textarea."
+    "Native textarea has no rows or field-sizing override in src/components/atoms/textarea.tsx:11. Native rows defaults to 2; Tailwind v4 has no rule here that enables auto-growth. src/components/editor/field-control.tsx renders read-only textarea fields as a div with min-h-13 (52px), not as Textarea."
   ],
   "geometry": {}
 }

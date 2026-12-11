@@ -13,7 +13,7 @@
     "sha256": "1af0847d1da51c4ccc716210ed3c7c459e471985215eeb036437671897560fb8",
     "sourceGitHead": "1adbc1cf0e037800ee05dce7bfb4d53afb2e7a03",
     "sourceFile": {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
     }
   },
@@ -222,7 +222,7 @@
       },
       "codeSync": {
         "sourceProperty": "Source#38:4",
-        "sourceValue": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "sourceValue": "src/components/editor/record-editor-layout.tsx",
         "statusProperty": "Status",
         "statusValue": "Synced",
         "statusTruth": "Manual reviewed status; the docs explicitly say it is not a live Figma/Git watcher."

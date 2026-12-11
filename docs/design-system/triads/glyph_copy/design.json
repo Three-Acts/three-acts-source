@@ -68,7 +68,7 @@
       "geometryChanged": false
     },
     "sourceCallsite": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "locator": "lines 3 and 1024–1029 per glyph_copy/code.json revision 1",
       "jsx": "return <Button disabled={busy} onClick={actions.duplicate}><Copy aria-hidden=\"true\" size={13} />Duplicate</Button>;",
       "usage": "Copy is decorative inside the Duplicate button. The Button provides the accessible name, action and disabled state. The SVG inherits the button foreground through currentColor.",
@@ -91,7 +91,7 @@
       "syncMainComponentId": "56:13",
       "status": "Design ahead",
       "editableSourceTextId": "I170:9973;56:16",
-      "editableSourceText": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/copy.mjs · scripts/figma/icons.json · apps/cms/src/components/editor/record-editor.tsx"
+      "editableSourceText": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/copy.mjs · scripts/figma/icons.json · src/components/editor/record-editor.tsx"
     },
     "sourceNoteId": "170:9982",
     "linkedGlyphSpecimen": {

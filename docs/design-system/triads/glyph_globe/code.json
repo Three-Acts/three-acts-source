@@ -50,11 +50,11 @@
       "evidence": "line 1; Globe donor SVG records the same circle/path/path geometry. Its #000000 stroke is static export data, unlike React runtime currentColor."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/previews.tsx",
+      "path": "src/components/settings/page-settings/previews.tsx",
       "evidence": "lines 1-5, 28-49; only direct product import/use of Globe. SearchResultPreview displays it as the decorative fallback when the favicon URL is absent or its image has failed."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "line 25; --color-cms-subtle resolves to #9A9A98. The caller's text-cms-subtle class supplies this inherited text/currentColor."
     },
     {
@@ -121,7 +121,7 @@
     "sizeProp": "size sets width and height; explicit width or height can override each dimension independently. Default strokeWidth=2 scales with the 24-unit viewBox unless absoluteStrokeWidth/nonScalingStroke is used.",
     "cmsGlobeCallsites": [
       {
-        "path": "apps/cms/src/components/settings/page-settings/previews.tsx",
+        "path": "src/components/settings/page-settings/previews.tsx",
         "lines": "3, 28-42",
         "jsx": "import { Globe } from \"lucide-react\";\n\nconst [failedFavicon, setFailedFavicon] = useState<string | null>(null);\n\n<span className=\"grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-cms-raised\">\n  {faviconSrc && failedFavicon !== faviconSrc ? (\n    <img alt=\"\" className=\"size-4 object-contain\" onError={() => setFailedFavicon(faviconSrc)} src={faviconSrc} />\n  ) : <Globe aria-hidden=\"true\" className=\"text-cms-subtle\" size={12} />}\n</span>",
         "sizePx": 12,
@@ -163,7 +163,7 @@
     "existingFamilyEvidence": "Shared design artifact identifies Icon/Globe as 17:151. The family verification reports 39/39 primitive-count parity, existing geometry preserved, and all masters 16x16/stroke 1 with round caps/joins and the shared foreground variable. Keep this as secondary family evidence; obtain live target-specific readback in design/verify."
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/settings/page-settings/previews.tsx:28-42",
+    "source": "src/components/settings/page-settings/previews.tsx:28-42",
     "jsxExcerptIsExactSource": true,
     "context": "Exact caller excerpt showing the local state and favicon fallback branch; SearchResultPreview retains its full production SearchResultPreviewProps signature.",
     "jsx": "const [failedFavicon, setFailedFavicon] = useState<string | null>(null);\nreturn (\n  <PreviewFrame label=\"Search result\">\n    <div className=\"grid gap-1.5 rounded-cms-lg border border-cms-line-strong bg-cms-surface p-3\">\n      <div className=\"flex min-w-0 items-center gap-2\">\n        <span className=\"grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-cms-raised\">\n          {faviconSrc && failedFavicon !== faviconSrc ? (\n            <img alt=\"\" className=\"size-4 object-contain\" onError={() => setFailedFavicon(faviconSrc)} src={faviconSrc} />\n          ) : <Globe aria-hidden=\"true\" className=\"text-cms-subtle\" size={12} />}\n        </span>\n        <span className=\"grid min-w-0\">\n          <span className=\"truncate text-ui text-cms-text\">{siteName || hostOf(url)}</span>\n          <span className=\"truncate text-micro text-cms-subtle\">{breadcrumbUrl(url)}</span>\n        </span>\n      </div>\n      <p className=\"m-0 text-field font-medium text-cms-pending\">{clip(title, TITLE_LIMIT) || \"Untitled page\"}</p>\n      <p className=\"m-0 line-clamp-3 text-ui leading-5 text-cms-muted\">\n        {description ? clip(description, DESCRIPTION_LIMIT) : <span className=\"text-cms-subtle\">No description — search engines will pick text from the page.</span>}\n      </p>\n    </div>\n  </PreviewFrame>\n);"

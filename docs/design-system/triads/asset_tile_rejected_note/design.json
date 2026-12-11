@@ -22,12 +22,12 @@
     "sha256": "435a135b230c5592bbef0719363687aa2b7affaf7a7236b4f19a67a21faac761"
   },
   "sourceOfTruth": [
-    "apps/cms/src/components/atoms/asset-tile.tsx:160-200",
-    "apps/cms/src/components/atoms/asset-field.tsx:115-130",
-    "apps/cms/src/components/atoms/file-drop-zone.tsx:23-24,118,124-130",
-    "apps/cms/src/components/atoms/image-card.tsx:143-154",
-    "apps/cms/src/components/atoms/image-controls.tsx:74-123,231-252",
-    "apps/cms/src/components/atoms/media-controls.tsx:35-55,64-103,130-148,157-196"
+    "src/components/atoms/asset-tile.tsx:160-200",
+    "src/components/atoms/asset-field.tsx:115-130",
+    "src/components/atoms/file-drop-zone.tsx:23-24,118,124-130",
+    "src/components/atoms/image-card.tsx:143-154",
+    "src/components/atoms/image-controls.tsx:74-123,231-252",
+    "src/components/atoms/media-controls.tsx:35-55,64-103,130-148,157-196"
   ],
   "inspected": [
     "62:3303",

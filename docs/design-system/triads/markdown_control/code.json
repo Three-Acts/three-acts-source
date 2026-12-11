@@ -15,12 +15,12 @@
     "hashes": {
       "apps/cms/src/components/editor/markdown-control.tsx": "23c2fad3e01effa9507ae5d87c8315d720347e1a477bc601393890df50810f46",
       "apps/cms/src/components/editor/markdown-preview.tsx": "a7304d1ea9bd0d49dec62fdc4556f17a39ae6b38639a4e9ebdb877dbb81eee0b",
-      "apps/cms/src/components/atoms/textarea.tsx": "35e0b1eac7be58de2dff3f96067d84075d7a04fa291fedef9e7a19516e449739",
-      "apps/cms/src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/atoms/textarea.tsx": "35e0b1eac7be58de2dff3f96067d84075d7a04fa291fedef9e7a19516e449739",
+      "src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "apps/cms/src/screens/field-controls-page.tsx": "fcdbca5b96ff542b3384fdbc5c6addef09439d486597734e1afa28a33576e1ac",
       "packages/cms-schema/src/types.ts": "779269efd6c8a363bf0753d707937a8f5f2e694fa5d60b728c0e099f06fd848c",
       "node_modules/tailwindcss/preflight.css": "ace8310eed6dc5568a56fc16e1d695cf58da7528d81d66d81649e93cce644df6"
@@ -33,7 +33,7 @@
       "field": {
         "type": "CmsField",
         "required": true,
-        "sourceType": "apps/cms/src/cms/types.ts re-exports @three-acts/cms-schema types; CmsField is the union declared in packages/cms-schema/src/types.ts:240.",
+        "sourceType": "src/cms/types.ts re-exports @three-acts/cms-schema types; CmsField is the union declared in packages/cms-schema/src/types.ts:240.",
         "usedMembers": [
           "label",
           "helpText",
@@ -77,7 +77,7 @@
   "exactImplementationJsx": "export function MarkdownControl({ field, value, onChange, readOnly, error }: { field: CmsField; value: string; onChange: (value: string) => void; readOnly?: boolean; error?: string }) {\n  return <FormField error={error} label={field.label} description={field.helpText} required={!readOnly && field.required}>\n    {!readOnly ? (\n      <section aria-label=\"Markdown source\" className=\"grid min-w-0 gap-1.5\">\n        <div className=\"flex items-baseline justify-between gap-2\">\n          <h3 className=\"m-0 text-ui font-medium text-cms-text\">Source</h3>\n          <p className=\"m-0 text-ui text-cms-subtle\">Markdown with tables, task lists and strikethrough</p>\n        </div>\n        <Textarea className=\"min-h-36 w-full font-mono text-ui leading-5\" value={value} onChange={event => onChange(event.target.value)} />\n      </section>\n    ) : null}\n    <section aria-label=\"Markdown preview\" className=\"grid min-w-0 gap-1.5\">\n      {!readOnly ? <h3 className=\"m-0 text-ui font-medium text-cms-text\">Preview</h3> : null}\n      <MarkdownPreview source={value} />\n    </section>\n  </FormField>;\n}",
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:27,139-153",
+      "path": "src/components/editor/field-control.tsx:27,139-153",
       "facts": [
         "FieldControl lazy-loads MarkdownControl and places it in Suspense with RichTextSkeleton as the fallback.",
         "The markdown branch passes field, String(value), error, and the derived fieldReadOnly value; onChange calls onUpdateValue(field.key, next).",
@@ -86,7 +86,7 @@
       "jsx": "if (field.type === \"markdown\") return <Suspense fallback={<RichTextSkeleton />}><MarkdownControl error={error} field={field} value={String(value)} onChange={next => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} /></Suspense>;"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:873-942",
+      "path": "src/components/editor/record-editor.tsx:873-942",
       "facts": [
         "FieldSlot subscribes to this field's working value and renders MemoFieldControl with record error, update action, and read-only status."
       ]
@@ -133,7 +133,7 @@
   },
   "sizingAndTokens": {
     "formField": {
-      "path": "apps/cms/src/components/atoms/form-field.tsx:40-78",
+      "path": "src/components/atoms/form-field.tsx:40-78",
       "rootClasses": "mb-4 grid gap-1.5 last:mb-0",
       "details": "Vertical content stack; 6px gap between root children. It has a 16px bottom margin unless last:mb-0 applies. Wrapper sets no width, max-width, or height. Label uses flex + 4px gap, text-ui/medium/cms-muted; description and error use text-ui with cms-subtle/cms-danger respectively."
     },
@@ -280,22 +280,22 @@
       "supports": "GFM parser, skipped raw HTML, safe URL policy note and rendered preview styles."
     },
     {
-      "path": "apps/cms/src/components/atoms/textarea.tsx",
+      "path": "src/components/atoms/textarea.tsx",
       "lines": "1-12",
       "supports": "Native textarea render, shared inputVariants and pass-through behavior."
     },
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "5-80",
       "supports": "FormField public semantics, label, help text, error, required marker and layout."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "133-145",
       "supports": "Shared input styles, minimum, border, fill, padding, typography and states."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25,58-79",
       "supports": "CMS font, color, type and radius tokens."
     },
@@ -305,12 +305,12 @@
       "supports": "Global border-box sizing and vertical-only manual textarea resize."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "27,139-153",
       "supports": "Lazy-loaded caller, fallback and value/update/read-only mapping."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "873-942",
       "supports": "Record editor field composition and data flow."
     },

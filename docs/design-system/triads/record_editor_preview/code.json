@@ -17,7 +17,7 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "58, 220-223, 975-985, 992-1021, 1086-1116",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "facts": [
@@ -34,7 +34,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/record-preview.tsx",
+        "path": "src/components/editor/record-preview.tsx",
         "lines": "1-51",
         "sha256": "a8d25821ebb0849287ecd1f584f1d940bde89b592865df7cb22dfc1a7c8b1493",
         "facts": [
@@ -58,7 +58,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/body-content.tsx",
+        "path": "src/components/rich-text/body-content.tsx",
         "lines": "1-66",
         "sha256": "86fcfbaffe6c02b4b59753e9f09faebeabadbbfe20ef9455fae4cd0c9731711e",
         "facts": [
@@ -67,7 +67,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/prose.css",
+        "path": "src/components/rich-text/prose.css",
         "lines": "1-103",
         "sha256": "de0b45a6dc52af49b7204d86751f5eb81692943bd0818ccb145caf6a899ebb09",
         "facts": [
@@ -76,7 +76,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "lines": "1-1",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
         "facts": [
@@ -84,7 +84,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "lines": "7-38",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
         "facts": [
@@ -93,13 +93,13 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/record-preview.tsx": "a8d25821ebb0849287ecd1f584f1d940bde89b592865df7cb22dfc1a7c8b1493",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/record-preview.tsx": "a8d25821ebb0849287ecd1f584f1d940bde89b592865df7cb22dfc1a7c8b1493",
       "packages/cms-schema/src/types.ts": "779269efd6c8a363bf0753d707937a8f5f2e694fa5d60b728c0e099f06fd848c",
-      "apps/cms/src/components/rich-text/body-content.tsx": "86fcfbaffe6c02b4b59753e9f09faebeabadbbfe20ef9455fae4cd0c9731711e",
-      "apps/cms/src/components/rich-text/prose.css": "de0b45a6dc52af49b7204d86751f5eb81692943bd0818ccb145caf6a899ebb09",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d"
+      "src/components/rich-text/body-content.tsx": "86fcfbaffe6c02b4b59753e9f09faebeabadbbfe20ef9455fae4cd0c9731711e",
+      "src/components/rich-text/prose.css": "de0b45a6dc52af49b7204d86751f5eb81692943bd0818ccb145caf6a899ebb09",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d"
     }
   },
   "publicApi": {
@@ -139,17 +139,17 @@
   },
   "callers": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:999-1021",
+      "path": "src/components/editor/record-editor.tsx:999-1021",
       "role": "Composition boundary.",
       "usage": "Content reads whether the active collection has a preview mapping, owns the Write/Preview tabs and mounts <Preview /> only in the Preview panel. No preview mapping means there is no Preview tab and no Preview part instance."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:7-38",
+      "path": "src/screens/editor-pane.tsx:7-38",
       "role": "Primary workspace composition.",
       "usage": "The open record screen composes Root and Content; Content owns the configured Preview tab. If there is no open record, EditorPane renders RecordEditor.Loading instead."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:1087-1116",
+      "path": "src/components/editor/record-editor.tsx:1087-1116",
       "role": "DefaultLayout composition reuse.",
       "usage": "DefaultLayout composes Content without children, so Preview is reachable through Content's conditional tab when collection.preview exists. DefaultLayout does not render Preview directly or own its internal rendering."
     }

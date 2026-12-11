@@ -8,12 +8,12 @@
     "publicName": "AssetTile.Meta",
     "kind": "public part of the AssetTile compound export",
     "source": {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "implementationLines": "84-86",
       "exportLines": "188-201",
       "implementationSymbol": "function Meta({ children }: { children: ReactNode })",
       "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
-      "exportBoundary": "Meta is a module-local function included as the Meta property of the named AssetTile object. Consumers use AssetTile.Meta; there is no standalone named Meta export or exported MetaProps type. The AssetTile object is also re-exported by apps/cms/src/components/atoms/editor.ts:6."
+      "exportBoundary": "Meta is a module-local function included as the Meta property of the named AssetTile object. Consumers use AssetTile.Meta; there is no standalone named Meta export or exported MetaProps type. The AssetTile object is also re-exported by src/components/atoms/editor.ts:6."
     }
   },
   "api": {
@@ -56,13 +56,13 @@
       "value": "11.5px / 16px",
       "weight": "No font-weight utility; inherits normal weight.",
       "fontFamily": "Inherited from the CMS sans stack: Inter, Avenir Next, ui-sans-serif, system-ui, sans-serif.",
-      "evidence": "apps/cms/src/theme.css:10, 63-64"
+      "evidence": "src/theme.css:10, 63-64"
     },
     "color": {
       "class": "text-cms-subtle",
       "token": "--color-cms-subtle",
       "currentThemeValue": "#9A9A98",
-      "evidence": "apps/cms/src/theme.css:25"
+      "evidence": "src/theme.css:25"
     },
     "responsive": "Meta declares no breakpoint or responsive state. Truncation responds only to its available parent width."
   },
@@ -73,20 +73,20 @@
   "callerCompositions": [
     {
       "kind": "ImageCard filename metadata",
-      "source": "apps/cms/src/components/atoms/image-card.tsx:117-121",
+      "source": "src/components/atoms/image-card.tsx:117-121",
       "jsx": "<div className=\"min-w-0 px-0.5\">\n  <AssetTile.Title>{fileName}</AssetTile.Title>\n  {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n</div>",
       "content": "detailLabel joins available image resolution (width × height) and formatted file size with ` • `; it can be omitted when neither value is available.",
       "ownership": "The wrapper's min-width-zero and 2px horizontal padding belong to the caller, not AssetTile.Meta."
     },
     {
       "kind": "Populated AssetField metadata",
-      "source": "apps/cms/src/components/atoms/asset-field.tsx:135-140, 170-174",
+      "source": "src/components/atoms/asset-field.tsx:135-140, 170-174",
       "jsx": "<div className=\"min-w-0 px-0.5\">\n  <AssetTile.Title>{fileName}</AssetTile.Title>\n  {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n</div>",
       "content": "detailLabel joins available image dimensions and formatted file size with ` • `; metadata is omitted when empty."
     },
     {
       "kind": "Video or file metadata",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:59-76, 152-169",
+      "source": "src/components/atoms/media-controls.tsx:59-76, 152-169",
       "jsx": "<div className=\"min-w-0 px-0.5\">\n  <AssetTile.Title>{fileName}</AssetTile.Title>\n  {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n</div>",
       "content": "metaLabel joins available formatted file size and content type with ` • ` for populated video and file tiles; it returns null when there is no metadata."
     }
@@ -134,32 +134,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "2, 84-86, 188-201",
       "supports": "ReactNode type, exact Meta implementation, and public AssetTile compound member."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "6",
       "supports": "Editor atoms barrel re-exports the AssetTile compound object; no standalone Meta export is introduced."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "10, 23-25, 58-64",
       "supports": "Inherited sans stack, 11.5px/16px UI type token, and dark theme subtle color value."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "117-121",
       "supports": "ImageCard conditionally renders Meta in the caller-owned min-w-0 px-0.5 title/detail grouping."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "135-140, 170-174",
       "supports": "AssetField derives dimension/size metadata and conditionally renders the same Meta composition."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "9-12, 59-76, 152-169",
       "supports": "Video/file metadata is derived from file size and content type and rendered conditionally using Meta."
     }

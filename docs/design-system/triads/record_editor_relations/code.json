@@ -9,7 +9,7 @@
     "title": "RecordEditor.Relations",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -19,7 +19,7 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "147-160, 201-206, 965-973, 999-1008, 1086-1116",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "facts": [
@@ -33,7 +33,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/record-relations.tsx",
+        "path": "src/components/editor/record-relations.tsx",
         "lines": "12-94",
         "sha256": "dc7f9d3460a473404f7b555622464a66d02841d178766211ba4219b7f8a412ba",
         "facts": [
@@ -45,7 +45,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/lib/typed-reference-uses.ts",
+        "path": "src/lib/typed-reference-uses.ts",
         "lines": "4-48",
         "sha256": "b97f0dad735755fdca0e8fa00458f1c15e8e6b49f6b11e5801c8511f6a07ac98",
         "facts": [
@@ -55,7 +55,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/workspace/controller.ts",
+        "path": "src/workspace/controller.ts",
         "lines": "58-76, 188-205",
         "sha256": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
         "facts": [
@@ -64,7 +64,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/lib/reference-uses.ts",
+        "path": "src/lib/reference-uses.ts",
         "lines": "44-123",
         "sha256": "98630e3eae6170d2b23b9ef808cc432f84d9d3faf29705bac834d03d584527b2",
         "facts": [
@@ -81,7 +81,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/editor-section.tsx",
+        "path": "src/components/editor/editor-section.tsx",
         "lines": "4-15",
         "sha256": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
         "facts": [
@@ -89,7 +89,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "lines": "1-1",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
         "facts": [
@@ -97,7 +97,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "lines": "7-38",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
         "facts": [
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "297-322",
         "sha256": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
         "facts": [
@@ -114,16 +114,16 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/record-relations.tsx": "dc7f9d3460a473404f7b555622464a66d02841d178766211ba4219b7f8a412ba",
-      "apps/cms/src/lib/typed-reference-uses.ts": "b97f0dad735755fdca0e8fa00458f1c15e8e6b49f6b11e5801c8511f6a07ac98",
-      "apps/cms/src/lib/reference-uses.ts": "98630e3eae6170d2b23b9ef808cc432f84d9d3faf29705bac834d03d584527b2",
-      "apps/cms/src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/record-relations.tsx": "dc7f9d3460a473404f7b555622464a66d02841d178766211ba4219b7f8a412ba",
+      "src/lib/typed-reference-uses.ts": "b97f0dad735755fdca0e8fa00458f1c15e8e6b49f6b11e5801c8511f6a07ac98",
+      "src/lib/reference-uses.ts": "98630e3eae6170d2b23b9ef808cc432f84d9d3faf29705bac834d03d584527b2",
+      "src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
       "packages/cms-schema/src/references.ts": "689634ef72295074a014eab81e0846fafaecd97b96c4cfb369f85c42e30a2ac6",
-      "apps/cms/src/components/editor/editor-section.tsx": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
-      "apps/cms/src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56"
+      "src/components/editor/editor-section.tsx": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
+      "src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56"
     }
   },
   "publicApi": {
@@ -165,22 +165,22 @@
   },
   "callers": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:999-1008",
+      "path": "src/components/editor/record-editor.tsx:999-1008",
       "role": "Parent public composition boundary.",
       "usage": "Content without caller children defaults to Fields, Relations, Details in that order. Custom Content children replace those three defaults; Content does not inject Relations alongside custom children."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:1087-1116",
+      "path": "src/components/editor/record-editor.tsx:1087-1116",
       "role": "DefaultLayout composition reuse.",
       "usage": "DefaultLayout renders Content with no custom children, so Relations is reached through Content's default body. DefaultLayout does not recreate or pass props to Relations."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:7-38",
+      "path": "src/screens/editor-pane.tsx:7-38",
       "role": "Primary workspace composition.",
       "usage": "For an open record, EditorPane composes Root and Content without children; Relations appears through Content's default body."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx:297-322",
+      "path": "src/components/settings/redirect-settings-view.tsx:297-322",
       "role": "Alternate editor source composition.",
       "usage": "The redirect settings view supplies RecordEditor.Provider source={editorSource}, then Root and Content without children; Relations appears through the same default body and may lack the optional openReference action."
     }

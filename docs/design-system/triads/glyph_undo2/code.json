@@ -49,7 +49,7 @@
       "sha256": "a4d8acd06c0c599f843737c6adef929e4a08261507b5d9c575e401cd21e5aa37"
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "evidence": "lines 10, 462-465; imports Undo2 from lucide-react and renders it in the private Undo toolbar action at size 15",
       "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0"
     },
@@ -108,7 +108,7 @@
     "sizeProp": "size sets width and height unless either is explicitly overridden. strokeWidth remains in source viewBox units unless absoluteStrokeWidth is enabled.",
     "currentCallSites": [
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "lines": "10, 462-465",
         "jsx": "<Undo2 aria-hidden=\"true\" size={15} />",
         "sizePx": 15,
@@ -131,7 +131,7 @@
   },
   "callerComposition": {
     "owner": "RichTextEditor private toolbar",
-    "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+    "path": "src/components/rich-text/rich-text-editor.tsx",
     "lines": "462-465",
     "jsx": "<ToolbarTooltip label=\"Undo\" shortcut={shortcutLabel(\"mod\", \"z\")}><Toolbar.Button aria-keyshortcuts={ariaShortcut(\"mod\", \"z\")} aria-label=\"Undo\" className={toolbarButtonClass} disabled={!state.canUndo} focusableWhenDisabled onClick={() => run((chain) => chain.undo())} onMouseDown={keepSelection}><Undo2 aria-hidden=\"true\" size={15} /></Toolbar.Button></ToolbarTooltip>",
     "meaning": "Undo2 is the decorative glyph for the private Undo action. Toolbar.Button owns the accessible name, shortcut, disabled state, click action, and focus behavior; this glyph contract does not imply a reusable button API."

@@ -1,34 +1,25 @@
 # Platform roadmap
 
-The foundation separates Source, the shared API, the SDK and the Astro template. Its first configurations cover published editorial sites, sites with accounts, and a demonstration storefront. Each configuration uses the same API deployment and the site data, keys and credentials assigned to it.
+The shared foundation supports editorial publishing, scoped forms, customer accounts, optional project data sharing, private asset management and a server-owned checkout lifecycle. Extend it when a client use case gives a new capability a clear operational owner. See the current implementation coverage and code evidence before planning a release. [Capability catalogue](capabilities.md) · [Verification](verification.md)
 
-Local fixtures can demonstrate application behavior. Live provider behavior and deployment continuity require hosted evidence. Use the capability catalogue to confirm feature coverage and the migration runbook to assess a release in its intended environment. [Capability catalogue](capabilities.md) · [Migration runbook](migration.md)
+## 1. Future hosted validation and migration
 
-## 1. Validate a hosted candidate and migrate one low-risk site
+The current delivery is code-only. When a hosted rollout is requested, reconcile the canonical repository and connect the approved environments using the migration runbook. Confirm package access, update compatible revision pins and rehearse the lossless migration locally before any hosted action.
 
-- Provision Source and the shared API on their intended hosting projects with isolated preview databases, credentials and deployment targets. Exercise the existing enquiry health contract separately.
-- Build a static marketing release against the shared API. Verify anonymous published content, R2 delivery, permitted Source roles, denied cross-workspace access, publish and deploy status, and the previous static release during an API interruption.
-- Test restore and rollback on preview data before migrating a production site. Confirm the previous API and static deployment can resume service and reconcile any writes accepted during the rollout.
+Exercise actual Source, the unified API's platform and enquiry contracts, a representative static site, private storage and a payment sandbox with isolated credentials. Record data and deployment recovery points. Prove restore, release rollback and payment reconciliation before moving production consumers. [Migration runbook](migration.md)
 
-This stage is open. Local work does not establish hosting configuration, production route continuity, credential validity or backup recovery.
+## 2. Project access and schema evolution
 
-## 2. Extend schemas and project data with explicit migrations
+The explicit project binding supports a designated site that owns shopper data and an approved member portal that accesses the current shopper's account and orders. Use a reviewed migration if an existing portal needs to join with its own records. Resolve identity and order ownership conflicts, preserve the original data and rotate the affected session realm at cutover. Add additional shared domains only after agreeing purpose, ownership, access rules and recovery.
 
-- Verify additive editorial collections against the target hosted database and Source workflow. Initial provisioning SQL is generated today. Review and audit later descriptor field changes as database migrations. Consider managed schema registration, change review and migration status when operators need these workflows within Source.
-- Keep compatible collection identities, field contracts, live snapshots and references during migrations. Use an explicit expand-and-contract migration where a change breaks an existing build or API consumer.
-- Existing sites receive compatibility projects. Staff can create and rename explicit projects and add new sites. Plan safe reassignment of existing sites and project deletion, including the impact on configured shared reads.
-- Pilot an operational sharing requirement such as a storefront and its account portal. The current opt-in route shares published editorial reads only. Decide which operational domains the project should share, plan identity and record reconciliation, and verify access and rollback before moving data. Accounts, sessions, orders and private data remain site-scoped today.
-- Add project-specific roles or cross-site entitlements when a client needs permissions narrower than its existing workspace roles. Verify denials within one organisation and across organisations before releasing them.
+Custom editorial schemas support approved relationships and initial provisioning. Use reviewed migrations for subsequent field changes and check stored data, live snapshots and existing readers. Consider managed schema change review when clients need to make such changes in Source. Plan project reassignment, deletion and narrower project roles with explicit validation of affected site and sharing boundaries.
 
-## 3. Make Commerce and Finance production-ready
+## 3. Financial operations and providers
 
-- Introduce a durable order and payment state machine, atomic inventory and discount reservations, and idempotent initiation. Confirm recovery when a provider accepts a charge and a local write fails.
-- Choose a provider for a committed first use case. Add verified callbacks, replay handling, reconciliation, settlement and refund support, and provider sandbox tests. The current mock provider and quote flow support local demonstration.
-- Define ownership of pricing, tax, order adjustments and refunds across Commerce and Finance. Support subscriptions or donations through Finance when a site requires them. Expose operational actions in Source after the API rules and permissions are in place.
+The checkout foundation owns idempotent attempts, reservations and provider-confirmed settlement. Verify live provider configuration separately. Add refunds, recurring payments, disputes, receipts or additional providers against committed use cases and their applicable reporting and tax requirements. Keep provider differences explicit in the Finance contract. Preserve payment references and pending attempts through adapter changes and test interrupted settlement and reconciliation.
 
-## 4. Add operations and integrations based on project demand
+## 4. Additional operations and integrations
 
-- Extend deployment status and agency activity with provider health, per-site traces, actionable alerts and a durable audit history. Include safe retry and recovery controls for background work and webhook delivery.
-- Add repeatable backup and restore drills, durable rate limits, and isolation of high-volume or failure-prone tasks once the first hosted workload establishes operating needs.
-- Extend media and forms for a real use case that needs restricted delivery, attachments or provider-managed spam controls. Add a common consent and event contract before rolling out integrations that rely on conversion data.
-- Compose new configurations from the existing catalogue. Establish a distinct module when multiple sites need the same business rules and a reusable boundary is evident. Keep one-off processes in the owning site or an isolated extension.
+Extend deployment status and agency activity with provider health, actionable alerts, per-site traces and durable audit history as operating requirements grow. Add scheduled recovery, durable rate limits, backup drills and isolated queue workers where load or failure recovery requires them.
+
+Develop scheduling, protected editorial content, media processing, attachments for the appropriate private workflows and richer reporting from shared requirements. Prefer the existing domains, schemas and integration seams when composing a new website configuration. [Website build playbook](build-a-website.md)

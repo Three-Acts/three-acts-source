@@ -5,16 +5,16 @@
   "status": "complete",
   "authority": "Read-only source contract. No product source, Figma, or Git was changed.",
   "sourceHashes": {
-    "apps/cms/src/components/atoms/asset-field.tsx": "4c241f42376c12dcd4d1a4d818a2d481df35689e23a25dd637413455a2c5cae8",
-    "apps/cms/src/components/atoms/file-drop-zone.tsx": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195",
-    "apps/cms/src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
-    "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
+    "src/components/atoms/asset-field.tsx": "4c241f42376c12dcd4d1a4d818a2d481df35689e23a25dd637413455a2c5cae8",
+    "src/components/atoms/file-drop-zone.tsx": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195",
+    "src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
+    "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
   },
   "manifest": {
     "path": "/Users/Craig/Developer/Projects/three-acts/output/figma/.triad-runtime/manifest.json",
     "kind": "component",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/asset-field.tsx"
+      "src/components/atoms/asset-field.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -31,8 +31,8 @@
     "kind": "Editor-only asset field control. It composes an empty upload dropzone or a populated preview/action tile; upload persistence is delegated to its caller.",
     "export": {
       "name": "AssetControl",
-      "path": "apps/cms/src/components/atoms/asset-field.tsx:70-194",
-      "barrel": "apps/cms/src/components/atoms/editor.ts:5",
+      "path": "src/components/atoms/asset-field.tsx:70-194",
+      "barrel": "src/components/atoms/editor.ts:5",
       "barrelEvidence": "editor.ts is the editor-only barrel. AssetControl is not re-exported through the shell atom barrel.",
       "propsType": "AssetControlProps is module-private. AssetControl is a real named component export, but this task owns docs/composition only and must not assert a standalone Figma component master."
     },
@@ -50,32 +50,32 @@
     "relatedExports": [
       {
         "name": "FileDropZone",
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
-        "barrel": "apps/cms/src/components/atoms/editor.ts:7",
+        "path": "src/components/atoms/file-drop-zone.tsx",
+        "barrel": "src/components/atoms/editor.ts:7",
         "masterReference": "10:409",
         "ownership": "Independent reusable editor atom owned by the file_drop_zone triad. AssetControl uses it only in the empty writable state."
       },
       {
         "name": "AssetTile",
-        "path": "apps/cms/src/components/atoms/asset-tile.tsx",
-        "barrel": "apps/cms/src/components/atoms/editor.ts:6",
+        "path": "src/components/atoms/asset-tile.tsx",
+        "barrel": "src/components/atoms/editor.ts:6",
         "ownership": "Existing real compound export. AssetControl composes its Root, Preview, Icon, Details, Title, Meta, OpenLink, Actions, Replace, Delete, and RejectedNote parts; do not duplicate or modify dependency masters in this task."
       }
     ],
     "exactCallerJsx": "<FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>\n  <AssetControl\n    accept={field.accept}\n    inputId={uploadId}\n    isUploading={uploadingField === field.key}\n    label={field.label}\n    onClear={() => onUpdateValue(field.key, \"\")}\n    onFile={(file) => onAssetUpload(field, file)}\n    readOnly={fieldReadOnly}\n    value={String(value)}\n  />\n</FormField>",
     "sourceEvidence": [
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "70-84",
         "supports": "Private props type and actual named AssetControl export."
       },
       {
-        "path": "apps/cms/src/components/atoms/editor.ts",
+        "path": "src/components/atoms/editor.ts",
         "lines": "1-8",
         "supports": "Editor-only barrel exposes AssetControl, AssetTile and FileDropZone as distinct exports."
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "258-270",
         "supports": "Only current direct AssetControl call site; maps CMS field props and callbacks inside FormField."
       }
@@ -112,32 +112,32 @@
     },
     "sourceEvidence": [
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "8-68",
         "supports": "Asset kind resolution, extension precedence, icon and noun helpers."
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "84-133",
         "supports": "Local states, value-change reset, empty writable and empty read-only behavior."
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "135-194",
         "supports": "Populated preview/fallback, dimension and size details, Open link, actions and rejection note."
       },
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "lines": "8-142",
         "supports": "Actual FileDropZone child API and behavior; dependency owned by file_drop_zone."
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+        "path": "src/components/atoms/asset-tile.tsx",
         "lines": "1-215",
         "supports": "AssetTile compound parts used by AssetControl."
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "258-270",
         "supports": "Parent composition."
       }
@@ -155,12 +155,12 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:258-270",
+      "path": "src/components/editor/field-control.tsx:258-270",
       "fact": "Only direct consumer found. FormField owns visible label, help description, error and required presentation; FieldControl maps CMS field state into the AssetControl props. Required is omitted for a read-only field.",
       "exactJsx": "<FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>\n  <AssetControl accept={field.accept} inputId={uploadId} isUploading={uploadingField === field.key} label={field.label} onClear={() => onUpdateValue(field.key, \"\")} onFile={(file) => onAssetUpload(field, file)} readOnly={fieldReadOnly} value={String(value)} />\n</FormField>"
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts:1-8",
+      "path": "src/components/atoms/editor.ts:1-8",
       "fact": "Editor-only barrel exports AssetControl, FileDropZone and AssetTile separately. The dropzone is also directly composed in image-controls.tsx and media-controls.tsx, so it is a shared dependency rather than an AssetControl part/export."
     }
   ],

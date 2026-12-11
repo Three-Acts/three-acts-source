@@ -5,14 +5,14 @@
     "name": "AssetTile.RejectedNote",
     "kind": "public compound member; not a separately exported React component",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/asset-tile.tsx",
-      "apps/cms/src/components/atoms/editor.ts",
-      "apps/cms/src/theme.css",
-      "apps/cms/src/components/atoms/file-drop-zone.tsx",
-      "apps/cms/src/components/atoms/image-card.tsx",
-      "apps/cms/src/components/atoms/image-controls.tsx",
-      "apps/cms/src/components/atoms/media-controls.tsx",
-      "apps/cms/src/components/atoms/asset-field.tsx"
+      "src/components/atoms/asset-tile.tsx",
+      "src/components/atoms/editor.ts",
+      "src/theme.css",
+      "src/components/atoms/file-drop-zone.tsx",
+      "src/components/atoms/image-card.tsx",
+      "src/components/atoms/image-controls.tsx",
+      "src/components/atoms/media-controls.tsx",
+      "src/components/atoms/asset-field.tsx"
     ],
     "sourceEvidence": [
       "asset-tile.tsx:160-174 defines private RejectedNote; :188-200 exposes it as AssetTile.RejectedNote.",
@@ -24,7 +24,7 @@
     "publicApi": {
       "compoundAccess": "AssetTile.RejectedNote",
       "memberDefinition": "function RejectedNote({ id, visible }: { id?: string; visible: boolean })",
-      "fromEditorBarrel": "AssetTile is exported from apps/cms/src/components/atoms/editor.ts; access this member through that compound object.",
+      "fromEditorBarrel": "AssetTile is exported from src/components/atoms/editor.ts; access this member through that compound object.",
       "separateHelper": "rejectedNoteId(inputId: string) is separately exported from asset-tile.tsx, but editor.ts does not re-export it.",
       "notExposed": "The RejectedNote function, its props type, message text, and message style are not separately exported/configurable. No children, message, className, role, or color props."
     },
@@ -69,7 +69,7 @@
       "effect": "Removes paragraph browser margins."
     },
     "spacing": "The paragraph itself adds no padding or margin. Typical caller wrapper uses gap-1.5 (6px); ImageGalleryControl has an outer gap-2 (8px). Keep caller spacing outside the note.",
-    "sourceTokenEvidence": "apps/cms/src/theme.css:43 and :62-64; foundation token inventory docs/design-system/triads/foundations/code.json; semantic Figma mapping docs/design-system/triads/foundations/verify.json:405."
+    "sourceTokenEvidence": "src/theme.css:43 and :62-64; foundation token inventory docs/design-system/triads/foundations/code.json; semantic Figma mapping docs/design-system/triads/foundations/verify.json:405."
   },
   "callerCompositions": {
     "typicalAdjacentPattern": "<div className=\"grid gap-1.5\">\n  <FileDropZone describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined} inputId={inputId} ... />\n  <AssetTile.RejectedNote id={rejectedNoteId(inputId)} visible={hasRejectedFile} />\n</div>",

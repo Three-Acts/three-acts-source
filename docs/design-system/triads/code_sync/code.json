@@ -53,8 +53,8 @@
     "buttonLoading": {
       "finding": "Button has no loading prop or component Loading state. A loading presentation is caller composition: the login call site disables Button and swaps its child label while isLoading is true.",
       "exactJsx": "<Button className=\"mt-2 w-full\" disabled={isLoading} size=\"md\" type=\"submit\" variant=\"primary\">{isLoading ? \"Signing in…\" : \"Log in\"}</Button>",
-      "source": "apps/cms/src/screens/login-screen.tsx:68-70",
-      "apiEvidence": "apps/cms/src/components/atoms/button.tsx:6-14 defines native button props plus render, size, and variant; no loading prop."
+      "source": "src/screens/login-screen.tsx:68-70",
+      "apiEvidence": "src/components/atoms/button.tsx:6-14 defines native button props plus render, size, and variant; no loading prop."
     }
   },
   "currentLedgerReferences": {
@@ -98,12 +98,12 @@
       "supports": "Review proof requirements and the separate plan-blocked Code Connect capability."
     },
     {
-      "path": "apps/cms/src/components/atoms/button.tsx",
+      "path": "src/components/atoms/button.tsx",
       "lines": "6-14",
       "supports": "Button's declared props/defaults and absence of a loading prop."
     },
     {
-      "path": "apps/cms/src/screens/login-screen.tsx",
+      "path": "src/screens/login-screen.tsx",
       "lines": "68-70",
       "supports": "Loading as caller composition: disabled plus conditional child label."
     },

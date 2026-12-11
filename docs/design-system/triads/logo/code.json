@@ -13,7 +13,7 @@
       "Brand/Wordmark"
     ],
     "declaredSourcePaths": [
-      "apps/cms/src/components/atoms/logo.tsx"
+      "src/components/atoms/logo.tsx"
     ],
     "ledgerLookupOnly": {
       "source": "docs/design-system/figma-state.json",
@@ -30,9 +30,9 @@
       "key": "Icon/Brand",
       "semantic": "Three Acts symbol mark",
       "source": {
-        "path": "apps/cms/src/components/atoms/logo.tsx",
+        "path": "src/components/atoms/logo.tsx",
         "lines": "3-22",
-        "barrelExport": "apps/cms/src/components/atoms/index.ts:22",
+        "barrelExport": "src/components/atoms/index.ts:22",
         "publicExport": "Named React function Logo; no separately exported BrandIcon/IconBrand component."
       },
       "api": {
@@ -60,9 +60,9 @@
       },
       "tokensAndColor": {
         "sourceUtility": "text-cms-text",
-        "token": "--color-cms-text = #EFEFEE in apps/cms/src/theme.css:23",
+        "token": "--color-cms-text = #EFEFEE in src/theme.css:23",
         "inheritance": "SVG paths use currentColor, so the default class paints the mark in cms-text; caller className can override text color.",
-        "themeLimit": "apps/cms/src/styles.css:5-9 sets color-scheme: dark and the CMS theme has no light palette or runtime theme switch. The Logo source comment says currentColor is legible in either theme, but the inspected CMS app only defines its dark token."
+        "themeLimit": "src/styles.css:5-9 sets color-scheme: dark and the CMS theme has no light palette or runtime theme switch. The Logo source comment says currentColor is legible in either theme, but the inspected CMS app only defines its dark token."
       },
       "exactImplementation": "export function Logo({ alt = \"Three Acts CMS\", className }: { alt?: string; className?: string }) {\n  const decorative = alt === \"\";\n\n  return (\n    <svg\n      aria-hidden={decorative ? true : undefined}\n      aria-label={decorative ? undefined : alt}\n      className={cn(\"size-6 shrink-0 text-cms-text\", className)}\n      focusable=\"false\"\n      role={decorative ? undefined : \"img\"}\n      viewBox=\"0 0 86 86\"\n      xmlns=\"http://www.w3.org/2000/svg\"\n    >\n      <path d=\"M30.9015 51.727L21.8336 67.0794L33.0925 73.5603L41.891 57.92C42.3039 57.1859 43.3622 57.1817 43.781 57.9124L52.9652 73.9368L64.2241 67.4559L55.4844 51.7666C55.1652 51.1936 54.5595 50.8382 53.9021 50.8382H32.4611C31.82 50.8382 31.2268 51.1763 30.9015 51.727Z\" fill=\"currentColor\"/>\n      <path d=\"M56.5743 48.6997L74.4435 48.8531L74.8739 35.8913L56.4588 36.1144C55.6147 36.1249 55.0819 35.2132 55.5072 34.4862L64.8341 18.544L53.5753 12.0631L44.3172 27.4539C43.979 28.0161 43.9732 28.7168 44.3019 29.2844L55.0224 47.7975C55.3429 48.351 55.9332 48.6942 56.5743 48.6997Z\" fill=\"currentColor\"/>\n      <path d=\"M41.9273 27.9064L33.1259 12.4006L21.8671 18.8815L31.0533 34.2987C31.4844 35.0223 30.9589 35.9382 30.1148 35.9344L11.6037 35.8523L11.6037 48.8141L29.6015 49.1126C30.2588 49.1235 30.8703 48.7782 31.199 48.2105L41.9195 29.6974C42.2401 29.1439 42.243 28.4626 41.9273 27.9064Z\" fill=\"currentColor\"/>\n    </svg>\n  );\n}"
     },
@@ -73,7 +73,7 @@
         "path": "apps/web/src/components/brand/wordmark.astro",
         "lines": "1-15",
         "caller": "apps/web/src/layouts/BaseLayout.astro:8,84-88",
-        "publicExport": "Astro component imported as Wordmark by its default file import; class is the sole declared prop. It is not exported from apps/cms/src/components/atoms."
+        "publicExport": "Astro component imported as Wordmark by its default file import; class is the sole declared prop. It is not exported from src/components/atoms."
       },
       "api": {
         "props": {
@@ -115,7 +115,7 @@
   ],
   "cmsLogoCallsites": [
     {
-      "source": "apps/cms/src/screens/login-screen.tsx:20-23",
+      "source": "src/screens/login-screen.tsx:20-23",
       "fact": "Logo sits alone in a flex header with px-6 py-4; no wordmark text is adjacent."
     },
     {

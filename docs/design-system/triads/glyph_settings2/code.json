@@ -54,11 +54,11 @@
       "evidence": "lines 1-2, 9-12, 22-46; Settings2 is a LucideIcon entry for the Site tab and renders at 14px inside the interactive workspace tab button."
     },
     {
-      "path": "apps/cms/src/components/settings/site-settings-view.tsx",
+      "path": "src/components/settings/site-settings-view.tsx",
       "evidence": "lines 3, 153-161; Settings2 renders at 16px as an explicitly aria-hidden icon in the empty site-settings visual."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 14-15, 27-31; shared focusRing and forcedCurrentClass utilities used by WorkspaceTabs, not by the glyph itself."
     },
     {
@@ -134,7 +134,7 @@
         "nominalRenderedStrokePx": 1.167
       },
       {
-        "path": "apps/cms/src/components/settings/site-settings-view.tsx",
+        "path": "src/components/settings/site-settings-view.tsx",
         "lines": "153-161",
         "sizePx": 16,
         "jsx": "<Settings2 size={16} aria-hidden=\"true\" />",
@@ -186,7 +186,7 @@
       "jsx": "import { Database, FileText, Settings2 } from \"lucide-react\";\nimport type { LucideIcon } from \"lucide-react\";\n\nconst tabs: Array<{ id: WorkspaceTab; label: string; icon: LucideIcon }> = [\n  { id: \"cms\", label: \"CMS\", icon: Database },\n  { id: \"site-settings\", label: \"Site\", icon: Settings2 },\n  { id: \"page-settings\", label: \"Page\", icon: FileText }\n];\n\nexport function WorkspaceTabs({ activeTab, available, onChange }: WorkspaceTabsProps) {\n  return (\n    <nav aria-label=\"Workspace\" className=\"flex items-center gap-0.5\">\n      {tabs\n        .filter((tab) => available.includes(tab.id))\n        .map(({ id, label, icon: Icon }) => {\n          const active = id === activeTab;\n\n          return (\n            <button\n              aria-current={active ? \"page\" : undefined}\n              className={cn(\n                \"inline-flex h-6 pointer-coarse:min-h-10 items-center gap-1.5 rounded-cms px-2 text-ui transition-colors\",\n                active ? cn(\"bg-cms-raised font-medium text-cms-text\", forcedCurrentClass) : \"text-cms-muted hover:bg-cms-surface hover:text-cms-text\",\n                focusRing\n              )}\n              key={id}\n              onClick={() => onChange(id)}\n              type=\"button\"\n            >\n              <Icon size={14} />\n              {label}\n            </button>\n          );\n        })}\n    </nav>\n  );\n}"
     },
     {
-      "source": "apps/cms/src/components/settings/site-settings-view.tsx:153-161",
+      "source": "src/components/settings/site-settings-view.tsx:153-161",
       "jsx": "<div className=\"grid max-w-sm justify-items-center gap-3 text-center\">\n  <span className=\"grid size-9 place-items-center rounded-cms-lg bg-cms-surface text-cms-muted shadow-cms-control\">\n    <Settings2 size={16} aria-hidden=\"true\" />\n  </span>\n  <div className=\"grid gap-1\">\n    <p className=\"m-0 text-ui-lg font-semibold text-cms-text\">No site settings yet</p>\n    <p className=\"m-0 text-ui text-cms-subtle\">\n      Create them to set the site name, title template, and the SEO and social defaults every page falls back to.\n    </p>\n  </div>\n  <Button disabled={isCreating} onClick={handleCreate} variant=\"primary\">\n    {isCreating ? \"Creating…\" : \"Create site settings\"}\n  </Button>\n</div>"
     }
   ],

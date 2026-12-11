@@ -6,32 +6,32 @@
   "repository": "/Users/Craig/Developer/Projects/three-acts",
   "sourceOfTruth": [
     {
-      "path": "apps/cms/src/components/atoms/number-input.tsx",
+      "path": "src/components/atoms/number-input.tsx",
       "lines": "1-47",
       "evidence": "Implementation and public component props."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "14-15, 54-58, 133-155",
       "evidence": "Focus ring, surface shadow, and input classes."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-24, 34-37, 58-79, 98-100",
       "evidence": "Typography, color, radius, and shadow tokens."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "130-137, 398-403",
       "evidence": "Stored-value conversion and sole production composition."
     },
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "35-79",
       "evidence": "Label, description, required marker, validation, and error composition."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "1-13",
       "evidence": "Editor-only barrel re-export."
     },
@@ -52,7 +52,7 @@
     }
   ],
   "publicApi": {
-    "export": "Named export NumberInput from apps/cms/src/components/atoms/number-input.tsx; re-exported by apps/cms/src/components/atoms/editor.ts. It is intentionally absent from the eager atoms barrel.",
+    "export": "Named export NumberInput from src/components/atoms/number-input.tsx; re-exported by src/components/atoms/editor.ts. It is intentionally absent from the eager atoms barrel.",
     "props": [
       {
         "name": "value",
@@ -103,7 +103,7 @@
   "controlledExample": "<NumberInput onValueChange={(next) => onUpdateValue(field.key, next)} required={field.required} value={toNumberValue(value)} />",
   "exactAssembly": "<NumberField.Root className={className} format={{ useGrouping: false, maximumFractionDigits: 20 }} onValueChange={(next) => onValueChange(next)} required={required} value={value}>\n  <NumberField.Group className=\"flex items-stretch gap-1\">\n    <NumberField.Input className={cn(inputVariants(), \"flex-1 tabular-nums\")} />\n    <div className=\"flex shrink-0 flex-col pointer-coarse:flex-row gap-0.5\">\n      <NumberField.Increment aria-label=\"Increase\" className={stepper}><ChevronUp size={11} /></NumberField.Increment>\n      <NumberField.Decrement aria-label=\"Decrease\" className={stepper}><ChevronDown size={11} /></NumberField.Decrement>\n    </div>\n  </NumberField.Group>\n</NumberField.Root>",
   "callerComposition": {
-    "productionCaller": "apps/cms/src/components/editor/field-control.tsx:398-403",
+    "productionCaller": "src/components/editor/field-control.tsx:398-403",
     "composition": "FieldControl renders FormField(label=field.label, description=field.helpText, error=error, required=field.required) containing NumberInput; its callback updates field.key and its value is normalized through toNumberValue.",
     "conversion": "toNumberValue returns null for empty string/null/undefined, Number(value) for numeric-coercible values, and null for NaN. It does not reject Infinity.",
     "fieldSchema": "The shared number field is PrimitiveField metadata with no numeric min/max/step properties. The demo number field uses key=quantity, label=Number, help text 'Type a value or use the stepper buttons.'; sample stored value is 24.",

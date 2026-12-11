@@ -12,7 +12,7 @@
   "sourceParity": {
     "status": "PASS_SOURCE_CONTRACT_AND_WORKTREE",
     "currentWorktreeHash": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
-    "footerSource": "apps/cms/src/components/editor/record-editor-layout.tsx:94-96",
+    "footerSource": "src/components/editor/record-editor-layout.tsx:94-96",
     "exactImplementation": "export function Footer({ className, ...props }: ComponentPropsWithRef<\"footer\">) {\n  return <footer className={cn(\"flex shrink-0 flex-wrap items-center gap-2 border-t border-cms-line px-3 py-2\", className)} {...props} />;\n}",
     "api": "Semantic <footer> with native ComponentPropsWithRef<'footer'>, optional className, native ref/DOM props, and arbitrary optional children; no custom props, named slots, variants, local state or interaction.",
     "sourceLayout": "Row flex, shrink-0, flex-wrap, items-center, gap 8px, border-top 1px, horizontal padding 12px and vertical padding 8px. Height is content-driven and grows with wrapping. No fixed/minimum height or explicit width, background, typography, radius or shadow.",

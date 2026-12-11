@@ -238,7 +238,7 @@
           "descriptionVisible": true
         }
       ],
-      "sourcePath": "apps/cms/src/components/atoms/toast.tsx",
+      "sourcePath": "src/components/atoms/toast.tsx",
       "syncStatus": "Code ahead",
       "codeExampleMasterId": "38:56",
       "exactSourceJsxMatchesCodeArtifact": true,

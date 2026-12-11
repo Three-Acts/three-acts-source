@@ -8,27 +8,27 @@
     "gitHead": "1adbc1cf0e037800ee05dce7bfb4d53afb2e7a03",
     "files": [
       {
-        "path": "apps/cms/src/components/atoms/image-controls.tsx",
+        "path": "src/components/atoms/image-controls.tsx",
         "sha256": "704ccb0333624e76ea4a911713553731062c00ba9d25f7510adb45109902bad4"
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
       },
       {
-        "path": "apps/cms/src/components/atoms/image-card.tsx",
+        "path": "src/components/atoms/image-card.tsx",
         "sha256": "824cc9f373a549df70f9ca936dd3a8b87d809b66f7526d1e87e6c79055a9ec2e"
       },
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "sha256": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195"
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+        "path": "src/components/atoms/asset-tile.tsx",
         "sha256": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
       }
     ],
@@ -42,7 +42,7 @@
       "FileDropZone"
     ],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/image-controls.tsx"
+      "src/components/atoms/image-controls.tsx"
     ],
     "figmaNodes": {
       "ImageCard": "10:418",
@@ -54,8 +54,8 @@
     "kind": "Single-image field composition with empty, populated, and read-only states",
     "export": {
       "name": "ImageControl",
-      "path": "apps/cms/src/components/atoms/image-controls.tsx:51-125",
-      "barrel": "apps/cms/src/components/atoms/editor.ts:9",
+      "path": "src/components/atoms/image-controls.tsx:51-125",
+      "barrel": "src/components/atoms/editor.ts:9",
       "barrelExport": "ImageControl and ImageGalleryControl are re-exported from the editor-only barrel. ImageGalleryControl is a separate manifest task and is not a part of ImageControl.",
       "refForwarding": "No public root ref. The internal useMediaActionFocus hook attaches refs to the interactive wrapper and the FileDropZone Browse button.",
       "childrenOrSlots": "No children or named slots. Internal composition uses FileDropZone, ImageCard, and AssetTile.RejectedNote. Do not invent ImageControl.Root/Preview/Actions exports or separate public child components."
@@ -102,7 +102,7 @@
       "rejectedNote": "Conditional sibling below the child at the same 6px stack gap. Visual styling and note anatomy belong to AssetTile.RejectedNote.",
       "emptyReadOnlyText": "text-ui 11.5px/16px, cms-subtle (#9A9A98), zero margin. No surrounding box or dimensions are set by ImageControl.",
       "callerIcon": "20px Lucide Image with cms-muted (#A8A8A7) in the writable empty state.",
-      "semanticClasses": "ImageControl itself references text-ui and text-cms-subtle only for empty read-only text; the child components own their remaining design tokens. CMS theme values are in apps/cms/src/theme.css."
+      "semanticClasses": "ImageControl itself references text-ui and text-cms-subtle only for empty read-only text; the child components own their remaining design tokens. CMS theme values are in src/theme.css."
     },
     "constraints": [
       "Do not set a fixed wrapper height. HUG vertically and keep the source 6px gap.",
@@ -113,7 +113,7 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:159-213",
+      "path": "src/components/editor/field-control.tsx:159-213",
       "fact": "The real caller branches image and image-gallery inside FormField. ImageControl is passed fieldReadOnly and a string value because it renders its own read-only state. FieldControl handles the outer label, help text, error and required marker; those are outside ImageControl. It serializes alt edits, clears the value to an empty string, and delegates file upload to onAssetUpload.",
       "exactImageControlJsx": "<ImageControl\n  field={imageField}\n  inputId={uploadId}\n  isUploading={uploadingField === field.key}\n  onAltChange={(alt) => {\n    const current = parseImageValue(storedValue);\n    onUpdateValue(field.key, current ? serializeImageValue({ ...current, alt }) : \"\");\n  }}\n  onClear={() => onUpdateValue(field.key, \"\")}\n  onFile={(file) => onAssetUpload(imageField, file)}\n  readOnly={fieldReadOnly}\n  value={String(value ?? \"\")}\n/>",
       "outerWrapper": "Its caller composition is <FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>. The ImageGalleryControl sibling branch is a separate public composition and must not be presented as part of ImageControl."
@@ -149,17 +149,17 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "lines": "1-125",
       "supports": "ImageControl props, parse branch, internal state, child composition, rejection-note placement and focus restoration."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "159-213",
       "supports": "Real FormField caller and value/update callbacks."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "1-10",
       "supports": "Editor-only barrel exports; no app-shell barrel API."
     },
@@ -174,22 +174,22 @@
       "supports": "ImageValue shape and legacy URL parsing/serialization."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "lines": "8-142",
       "supports": "FileDropZone source contract; the component is owned by file_drop_zone."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "9-164",
       "supports": "ImageCard public props and AssetTile composition; the master is owned by image_card."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "165-180,200",
       "supports": "RejectedNote internal anatomy and the AssetTile family API."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "14-25,63-65",
       "supports": "CMS semantic color and text-ui tokens."
     },

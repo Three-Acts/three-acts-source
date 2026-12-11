@@ -1,83 +1,72 @@
 # Build a client website
 
-Start from Three Acts Web. Use Source for management, the shared API for platform operations, and the SDK for website access. The client repository owns its presentation, brand, routes, and bespoke user experience. Reuse Three Acts Supply assets where they fit the design. [Three Acts Web](https://github.com/Three-Acts/three-acts-web)
+Start with Three Acts Web for Astro routes and presentation. Source manages the site. The shared API enforces its capabilities and handles business operations. Use the SDK for website access and keep bespoke styling and interactions in the client repository. [Three Acts Web](https://github.com/Three-Acts/three-acts-web)
 
-## 1. Choose a preset and start the template
+## 1. Install and run matching checkouts
 
-Create a client repository with **Use this template**. Use Node.js 24 and install from the lockfile. The starter can render sample content without a service connection. Copy `.env.example` for local configuration. The template's README owns the exact variables and scripts. [Three Acts Web setup](https://github.com/Three-Acts/three-acts-web#readme)
+Use Node.js 24 and npm 11. Start new site code from an approved revision of the Web template. Source, API and Web each run from their repository root. Source and Web install the private SDK release pinned in their lockfiles. Source also installs the API-generated authoring release for its management screens. API installs directly with `npm ci`.
+
+For local development against an unpublished candidate, use the compatible SDK and authoring release files from the producers. In each Source and Web checkout, point the installer at their local release directory and install the lockfile. The installer verifies each archive against the SHA-256 digest in `platform-release.json`.
 
 ```sh
+THREE_ACTS_RELEASE_DIR=/absolute/path/to/releases node scripts/install-platform.mjs
 npm ci
 cp .env.example .env
 npm run dev
 ```
 
-| Website need | Template preset | API site features |
-| --- | --- | --- |
-| Public content and enquiries | `marketing` | `forms` |
-| Public content, forms, and accounts | `authenticated` | `forms,auth` |
-| Storefront, forms, and accounts | `full` | `forms,auth,commerce` |
+Use the API root's `.env.example` and `npm run dev` to start a disposable API on port 5175. Start Source in REST mode with `VITE_CMS_BACKEND=rest` and `API_ORIGIN=http://localhost:5175`. Source defaults to mock mode without configuration. Web's `CONTENT_SOURCE=mock` builds sample content without the API. [Source setup](../../README.md) · [API setup](https://github.com/Three-Acts/three-acts-api#readme) · [SDK release workflow](https://github.com/Three-Acts/three-acts-sdk#readme)
 
-Set `SITE_PRESET` explicitly in the target environment. The template defaults to `full` for existing sites. The preset selects which routes and interactive features the template builds. The API independently enforces the site's feature configuration. Publish and inspect a preview after changing either. [Platform capabilities](capabilities.md)
+## 2. Register the site and compose capabilities
 
-## 2. Register the site and connect the template
+1. Open the client workspace in Source. A Three Acts administrator creates the workspace if needed. If the site belongs to a project, use **New project** and select it in the **New site** dialog. Record the immutable workspace key and site slug. Grant workspace membership to the editors who need it.
+2. Open **Manage capabilities…** on the site's card. Save the site's required set or choose **Use platform defaults** to inherit its API configuration. An empty selection disables every optional capability. The effective set comes from the saved setting, then the site-scoped `PLATFORM_FEATURES`, then the legacy defaults. The API applies its rules to requests independently of the build. Rebuild the website after a capability change. [Capabilities and dependencies](capabilities.md)
+3. Build with `CONTENT_SOURCE=api` and `PUBLIC_WORKSPACE` set to the immutable key. Set `PUBLIC_SITE` for a named site or leave it unset for `main`. The SDK sends these as `X-Workspace` and `X-Site`. Set `VITE_SITE_URL` to the canonical website origin and `PUBLIC_MEDIA_ORIGIN` to the separate public media origin.
+4. Set `API_ORIGIN` for the template's same-origin runtime proxy and allow an optional `CONTENT_API_ORIGIN` override for published-content requests at build time. For direct browser requests, use `PUBLIC_API_URL` ending in `/api` and allow the actual website origin in API CORS. The Web build reads `GET /api/site/features` for the same site. An explicit `PUBLIC_API_URL` takes precedence, then `API_ORIGIN`. A build-only `CONTENT_API_ORIGIN` is sufficient for a site with Auth, Commerce and Forms disabled. Leave `SITE_FEATURES` and `SITE_PRESET` unset to use that set. An explicit declaration is an assertion and a mismatch fails the build. [Web environment example](https://github.com/Three-Acts/three-acts-web/blob/main/.env.example)
 
-1. Open the client workspace in Source. Ask a Three Acts staff admin to create the workspace if needed. A workspace admin can create or select a project and add the site. Use a stable site slug and the correct public origin. Give editors access through workspace membership and verify the permissions using their assigned roles.
-2. Send the immutable workspace key, site slug, chosen features, and target origins to the platform operator. The operator provisions the site's data store, sets the API's site-scoped `PLATFORM_FEATURES`, and connects the website deployment and public media origin. Existing sites retain their store and identity. Sites in the same project still maintain separate data stores and shopper identities. [Security and isolation](security.md)
-3. Set the Web environment and build a preview. Set `CONTENT_SOURCE=api`, `PUBLIC_WORKSPACE` to the immutable key, and `PUBLIC_SITE` to the registered slug. These identify the site via the SDK's `X-Workspace` and `X-Site` headers. An omitted `PUBLIC_SITE` selects `main` for legacy integrations. Set the canonical public origin with `VITE_SITE_URL` and set `PUBLIC_MEDIA_ORIGIN` to the separate HTTPS media origin. The UI's editable workspace address can change independently of these values.
-4. Use `API_ORIGIN` for the shared API origin and the same-origin runtime proxy or rewrite. Set `CONTENT_API_ORIGIN` only when the build uses a separate origin. For direct browser calls, set `PUBLIC_API_URL` to the base URL ending in `/api` and have the operator allow the actual website origin in the API's CORS configuration. [Three Acts Web environment example](https://github.com/Three-Acts/three-acts-web/blob/main/.env.example)
+| Website example | Optional capabilities |
+| --- | --- |
+| Editorial pages with no runtime functions | Empty set |
+| Marketing with enquiries | `forms` |
+| Customer portal with order history | `auth,order-history` |
+| Store with guest checkout | `commerce` |
+| Store with customer accounts | `auth,commerce`, which also enables order history |
 
-```dotenv
-SITE_PRESET=marketing
-CONTENT_SOURCE=api
-PUBLIC_WORKSPACE=example-client
-PUBLIC_SITE=main
-VITE_SITE_URL=https://www.example.com
-API_ORIGIN=https://api.example.com
-PUBLIC_MEDIA_ORIGIN=https://media.example.com
-```
+Add `analytics` where tracking is required. In mock mode, use `SITE_FEATURES` with a comma-separated list or an empty value. The legacy `SITE_PRESET` aliases are `full`, `marketing`, and `authenticated`.
 
-Source uses a separate app configuration. Run it with `VITE_CMS_BACKEND=rest` and `API_ORIGIN` for integration checks with an isolated shared API. The default mock mode is useful for UI work. Run `npm run dev` at each repository root, using the `platform/` workspace for the shared API. [Three Acts Source setup](../../README.md) · [Three Acts API workspace](https://github.com/Three-Acts/three-acts-api/tree/main/platform)
+## 3. Add editorial content and relationships
 
-## 3. Define content and build the experience
+Use the existing collections for content editors draft, preview and publish. For new additive collections, give the platform operator a site-scoped `CMS_EDITORIAL_COLLECTIONS` descriptor. It supports the `custom-` prefix, built-in title and slug fields, scalar fields, rich text, and single or ordered multiple references to editorial collections in the same site's registry. Consider a `custom-lessons` collection with a `course` reference to `custom-courses`. Source uses its regular relationship picker. [Descriptor examples and schema migrations](https://github.com/Three-Acts/three-acts-api/blob/main/schema/README.md#per-site-editorial-collections)
 
-- Start with the existing collections and site/page settings. Define reusable editorial records and relationships for content an editor should draft, preview, and publish. Keep reads in Astro's build-time loaders so the static HTML contains the published content. For a project-wide collection, ask the operator to opt in to published reads from the designated source site, then use the SDK published-content client's `listProjectRecords(collectionId)` method. Verify that consumers outside the project are denied. [Project editorial configuration](security.md#opt-in-project-editorial-reads)
-- When an existing collection cannot represent a requirement, give the API operator a collection proposal with its purpose, stable ID, fields, relationships, and publication behavior. Use the site's `CMS_EDITORIAL_COLLECTIONS` configuration for additive editorial collections. Coordinate changes to shared collections or advanced schema requirements through the API registry and migration tooling. Source reads the selected site's schema through the API. [API schema tooling](https://github.com/Three-Acts/three-acts-api/blob/main/platform/apps/api/schema/README.md)
-- Keep order, payment, inventory, account, entitlement, and progress state behind authorised operations. Model an editorial course or product description using CMS fields, and use business operations for paid access or fulfilment. Keep genuinely bespoke operations in the client application with explicit API boundaries.
-- Use the SDK's `@three-acts/sdk/content` entry point for public snapshots during builds. Use the template's scoped SDK client for forms, sign-in, account details, and commerce. Initialise any server-side client per request with the current user's credentials. Use the runtime API for current or private data and keep it out of generated HTML and browser configuration. Product pricing and checkout totals come from the API. [SDK entry points and usage](https://github.com/Three-Acts/three-acts-sdk#readme)
-- Store integration credentials, deploy hooks, signing keys, and provider settings in the authorised API environment. Upload only assets suitable for public delivery through Source's public media path. Reuse the API provider configuration when a site needs a different service. [Platform capabilities](capabilities.md)
-
-### Add an editorial collection to one site
-
-Use a JSON array of collection definitions. Give each ID a stable `custom-` prefix. The API supplies title and slug. Extension fields can be `text`, `textarea`, `number`, `boolean`, or `datetime`. Use `required: true` where a value is mandatory and `format: "rich-text"` only on `textarea`.
-
-```json
-[
-  {
-    "id": "custom-courses",
-    "label": "Courses",
-    "fields": [
-      { "key": "summary", "label": "Summary", "type": "textarea", "format": "rich-text", "required": true }
-    ]
-  }
-]
-```
-
-From the API's `platform/` directory, generate the initial provisioning SQL with the site's config file. Review it, test it against an isolated database, and apply it to the selected site's database before enabling the same JSON in that site's environment. The generator creates initial tables. For later changes to the live descriptor's fields, audit and apply an explicit schema migration and regenerate the publication function.
+For an isolated file-backed API, set the descriptor in the site's local environment. From the API root, generate initial SQL for a disposable PostgreSQL-backed fixture as follows. Changes to existing tables or published snapshots need an explicit migration.
 
 ```sh
-npm run schema:extensions -w @three-acts/api -- /absolute/path/to/extensions.json
+npm --silent run schema:extensions -- /absolute/path/to/editorial-collections.json > site-editorial-collections.sql
 ```
 
-Create a record in Source, publish it, then read `custom-courses` through the SDK's published content client at build time. Verify that another website without the extension cannot access the collection. Extension configuration supports scalar editorial fields. Ask the API owner for a reviewed registry change when the schema needs references, restricted data, or operational records.
+Exercise the relationship with real records. Create a course and lesson in Source, select the course, and publish both. Use the SDK's published content client to load both collections at build time. Join target IDs against the published rows and handle missing targets. Confirm drafts and the additional collection on a second site remain inaccessible through the first site's public build. Keep orders, payments, inventory, identity, entitlements and progress behind authorised operations. [SDK content client](https://github.com/Three-Acts/three-acts-sdk#readme)
 
-## 4. Configure discovery and consent
+## 4. Request project access only where needed
 
-Set the public origin, titles, descriptions, canonical URLs, social images, indexability, sitemap, redirects, and structured data. Verify them in the generated files and on the preview origin. Turn on tracking only after agreeing the provider, consent behavior, retention, and event schema for this site. For enquiry, registration, or purchase conversions, send an approved event after the corresponding operation succeeds. Keep form text, contact details, credentials, and session identifiers out of analytics.
+Project membership groups the sites. Keep existing site identities, databases and unrelated workflows. Ask the platform operator to opt in to a named sharing policy for sites already assigned to the same explicit project.
 
-## 5. Verify a preview, publish, and hand over
+- **Published editorial** selects an owning site and a collection allowlist. Call `listProjectRecords(collectionId)` from the SDK at build time. Verify an unrelated site cannot read the project view.
+- **Shopper accounts and orders** use an explicit shop owner and member list. For a new, empty member portal, enable `auth,order-history` and leave `commerce` off. The owner runs checkout and manages the shared data in Source. Verify the same shopper can sign in at both sites and see their eligible order history. Exercise rejected token reuse between sites and confirm unverified guest order contact data stays private. Existing local shopper records require migration review before linking a portal.
 
-Run the template checks and serve the generated output. Exercise dynamic behavior against a scoped development or staging API with test credentials. Use the target host's API rewrites or the template's development proxy for those calls.
+The operator owns the storage and sharing configuration. [Project boundaries and configuration](security.md)
+
+## 5. Wire dynamic actions and metadata
+
+- **Forms.** Keep the existing contact, newsletter and enquiry forms where applicable. For additional site forms, use a scoped `PLATFORM_FORMS` descriptor. Read an enabled definition with the SDK's `website.forms.definition(formId)` call and send its revision with the answers. Rebuild or refresh the form definition after a stale-revision response. Verify Source's **Forms** area shows the saved fields to authorised editors and that answers stay out of published content, logs and analytics. [API form contracts](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md)
+- **Media.** Use public media for files intended for visitors. Draft files uploaded to a public bucket can be read by URL. Use **Assets → Private files** in Source for editor-restricted files. Enable `PRIVATE_MEDIA_LOCAL=1` on an isolated local API and verify a scoped editor can open a file while an unrelated editor or anonymous visitor is denied. Keep private asset links out of generated HTML and public snapshots. [Media and credentials](security.md)
+- **Checkout.** Request current cart prices through the API. If the quote advertises hosted payment, use the SDK's `startCheckout` and keep the same idempotency key when retrying the same request. Follow the API's approved HTTPS redirect for a pending attempt and query the API for status on return. Display the persisted status. The API verifies provider webhooks and owns reconciliation and settlement. Use mock payments or the loopback Stripe fixture for local proof. [API finance contracts](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md)
+- **SEO and analytics.** Configure the canonical URL, titles, social metadata, redirects and indexing in the site settings. Inspect the generated sitemap, robots directives and canonical links. If `analytics` is enabled, select the provider in Source, publish to update the built configuration, and exercise visitor opt-in and withdrawal. Keep form answers, customer identifiers and raw URLs with query strings or fragments out of tracking. [Web analytics](https://github.com/Three-Acts/three-acts-web/blob/main/docs/analytics.md)
+
+The SDK's content client reads published snapshots during the build. Use the scoped runtime client for enabled browser operations. Use a request-local server client for authenticated server-side calls. Keep private data out of generated files and signing keys out of browser configuration. [SDK entry points](https://github.com/Three-Acts/three-acts-sdk#readme)
+
+## 6. Verify and hand over the code
+
+Run the Web checks and serve the generated site. For runtime interactions, use the development proxy or a disposable API fixture with the correct scoped settings. From the API root, run the shared integration suite. Run Source's REST browser suite for changes to the management experience. [Integration setup](https://github.com/Three-Acts/three-acts-api/blob/main/integration/README.md) · [Source browser checks](../../README.md#verify)
 
 ```sh
 npm run typecheck
@@ -89,11 +78,10 @@ npm run preview
 
 | Check | Evidence to keep |
 | --- | --- |
-| Static availability | A published page is present in `dist/` and renders when the shared API is stopped. A staging draft is absent from the generated HTML. |
-| Capability match | The correct routes and navigation are present for the preset. An API website with a feature turned off refuses that feature's calls. |
-| Forms and accounts | A test submission reaches the correct site in Source. If accounts are enabled, a test user signs in, can see only their own data, and can sign out. A different workspace or site cannot use that session to read private data. |
-| Commerce, where enabled | Use the API's test payment configuration. Verify an API quote, checkout, the resulting order, and the denied cross-site order lookup. Record the actual provider tested. |
-| Presentation and discovery | Check mobile and desktop navigation and form states, keyboard focus, assets, canonical URLs, sitemap, indexing settings, and permitted tracking. |
-| Publish and deployment | In Source, save a test edit, queue it, and publish. Confirm the selected site's rebuild starts, the new deployment reaches Ready, and its HTML contains the edit. Verify another site's content is unaffected. |
+| Static build | Published HTML, sitemap and public assets serve from the build after the local API stops. A draft stays absent. |
+| Capability match | Enabled routes and islands appear, unrelated routes and API calls stay absent, and a mismatch with API capabilities fails the build. |
+| Dynamic flows | Exercise real browser interactions for the enabled features. Check accepted and rejected requests, site and session boundaries, and keyboard use on desktop and mobile. |
+| Publishing | Queue and publish an edit through Source. Use a loopback deployment fixture to check the selected site's rebuild trigger and status. Verify that a fresh static build contains the change. |
+| Provider limits | Record the exact environment, fixture or provider, and the behavior actually observed. Successful local fixtures leave hosted setup and live-provider acceptance pending. |
 
-Use **Publishing** in Source to confirm the registered domain and deployment status. If publication succeeds and the build fails, inspect the deployment log before rebuilding. The previous static deployment can still serve visitors while a rebuild is pending or fails. Keep the exact revisions, preset, workspace and site keys, browser or HTTP evidence, and any hosted checks still pending in the handoff. [Platform migration and rollback](migration.md)
+Record exact repository revisions, capability configuration, site context and test results. For a later authorised launch, use the migration runbook for hosted bindings, recovery and the live acceptance gate. [Migration and rollback](migration.md)

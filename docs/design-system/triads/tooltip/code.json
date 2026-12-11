@@ -17,17 +17,17 @@
     "hashScope": "Current working-tree bytes at artifact creation; locators below are current one-based source line numbers.",
     "files": [
       {
-        "path": "apps/cms/src/components/atoms/tooltip.tsx",
+        "path": "src/components/atoms/tooltip.tsx",
         "sha256": "4d514fd65a3ab8fb37b70436d40f0b4d51ac9398a47bcb3bdc9969c88b1e85f6",
         "locators": "1-33"
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "sha256": "983eb5a8dd3d95b8b7a163e5556098a31e7866ccfd03404590540349c5132898",
         "locators": "20-24"
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "sha256": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
         "locators": "63-67"
       },
@@ -37,57 +37,57 @@
         "locators": "1-28"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "locators": "9-25, 58-80, 98-100"
       },
       {
-        "path": "apps/cms/src/styles.css",
+        "path": "src/styles.css",
         "sha256": "f03eecd21d4cb2e2199cdc282c29f5bb5de6528aa926db3b48329ce5fa4bf6af",
         "locators": "1-10, 40-59"
       },
       {
-        "path": "apps/cms/src/app.tsx",
+        "path": "src/app.tsx",
         "sha256": "18cc46c4ed4c7d078eca5af8029aec9558a26fe63ea15ea0a0685fbf070126af",
         "locators": "9-22"
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
         "locators": "553-561, 784-798, 823-835, 1061-1068"
       },
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
         "locators": "130-132, 325-340, 410-472"
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
         "locators": "350-367"
       },
       {
-        "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+        "path": "src/components/workspace/record-list-pane.tsx",
         "sha256": "5a30fc341d4fc801795860a5ee23ecfad10227ae7d10881d7b19602ed418143e",
         "locators": "17-24, 32-41, 49-83"
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+        "path": "src/components/settings/page-settings/page-list.tsx",
         "sha256": "65aa9c1639aa5586f1ebb1d41884834444bb6cd05263c7caba923ed85bdbfbef",
         "locators": "76-83"
       },
       {
-        "path": "apps/cms/src/components/atoms/status.tsx",
+        "path": "src/components/atoms/status.tsx",
         "sha256": "f7cdf47be24d139403cbda1b220dfb401f64029289028d03140215983a784559",
         "locators": "9-23, 65-90"
       },
       {
-        "path": "apps/cms/src/components/workspace/record-table.tsx",
+        "path": "src/components/workspace/record-table.tsx",
         "sha256": "aaa2268d9eebd78d584b8e5b26e52a3f864090e16fa66e63b75f6c3dc30cd86a",
         "locators": "300-318"
       },
       {
-        "path": "apps/cms/src/components/editor/reference-control.tsx",
+        "path": "src/components/editor/reference-control.tsx",
         "sha256": "42c09cf1826c8d7c73af33e5549fd1e6996f8fe014b223746a422a38e51cad6c",
         "locators": "55-71"
       },
@@ -101,8 +101,8 @@
   "publicApi": {
     "import": "import { Tooltip } from \"../atoms\";",
     "implementationExport": "Tooltip",
-    "implementationExportPath": "apps/cms/src/components/atoms/tooltip.tsx",
-    "barrelExportPath": "apps/cms/src/components/atoms/index.ts",
+    "implementationExportPath": "src/components/atoms/tooltip.tsx",
+    "barrelExportPath": "src/components/atoms/index.ts",
     "propsTypeVisibility": "TooltipProps is a private, non-exported type alias. Tooltip and TooltipProvider are separate public function exports from tooltip.tsx and the atoms barrel.",
     "props": {
       "children": {
@@ -131,12 +131,12 @@
   "composition": {
     "exactWrapperAssembly": "<BaseTooltip.Root>\n  <BaseTooltip.Trigger render={children} />\n  <BaseTooltip.Portal>\n    <BaseTooltip.Positioner className=\"z-70\" side={side} sideOffset={6}>\n      <BaseTooltip.Popup className={cn(popupClass, \"max-w-60 rounded-cms px-2 py-1 text-ui text-cms-muted\")}>\n        {content}\n      </BaseTooltip.Popup>\n    </BaseTooltip.Positioner>\n  </BaseTooltip.Portal>\n</BaseTooltip.Root>",
     "truthfulCallerExample": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:553-561",
+      "source": "src/components/editor/record-editor.tsx:553-561",
       "jsx": "<Tooltip content=\"Back to table\">\n  <BareIconButton aria-label=\"Back to table\" onClick={actions.back}>\n    <ArrowLeft size={16} />\n  </BareIconButton>\n</Tooltip>",
       "meaning": "Caller provides the visible interactive trigger, accessible name and action. Tooltip provides popup content. Do not model the child as an internal Tooltip button."
     },
     "richContentExample": {
-      "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx:130-132",
+      "source": "src/components/rich-text/rich-text-editor.tsx:130-132",
       "jsx": "<Tooltip content={<span>{label} <span className=\"text-cms-subtle\">{shortcut}</span></span>} side=\"top\">{children}</Tooltip>",
       "meaning": "Popup content is arbitrary ReactNode composition, not text-only."
     },
@@ -186,42 +186,42 @@
   },
   "actualCallers": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "556-560, 786-788, 793-797, 828-833, 1063-1067",
       "uses": "Default-side text tips on back/save/dismiss controls; left-side READ_ONLY_HINT over an inline Lock/read-only label; includes disabled Button and loading-screen back compositions."
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "lines": "130-132, 327-340, 410-472",
       "uses": "Top-side toolbar tips; popup can combine a label and subtle shortcut span; caller supplies toolbar button trigger."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "361-367",
       "uses": "Left-side field hint over inline SVG icon and screen-reader-only hint text."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "path": "src/components/workspace/record-list-pane.tsx",
       "lines": "36-41, 49-83",
       "uses": "Default-side create button and right-side full status summary around an entire row button. The status is also placed in an aria-describedby element outside the button."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+      "path": "src/components/settings/page-settings/page-list.tsx",
       "lines": "81-83",
       "uses": "Conditional right-side full status summary on a row button."
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "lines": "65-89",
       "uses": "Default-side live-marker hint around the marker in compact and full status badges."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "lines": "310-316",
       "uses": "Dynamic template-string missing-reference explanation around truncated inline text, icon and screen-reader-only label."
     },
     {
-      "path": "apps/cms/src/components/editor/reference-control.tsx",
+      "path": "src/components/editor/reference-control.tsx",
       "lines": "61-69",
       "uses": "Default-side explanation around a decorative live-status dot in trailing option content."
     }

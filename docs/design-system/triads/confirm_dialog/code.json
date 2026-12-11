@@ -8,14 +8,14 @@
     "repository": "/Users/Craig/Developer/Projects/three-acts"
   },
   "sourcePaths": [
-    "apps/cms/src/components/atoms/confirm-dialog.tsx",
-    "apps/cms/src/components/atoms/button.tsx",
-    "apps/cms/src/components/atoms/styles.ts",
-    "apps/cms/src/theme.css",
-    "apps/cms/src/components/atoms/modal.tsx"
+    "src/components/atoms/confirm-dialog.tsx",
+    "src/components/atoms/button.tsx",
+    "src/components/atoms/styles.ts",
+    "src/theme.css",
+    "src/components/atoms/modal.tsx"
   ],
   "publicApi": {
-    "export": "Named export ConfirmDialog from apps/cms/src/components/atoms/confirm-dialog.tsx; re-exported by apps/cms/src/components/atoms/index.ts.",
+    "export": "Named export ConfirmDialog from src/components/atoms/confirm-dialog.tsx; re-exported by src/components/atoms/index.ts.",
     "propsType": {
       "name": "ConfirmDialogProps",
       "fields": {
@@ -118,33 +118,33 @@
   },
   "callerEvidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "272-305, 363-375, 1044-1047",
       "use": "One centralized dialog handles record delete, discard, reload, unpublish, and revert. Delete title is Delete ${title}?; description may warn about references and whether the record is live, then says deletion cannot be undone. Delete action is actions.delete. The exported RecordEditor.Delete trigger is a separate Button variant=danger that opens confirm('delete'). The shared dialog passes active.label/title/description/action and closes on onOpenChange(false).",
       "code": "const dialog = (\n  <ConfirmDialog\n    confirmLabel={active.label}\n    description={active.description}\n    onConfirm={() => active.action?.()}\n    onOpenChange={(open) => {\n      if (open) return;\n      setConfirmation((current) => ({ ...current, open: false }));\n      if (confirmation.kind !== \"delete\") window.setTimeout(ui.restoreFocus, 220);\n    }}\n    open={confirmation.open}\n    title={active.title}\n  />\n);\n\nexport function Delete() {\n  const { confirm } = useEditorUi();\n  const busy = useEditor(selectBusy);\n  return <Button className=\"ml-auto\" variant=\"danger\" disabled={busy} onClick={() => confirm(\"delete\")}><Trash2 aria-hidden=\"true\" size={13} />Delete</Button>;\n}"
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "504-530",
       "use": "Workspace-level bulk dialogs confirm unpublishing selected live records and deleting selected records. Delete callback prepares focus, exits selection mode, and calls list.deleteRecords(pendingDelete.ids); confirmLabel defaults to Delete for the delete dialog."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "376-377",
       "use": "Settings collection bulk-delete confirmation calls deleteRecords(pendingDeleteIds) and uses the default Delete label; the adjacent dialog is only for discarding unsaved work."
     },
     {
-      "path": "apps/cms/src/workspace/navigation.tsx",
+      "path": "src/workspace/navigation.tsx",
       "lines": "68-84",
       "use": "Navigation guard confirms discard of unsaved record/settings changes; not a destructive data deletion."
     },
     {
-      "path": "apps/cms/src/components/settings/site-settings-view.tsx",
+      "path": "src/components/settings/site-settings-view.tsx",
       "lines": "64-80",
       "use": "Site settings section switch confirms discarding unsaved edits; not a destructive data deletion."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+      "path": "src/components/settings/page-settings-view.tsx",
       "lines": "184-196",
       "use": "Page settings navigation/action confirms discarding unsaved edits; not a destructive data deletion."
     }
@@ -178,47 +178,47 @@
   ],
   "sourceEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/confirm-dialog.tsx",
+      "path": "src/components/atoms/confirm-dialog.tsx",
       "lines": "1-52",
       "evidence": "Public prop type, default label, component composition, class strings, callback order, component comment."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "10",
       "evidence": "Public re-export."
     },
     {
-      "path": "apps/cms/src/components/atoms/button.tsx",
+      "path": "src/components/atoms/button.tsx",
       "lines": "1-16",
       "evidence": "Button API and default normal/sm/type=button behavior."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "63-67, 83-116",
       "evidence": "Popup surface/motion classes, Button variants/sizing/touch targets/focus ring."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "10-100",
       "evidence": "Font, color, typography, radius, viewport width and popup-shadow tokens."
     },
     {
-      "path": "apps/cms/src/components/atoms/modal.tsx",
+      "path": "src/components/atoms/modal.tsx",
       "lines": "1-39",
       "evidence": "Distinct Modal/Dialog API and layout."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "272-305, 363-375, 1044-1047",
       "evidence": "Real record confirmation states, actual caller, trigger."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "504-530",
       "evidence": "Actual batch unpublish/delete callers."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "376-377",
       "evidence": "Actual settings collection deletion caller."
     },

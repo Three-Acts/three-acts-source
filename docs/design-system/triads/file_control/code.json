@@ -14,7 +14,7 @@
       "FileCard": "10:448"
     },
     "sourcePaths": [
-      "apps/cms/src/components/atoms/media-controls.tsx"
+      "src/components/atoms/media-controls.tsx"
     ],
     "artifactDirectory": "/Users/Craig/Developer/Projects/three-acts/output/figma/.triad-runtime/file_control",
     "mappingNote": "The manifest pairs the native FileCard target with the FileControl source task. FileCard is not a React export; verify the native target’s actual composition independently before claiming source parity."
@@ -35,20 +35,20 @@
       }
     ],
     "sourceHashesSha256": {
-      "apps/cms/src/components/atoms/media-controls.tsx": "dbbdab639e6c0319fd243e76ad96c059fac8b03b23146553f72997b2d05b8b13",
-      "apps/cms/src/components/atoms/editor.ts": "f97bfb6101a522ebe190ac00b1d4f25751c513bae4dfdf434ed95243761decb9",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-      "apps/cms/src/components/atoms/link-control.tsx": "93ac24504438d0c70e9f0e23e98238df8716526290afe1e2087645b962d4cf4e",
-      "apps/cms/src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
-      "apps/cms/src/components/atoms/file-drop-zone.tsx": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195",
-      "apps/cms/src/components/atoms/file-utils.ts": "10e2bc7dfc05e18f09e3dd60cd140fe478ceac0f23165afcef7dfd8512ac1b99",
-      "apps/cms/src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+      "src/components/atoms/media-controls.tsx": "dbbdab639e6c0319fd243e76ad96c059fac8b03b23146553f72997b2d05b8b13",
+      "src/components/atoms/editor.ts": "f97bfb6101a522ebe190ac00b1d4f25751c513bae4dfdf434ed95243761decb9",
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+      "src/components/atoms/link-control.tsx": "93ac24504438d0c70e9f0e23e98238df8716526290afe1e2087645b962d4cf4e",
+      "src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
+      "src/components/atoms/file-drop-zone.tsx": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195",
+      "src/components/atoms/file-utils.ts": "10e2bc7dfc05e18f09e3dd60cd140fe478ceac0f23165afcef7dfd8512ac1b99",
+      "src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
       "packages/cms-schema/src/types.ts": "779269efd6c8a363bf0753d707937a8f5f2e694fa5d60b728c0e099f06fd848c",
       "packages/cms-schema/src/files.ts": "e25a446cd72080d15cc18029c6e4529eabd8fb2f605271d95fcf113e8a779496"
     },
-    "fileControlSourceLocator": "apps/cms/src/components/atoms/media-controls.tsx:107-198",
+    "fileControlSourceLocator": "src/components/atoms/media-controls.tsx:107-198",
     "noProductSourceWrites": true,
     "testsRun": false
   },
@@ -56,14 +56,14 @@
     "kind": "Single-file editor control; owns rejection-note local state, but upload/value state are controlled by its caller.",
     "export": {
       "name": "FileControl",
-      "path": "apps/cms/src/components/atoms/media-controls.tsx:107-198",
+      "path": "src/components/atoms/media-controls.tsx:107-198",
       "declaration": "Named function export.",
-      "editorBarrel": "apps/cms/src/components/atoms/editor.ts:10 re-exports FileControl.",
-      "importGuidance": "Import the editor-only atom from ../atoms/editor, not the shell atoms barrel. The barrel comment in apps/cms/src/components/atoms/editor.ts:1-4 documents editor-only lazy loading.",
+      "editorBarrel": "src/components/atoms/editor.ts:10 re-exports FileControl.",
+      "importGuidance": "Import the editor-only atom from ../atoms/editor, not the shell atoms barrel. The barrel comment in src/components/atoms/editor.ts:1-4 documents editor-only lazy loading.",
       "propsType": {
         "name": "FileControlProps",
         "visibility": "Module-private; not exported.",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:107-116",
+        "source": "src/components/atoms/media-controls.tsx:107-116",
         "props": {
           "field": "FileField. Requires type='file' and bucket; optional accept controls the accepted file types.",
           "value": "string: serialized FileValue JSON or a legacy plain URL.",
@@ -88,50 +88,50 @@
   },
   "sourceBackedBehavior": {
     "filenameAndMetadata": {
-      "filenameSource": "apps/cms/src/components/atoms/file-utils.ts:63-76",
+      "filenameSource": "src/components/atoms/file-utils.ts:63-76",
       "filenameRule": "If value.fileName.trim() is nonblank, return the original value.fileName verbatim (do not trim the displayed value). Otherwise remove query/hash from src, choose the final path segment, decode it when possible, then fall back to the undecoded segment or original src.",
-      "metadataSource": "apps/cms/src/components/atoms/media-controls.tsx:9-12,152-153; apps/cms/src/components/atoms/file-utils.ts:42-56",
+      "metadataSource": "src/components/atoms/media-controls.tsx:9-12,152-153; src/components/atoms/file-utils.ts:42-56",
       "metadataRule": "Optional detail label includes formatted size first and contentType second, joined with ' • '; absent if both values are missing/falsy. Decimal units (1000-based), bytes below 1000, one decimal with .0 removed."
     },
     "branches": [
       {
         "state": "Empty / editable / idle",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:123-149",
+        "source": "src/components/atoms/media-controls.tsx:123-149",
         "rendering": "FileDropZone, 20px FileText icon, title 'Drag your file here', subtitle 'or click to browse for a file', Browse files button, hidden input; no rejection message until a file type is refused."
       },
       {
         "state": "Empty / editable / uploading",
-        "source": "apps/cms/src/components/atoms/file-drop-zone.tsx:96-140",
+        "source": "src/components/atoms/file-drop-zone.tsx:96-140",
         "rendering": "Loader2 20px with spin animation and 'Uploading…' replaces normal drop-zone contents. Dropzone min-height remains 112px (minimum); root opacity is 60%, browse/input disabled."
       },
       {
         "state": "Empty / editable / rejected",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:133-147; apps/cms/src/components/atoms/asset-tile.tsx:160-178",
+        "source": "src/components/atoms/media-controls.tsx:133-147; src/components/atoms/asset-tile.tsx:160-178",
         "rendering": "Separate RejectedNote below FileDropZone: 'That file type isn’t accepted here.' with role=alert; its id is inputId + '-rejected', passed as aria-describedby to the hidden input and Browse button."
       },
       {
         "state": "Populated / editable",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:152-196",
+        "source": "src/components/atoms/media-controls.tsx:152-196",
         "rendering": "AssetTile.Root with 96px square cms-bg icon well and 22px FileText, derived file name, optional size/contentType, Open link, Replace and Delete. A rejected note may render below the card."
       },
       {
         "state": "Populated / uploading",
-        "source": "apps/cms/src/components/atoms/asset-tile.tsx:108-149",
+        "source": "src/components/atoms/asset-tile.tsx:108-149",
         "rendering": "Populated card stays. Replace input is disabled and its label is opacity-50; Delete remains enabled in current source."
       },
       {
         "state": "Populated / read-only",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:154-192",
+        "source": "src/components/atoms/media-controls.tsx:154-192",
         "rendering": "Filename, optional metadata and Open remain; Actions containing Replace/Delete are omitted."
       },
       {
         "state": "Empty / read-only",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:123-126",
+        "source": "src/components/atoms/media-controls.tsx:123-126",
         "rendering": "Only the subtle 'No file' text appears; no dropzone."
       },
       {
         "state": "Dropzone drag-over",
-        "source": "apps/cms/src/components/atoms/file-drop-zone.tsx:75-103",
+        "source": "src/components/atoms/file-drop-zone.tsx:75-103",
         "rendering": "Dashed track border becomes accent and surface becomes raised while dragging; leaving or dropping clears the transient state."
       }
     ],
@@ -151,18 +151,18 @@
     },
     "callerCompositions": [
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx:218-255",
+        "path": "src/components/editor/field-control.tsx:218-255",
         "usage": "Main CMS file-field caller: wraps FileControl in FormField with field label/help/required and external error; id is recordId-field.key; readOnly combines whole-form readOnly and isReadOnlyField(field); isUploading compares uploadingField with field.key; onFile calls onAssetUpload(fileField,file); onClear writes an empty string."
       },
       {
-        "path": "apps/cms/src/components/atoms/link-control.tsx:159-172",
+        "path": "src/components/atoms/link-control.tsx:159-172",
         "usage": "File link with a configured bucket wraps FileControl in FormField; synthesizes FileField from key/label/bucket/accept; serializes the link href and metadata into FileValue; clear resets href/fileName/size/contentType. Without a bucket it renders a File URL input instead."
       }
     ],
     "outerFieldContext": "FileControl does not own field label, help text, required marker, external error, FormField margin, or full-field validation; these come from its caller's FormField wrapper."
   },
   "tokensAndGeometry": {
-    "source": "apps/cms/src/theme.css:1-99; apps/cms/src/components/atoms/asset-tile.tsx:36-93; apps/cms/src/components/atoms/file-drop-zone.tsx:96-121; apps/cms/src/components/atoms/styles.ts:98-119",
+    "source": "src/theme.css:1-99; src/components/atoms/asset-tile.tsx:36-93; src/components/atoms/file-drop-zone.tsx:96-121; src/components/atoms/styles.ts:98-119",
     "themeAuthority": "CMS source defines its own dark palette. Figma has Theme Dark and Light modes as design tokens, but Light is a design proposal rather than a source-backed FileControl appearance.",
     "semanticColorClasses": {
       "cms-bg": "#1A1A19 (Preview icon well)",
@@ -201,42 +201,42 @@
   },
   "sourceEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "107-198",
       "supports": "FileControl API, value state, exact branches and composition."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "1-10",
       "supports": "Editor-only re-export."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "23-56,58-93,96-201",
       "supports": "Root layout, preview, text styles, actions, link, rejection note and real AssetTile compound export."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "lines": "35-141",
       "supports": "Drag/drop, accept validation, uploading and geometry."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-utils.ts",
+      "path": "src/components/atoms/file-utils.ts",
       "lines": "6-34,42-76",
       "supports": "accept filtering, file size and filename helpers."
     },
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "5-62",
       "supports": "Caller-owned label/help/required/external error wrapper."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "218-255",
       "supports": "Main editor caller and caller-owned semantics."
     },
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx",
+      "path": "src/components/atoms/link-control.tsx",
       "lines": "159-172",
       "supports": "File-link caller."
     },
@@ -251,12 +251,12 @@
       "supports": "FileValue parser."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "1-99",
       "supports": "CMS-only dark theme and density tokens."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "98-119",
       "supports": "Button dimensions, colors, typography and coarse pointer minimums."
     }

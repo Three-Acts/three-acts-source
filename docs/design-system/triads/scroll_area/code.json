@@ -5,7 +5,7 @@
   "component": "ScrollArea",
   "sourceReadOnly": true,
   "publicApi": {
-    "export": "Named export ScrollArea from apps/cms/src/components/atoms/scroll-area.tsx; re-exported from apps/cms/src/components/atoms/index.ts:14.",
+    "export": "Named export ScrollArea from src/components/atoms/scroll-area.tsx; re-exported from src/components/atoms/index.ts:14.",
     "props": "ScrollAreaProps = Omit<ComponentPropsWithRef<typeof BaseScrollArea.Root>, 'className'> & { className?: string; viewportClassName?: string; viewportProps?: Omit<ComponentPropsWithRef<typeof BaseScrollArea.Viewport>, 'className'> & { className?: string } }. Thus Root props and its ref pass to BaseScrollArea.Root; className styles Root; viewportClassName styles Viewport; viewportProps forwards viewport DOM/base-component props, including keyboard handlers, aria labels, and viewport ref, with an independently merged className.",
     "children": "Root children are rendered inside the actual BaseScrollArea.Viewport, not alongside it. Content children are the only user-defined slot.",
     "state": "No wrapper-owned React state, event handlers, or orientation prop. The imported Base UI Root/Viewport manages scroll state. Both vertical and horizontal scrollbars are always composed internally with fixed orientations.",
@@ -13,8 +13,8 @@
     "exportsAndAnatomy": "Only ScrollArea is exported. BaseScrollArea.Root, Viewport, Scrollbar, Thumb, Corner and the local scrollbar class constant are implementation anatomy, not public exports. Do not invent separate scrollbar/viewport component exports, orientation/visibility props, or scrollbar customization props."
   },
   "implementation": {
-    "source": "apps/cms/src/components/atoms/scroll-area.tsx:1-29",
-    "exportSource": "apps/cms/src/components/atoms/index.ts:14",
+    "source": "src/components/atoms/scroll-area.tsx:1-29",
+    "exportSource": "src/components/atoms/index.ts:14",
     "baseLibrary": "@base-ui/react/scroll-area",
     "classMerge": "cn from @three-acts/utils; wrapper-added viewport classes are ordered size-full overscroll-contain, viewportClassName, then viewportProps.className. Root classes are min-h-0 followed by className. Tailwind conflicts in caller classes are resolved by cn.",
     "jsx": "export function ScrollArea({ children, className, viewportClassName, viewportProps, ...props }: ScrollAreaProps) {\n  return (\n    <BaseScrollArea.Root {...props} className={cn(\"min-h-0\", className)}>\n      <BaseScrollArea.Viewport data-scroll-viewport=\"\" {...viewportProps} className={cn(\"size-full overscroll-contain\", viewportClassName, viewportProps?.className)}>{children}</BaseScrollArea.Viewport>\n      <BaseScrollArea.Scrollbar className={cn(scrollbar, \"w-2 justify-center\")} orientation=\"vertical\">\n        <BaseScrollArea.Thumb className=\"w-full rounded-full bg-cms-track\" />\n      </BaseScrollArea.Scrollbar>\n      <BaseScrollArea.Scrollbar className={cn(scrollbar, \"h-2 flex-col justify-center\")} orientation=\"horizontal\">\n        <BaseScrollArea.Thumb className=\"h-full rounded-full bg-cms-track\" />\n      </BaseScrollArea.Scrollbar>\n      <BaseScrollArea.Corner />\n    </BaseScrollArea.Root>\n  );\n}"
@@ -36,7 +36,7 @@
         "viewportProps.className"
       ],
       "size": "size-full = width:100% and height:100% of Root by default. Caller viewport classes can override this; examples include flex sizing with h-auto and min-h-0 for a dialog body.",
-      "scrolling": "Viewport is the actual scrolling element. Base UI controls overflow; apps/cms/src/components/editor/record-editor-layout.tsx:44-52 documents Base UI setting overflow:scroll inline and making the viewport a Tab stop when content overflows. That caller overrides overflow to visible below its own 1024px breakpoint so the page scrolls instead. overscroll-contain is the wrapper's default overscroll behavior.",
+      "scrolling": "Viewport is the actual scrolling element. Base UI controls overflow; src/components/editor/record-editor-layout.tsx:44-52 documents Base UI setting overflow:scroll inline and making the viewport a Tab stop when content overflows. That caller overrides overflow to visible below its own 1024px breakpoint so the page scrolls instead. overscroll-contain is the wrapper's default overscroll behavior.",
       "content": "No padding, typography, background, border, or content layout is imposed by the wrapper. Children render directly in the viewport; callers add content wrappers/padding as needed."
     },
     "internalScrollbars": {
@@ -55,7 +55,7 @@
         "data-scrolling:opacity-100",
         "data-scrolling:delay-0"
       ],
-      "sharedClassSource": "apps/cms/src/components/atoms/scroll-area.tsx:12-13",
+      "sharedClassSource": "src/components/atoms/scroll-area.tsx:12-13",
       "vertical": "Fixed internal orientation=vertical. Scrollbar class adds w-2 (8px) and justify-center. Thumb is width 100%, rounded-full, cms-track fill.",
       "horizontal": "Fixed internal orientation=horizontal. Scrollbar class adds h-2 (8px), flex-col and justify-center. Thumb is height 100%, rounded-full, cms-track fill.",
       "visibility": "Internal scrollbar container starts at opacity 0 with an opacity transition delayed 300ms. Base UI data-hovering or data-scrolling sets opacity 100 and removes the delay. There is no wrapper prop to select scrollbar visibility or orientation. Rounded track uses 4px radius (rounded-cms); thumb is pill-rounded. Track class is transparent; thumb uses --color-cms-track (#525252). Corner is BaseScrollArea.Corner with no caller styling.",
@@ -66,13 +66,13 @@
         "class": "rounded-cms",
         "token": "--radius-cms",
         "value": "4px",
-        "source": "apps/cms/src/theme.css:77-79"
+        "source": "src/theme.css:77-79"
       },
       {
         "class": "bg-cms-track",
         "token": "--color-cms-track",
         "value": "#525252",
-        "source": "apps/cms/src/theme.css:14-20"
+        "source": "src/theme.css:14-20"
       },
       {
         "class": "m-0.5",
@@ -97,27 +97,27 @@
   },
   "callerCompositions": [
     {
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx:19-55",
+      "source": "src/components/workspace/collection-sidebar.tsx:19-55",
       "use": "A bounded column sidebar has an aside in a flex-col layout; its PanelHeader is followed by ScrollArea className='min-h-0 flex-1' and viewportClassName='px-2 pb-2'. ScrollArea children are loading copy and grouped collection buttons. This is a representative vertical navigation list composition."
     },
     {
-      "source": "apps/cms/src/components/settings/page-settings/page-list.tsx:43-85",
+      "source": "src/components/settings/page-settings/page-list.tsx:43-85",
       "use": "A flex-1/min-h-0 settings pane places a header and column header above ScrollArea className='min-h-0 flex-1'; children are status-aware page rows."
     },
     {
-      "source": "apps/cms/src/components/workspace/record-table.tsx:111-124",
+      "source": "src/components/workspace/record-table.tsx:111-124",
       "use": "ScrollArea className='min-h-0 flex-1' contains an accessible records grid with min-w-full lg:min-w-245; the inner table can be wider than the viewport, exercising internal horizontal scrolling as well as vertical scrolling."
     },
     {
-      "source": "apps/cms/src/components/atoms/modal.tsx:30-48",
+      "source": "src/components/atoms/modal.tsx:30-48",
       "use": "A height-bounded flex dialog popup places ScrollArea className='flex min-h-0 flex-1 flex-col overflow-hidden' between a fixed header and optional footer. Viewport className='min-h-0 h-auto flex-1 p-3 text-ui' lets its flex viewport shrink to the bounded body without a percentage height resolving against intrinsic content."
     },
     {
-      "source": "apps/cms/src/components/editor/record-editor-layout.tsx:43-83",
+      "source": "src/components/editor/record-editor-layout.tsx:43-83",
       "use": "Body composes ScrollArea and forwards remaining Root props plus viewportClassName/viewportProps. It adds an inner relative w-full content wrapper (for sr-only form controls) and keyboard focus-ring classes. At a caller-specific max-lg record-editor breakpoint it changes viewport overflow to visible so the page scrolls; this behavior belongs to that caller, not a ScrollArea breakpoint prop."
     },
     {
-      "source": "apps/cms/src/components/settings/page-settings-view.tsx:143-145; apps/cms/src/components/settings/site-settings-view.tsx:240; apps/cms/src/components/workspace/record-list-pane.tsx:47-87; apps/cms/src/components/workspace/publish-review.tsx:79",
+      "source": "src/components/settings/page-settings-view.tsx:143-145; src/components/settings/site-settings-view.tsx:240; src/components/workspace/record-list-pane.tsx:47-87; src/components/workspace/publish-review.tsx:79",
       "use": "Other observed uses: settings editor readable content, site settings with [overflow-anchor:none], a record-list UL and a publish-review dialog body. They use caller-owned content and flex sizing; none expose internal scrollbar props."
     }
   ],

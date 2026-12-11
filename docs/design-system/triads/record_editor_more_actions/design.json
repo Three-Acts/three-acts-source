@@ -15,16 +15,16 @@
     "sha256": "882bd05dd460db94fe52f7df0302fab5e7a0195fdf128401167c8beb22c241ec",
     "status": "complete",
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
-      "apps/cms/src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
+      "src/components/settings/redirect-settings-view.tsx": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56",
       "apps/cms/src/components/editor/settings-actions.tsx": "c4052e5ad0e5724e4b258f75621925d3710d1185a303a09e62d6e62525cf5a2d",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
       "packages/utils/src/class-names.ts": "d43b669ef881ebcf5c51379f9d86cf65d940f729eb8181e39f5550722fb5926d",
-      "apps/cms/src/lib/records.ts": "3715314397e1ad16de2f1c375b72c134d51d411ebedd9cac9c111c4fbe946489",
-      "apps/cms/src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
+      "src/lib/records.ts": "3715314397e1ad16de2f1c375b72c134d51d411ebedd9cac9c111c4fbe946489",
+      "src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
       "scripts/figma/icons.json": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd",
       "docs/design-system/figma-state.json": "3385065fc2bf82cccfd24843427936701350dbbbe218542ad35116951e891801"
     }
@@ -34,7 +34,7 @@
     "title": "RecordEditor.MoreActions",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ],
     "figmaKeys": [],
     "ownershipBoundary": "Own this source-supported contextual part and a uniquely named documentation board. The parent owns family intro/sync and global ledger integration; preserve Root, Header, Footer, Actions, Button, Menu, shared icon catalog, variables, and text/effect styles."
@@ -122,7 +122,7 @@
         "titleTextId": "170:7869",
         "syncInstanceId": "170:7870",
         "syncComponent": "Doc / Code sync",
-        "editableSourceProperty": "Source#38:4 = apps/cms/src/components/editor/record-editor.tsx",
+        "editableSourceProperty": "Source#38:4 = src/components/editor/record-editor.tsx",
         "statusProperty": "Status = Synced",
         "statusMeaning": "Manually reviewed design/source claim; no automatic synchronization or Code Connect is implied."
       },
@@ -395,8 +395,8 @@
     "publicApi": {
       "publicName": "RecordEditor.MoreActions",
       "export": {
-        "moduleNamedExport": "apps/cms/src/components/editor/record-editor.tsx:518 declares `export function MoreActions()`.",
-        "publicAccess": "apps/cms/src/components/editor/index.ts:1 exposes the entire record-editor module with `export * as RecordEditor from \"./record-editor\"`; callers use `<RecordEditor.MoreActions />`. The index does not directly re-export a standalone MoreActions binding.",
+        "moduleNamedExport": "src/components/editor/record-editor.tsx:518 declares `export function MoreActions()`.",
+        "publicAccess": "src/components/editor/index.ts:1 exposes the entire record-editor module with `export * as RecordEditor from \"./record-editor\"`; callers use `<RecordEditor.MoreActions />`. The index does not directly re-export a standalone MoreActions binding.",
         "signature": "MoreActions(): JSX.Element | null (inferred; no parameters)",
         "shape": "A contextual public part, not a separately assembled compound object. Base UI Menu.Root, Trigger, Portal, Positioner, Popup, and Item are internal implementation anatomy.",
         "props": {
@@ -412,7 +412,7 @@
       }
     },
     "implementation": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:514-551",
+      "source": "src/components/editor/record-editor.tsx:514-551",
       "exactJsx": "export function MoreActions() {\n  const { actions } = useEditorSource();\n  const { compact, confirm } = useEditorUi();\n  const collection = useEditor(selectCollection);\n  const editable = useEditor(selectEditable);\n  const autosaves = useEditor(selectAutosaves);\n  const isDirty = useEditor(selectIsDirty);\n  const busy = useEditor(selectBusy);\n  if (!compact || !collection) return null;\n  const items = [\n    ...(editable && canCreate(collection) ? [{ label: \"Duplicate\", onSelect: () => actions.duplicate() }] : []),\n    ...(editable && !autosaves && isDirty && actions.discard ? [{ label: \"Discard changes\", onSelect: () => confirm(\"discard\") }] : []),\n    { label: \"Delete\", onSelect: () => confirm(\"delete\") }\n  ];\n  return (\n    <Menu.Root>\n      {/* Vertical dots: record actions, distinct from the horizontal \"More publish options\". */}\n      <Menu.Trigger aria-label=\"More actions\" className={cn(buttonVariants({ variant: \"normal\" }), \"px-1.5\")} disabled={busy}>\n        <EllipsisVertical aria-hidden=\"true\" size={15} />\n      </Menu.Trigger>\n      <Menu.Portal>\n        <Menu.Positioner align=\"end\" className=\"z-60 outline-none\" sideOffset={4}>\n          <Menu.Popup className={cn(popupClass, \"min-w-40 p-1 text-ui\")}>\n            {items.map((item) => (\n              <Menu.Item className=\"flex cursor-default items-center rounded-cms-sm px-2 py-1.5 outline-none data-highlighted:bg-cms-raised\" key={item.label} onClick={item.onSelect}>\n                {item.label}\n              </Menu.Item>\n            ))}\n          </Menu.Popup>\n        </Menu.Positioner>\n      </Menu.Portal>\n    </Menu.Root>\n  );\n}",
       "stateSelectors": {
         "collection": "selectCollection; if missing, MoreActions returns null.",
@@ -450,19 +450,19 @@
       "catalogDistinction": "Catalog Icon/Ellipsis 17:144 is horizontal MoreHorizontal at 16px; it was not substituted. No 16px design-ahead departure was made."
     },
     "callerAndComposition": {
-      "namespacePath": "apps/cms/src/components/editor/index.ts:1",
+      "namespacePath": "src/components/editor/index.ts:1",
       "defaultLayout": {
-        "source": "apps/cms/src/components/editor/record-editor.tsx:1086-1115",
+        "source": "src/components/editor/record-editor.tsx:1086-1115",
         "jsx": "<Root>\n  <Header>\n    <Heading>\n      <Back />\n      <Title>\n        <StatusLine>\n          <SaveState />\n          <LiveState />\n          <CompactIssueNavigation />\n        </StatusLine>\n      </Title>\n    </Heading>\n    <Actions>\n      <Status />\n      <PublishActions />\n      <SaveButton />\n      <MoreActions />\n    </Actions>\n  </Header>\n  <Alerts />\n  <Content />\n  <Footer>\n    <Duplicate />\n    <Discard />\n    <Delete />\n  </Footer>\n</Root>",
         "note": "This is the source module's exported default arrangement; these are actual siblings and its Footer returns null in compact mode."
       },
       "workspaceCaller": {
-        "source": "apps/cms/src/screens/editor-pane.tsx:10-36",
+        "source": "src/screens/editor-pane.tsx:10-36",
         "jsx": "<RecordEditor.Root id=\"record-editor\">\n  <RecordEditor.Header>\n    <RecordEditor.Heading>\n      <RecordEditor.Back />\n      <RecordEditor.Title>\n        <RecordEditor.StatusLine>\n          <RecordEditor.SaveState />\n          <RecordEditor.LiveState />\n          <RecordEditor.CompactIssueNavigation />\n        </RecordEditor.StatusLine>\n      </RecordEditor.Title>\n    </RecordEditor.Heading>\n    <RecordEditor.Actions>\n      <RecordEditor.Status />\n      <RecordEditor.PublishActions />\n      <RecordEditor.SaveButton />\n      <RecordEditor.MoreActions />\n    </RecordEditor.Actions>\n  </RecordEditor.Header>\n  <RecordEditor.Alerts />\n  <RecordEditor.Content />\n  <RecordEditor.Footer>\n    <RecordEditor.Duplicate />\n    <RecordEditor.Discard />\n    <RecordEditor.Delete />\n  </RecordEditor.Footer>\n</RecordEditor.Root>",
         "note": "The caller mounts MoreActions and Footer in JSX. Compact: the menu renders and Footer returns null. Noncompact: MoreActions returns null and separate Footer parts render."
       },
       "localSourceCaller": {
-        "source": "apps/cms/src/components/settings/redirect-settings-view.tsx:270-322",
+        "source": "src/components/settings/redirect-settings-view.tsx:270-322",
         "jsx": "<RecordEditor.Provider source={editorSource}>\n  <RecordEditor.Root>\n    <RecordEditor.Header>\n      <RecordEditor.Heading>\n        <RecordEditor.Back />\n        <RecordEditor.Title>\n          <RecordEditor.StatusLine><RecordEditor.SaveState /></RecordEditor.StatusLine>\n        </RecordEditor.Title>\n      </RecordEditor.Heading>\n      <RecordEditor.Actions>\n        <RecordEditor.SaveButton />\n        <RecordEditor.MoreActions />\n      </RecordEditor.Actions>\n    </RecordEditor.Header>\n    <RecordEditor.Alerts />\n    <RecordEditor.Content />\n    <RecordEditor.Footer>\n      <RecordEditor.Duplicate />\n      <RecordEditor.Discard />\n      <RecordEditor.Delete />\n    </RecordEditor.Footer>\n  </RecordEditor.Root>\n</RecordEditor.Provider>",
         "note": "Uses RecordEditor.Provider with a local source, confirming the part is not workspace-only."
       },
@@ -474,7 +474,7 @@
     "noPublicSubparts": true,
     "manualSync": {
       "reviewedStatus": "Synced",
-      "sourcePath": "apps/cms/src/components/editor/record-editor.tsx",
+      "sourcePath": "src/components/editor/record-editor.tsx",
       "automaticSyncClaim": false
     }
   },

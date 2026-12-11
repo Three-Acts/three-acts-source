@@ -41,7 +41,7 @@
     },
     "sourceCallsites": [
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "lines": "118-120",
         "sizePx": 12,
         "jsx": "<Upload aria-hidden=\"true\" size={12} />",
@@ -168,7 +168,7 @@
       "sourceNote": {
         "id": "138:865",
         "name": "Source behavior · Upload",
-        "characters": "Source: apps/cms/src/components/atoms/file-drop-zone.tsx:118-121. FileDropZone/Button supplies browsing and the visible name; Upload is decorative. This Figma specimen uses the linked 16×16 master; source sets size={12} (Design ahead)."
+        "characters": "Source: src/components/atoms/file-drop-zone.tsx:118-121. FileDropZone/Button supplies browsing and the visible name; Upload is decorative. This Figma specimen uses the linked 16×16 master; source sets size={12} (Design ahead)."
       },
       "editableSourceExample": {
         "id": "138:866",

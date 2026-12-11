@@ -58,6 +58,24 @@ async page => {
     await current('Ecommerce');
     check(await area('People').isVisible(), 'returning to a full configuration restores People');
 
+    response = { status: 200, json: { ok: true, data: { ...full.data, managesShopAccounts: false } } };
+    await open('project-portal', 'people');
+    await current('CMS');
+    check(await area('People').count() === 0 && await area('Ecommerce').isVisible(), 'a project portal never exposes the owning site’s People panel');
+
+    const seoSetting = editor.locator('[data-settings-field="allowIndexing"]');
+    const analyticsProvider = editor.locator('[data-settings-field="analyticsProvider"]');
+    response = { status: 200, json: { ok: true, data: { features: ['forms'], managesAnalytics: false } } };
+    await open('analytics-disabled', 'settings/analytics');
+    await seoSetting.waitFor();
+    check(await analyticsProvider.count() === 0, 'a site with analytics disabled keeps SEO but hides its provider setting');
+
+    response = { status: 200, json: { ok: true, data: { features: ['analytics'] } } };
+    await open('analytics-enabled', 'settings/analytics');
+    await seoSetting.waitFor();
+    await analyticsProvider.waitFor();
+    check(await analyticsProvider.isVisible(), 'an analytics-enabled site shows the published provider controls');
+
     response = { status: 404, json: { ok: false, error: { code: 'not_found', message: 'API route not found.' } } };
     await open('legacy', 'people');
     await current('People');

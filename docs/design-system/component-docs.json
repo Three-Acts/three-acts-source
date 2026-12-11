@@ -8,7 +8,7 @@
         "Field/Error",
         "Field/ReadOnly"
       ],
-      "source": "apps/cms/src/components/atoms/form-field.tsx",
+      "source": "src/components/atoms/form-field.tsx",
       "description": "Exported FormField wrapper; label, help, error, required state and a control child.",
       "code": "<FormField label=\"Title\" description=\"Shown in search.\" required error={error}><Input value={value} onChange={onChange} /></FormField>",
       "syncNotes": "Required/error/read-only are passed as props or child control state; there are no exported subcomponents named Default/Required/Error/ReadOnly. Field label association is automatic for Base UI fields; use htmlFor/labelId for controls requiring explicit wiring."
@@ -18,7 +18,7 @@
       "keys": [
         "Textarea"
       ],
-      "source": "apps/cms/src/components/atoms/textarea.tsx",
+      "source": "src/components/atoms/textarea.tsx",
       "description": "Exported textarea wrapper accepting native textarea props and className.",
       "code": "<Textarea value={value} onChange={event => setValue(event.target.value)} className=\"min-h-22 w-full\" />",
       "syncNotes": "Height classes are caller-specified; the wrapper itself does not define compact/long variants."
@@ -28,7 +28,7 @@
       "keys": [
         "NumberInput"
       ],
-      "source": "apps/cms/src/components/atoms/number-input.tsx",
+      "source": "src/components/atoms/number-input.tsx",
       "description": "Controlled numeric input with increment/decrement controls; stores number|null.",
       "code": "<NumberInput value={value} onValueChange={setValue} required={field.required} />",
       "syncNotes": "Use onValueChange (number|null), not a native input onChange. Stepper anatomy is internal."
@@ -38,7 +38,7 @@
       "keys": [
         "ReferenceControl"
       ],
-      "source": "apps/cms/src/components/editor/reference-control.tsx",
+      "source": "src/components/editor/reference-control.tsx",
       "description": "CMS-backed single-record reference picker; value is a record ID string.",
       "code": "<ReferenceControl field={field} value={value} onChange={setValue} error={error} readOnly={readOnly} />",
       "syncNotes": "Requires CMS backend context and a reference-capable field; loading, retry, status, and popup anatomy are internal."
@@ -51,7 +51,7 @@
         "ReferenceRow/Touch",
         "MultiReferenceControl/Touch"
       ],
-      "source": "apps/cms/src/components/editor/multi-reference-control.tsx",
+      "source": "src/components/editor/multi-reference-control.tsx",
       "description": "Controlled multi-reference field that composes ReferenceControl rows with a sortable list.",
       "code": "<MultiReferenceControl field={field} value={value} onChange={setValue} error={error} readOnly={readOnly} />",
       "syncNotes": "ReferenceRow is internal markup, not an export. Touch presentation is responsive styling in this component; there is no Touch prop or separate exported API."
@@ -62,7 +62,7 @@
         "LinkControl",
         "SegmentedSwitch"
       ],
-      "source": "apps/cms/src/components/atoms/link-control.tsx",
+      "source": "src/components/atoms/link-control.tsx",
       "description": "Controlled link editor supporting URL, page, section, item and file destinations.",
       "code": "<LinkControl field={field} value={value} inputId={inputId} isUploading={isUploading} onChange={setValue} onFile={onFile} readOnly={readOnly} />",
       "syncNotes": "SegmentedSwitch is internal link-type picker markup; no exported SegmentedSwitch API/prop. Field and nested controls determine layout."
@@ -72,7 +72,7 @@
       "keys": [
         "SlugField"
       ],
-      "source": "apps/cms/src/components/editor/field-control.tsx",
+      "source": "src/components/editor/field-control.tsx",
       "description": "Slug-field branch of FieldControl; editable slug can be generated from title and locked when referenced.",
       "code": "<FieldControl {...props} field={slugField} slugFromTitle={slugFromTitle} liveValue={liveValue} references={references} />",
       "syncNotes": "SlugField is a CMS schema type, not a standalone exported visual component. Do not present as a directly importable component; preview URL, live-change warning, lock state are internal."
@@ -82,7 +82,7 @@
       "keys": [
         "FileDropZone"
       ],
-      "source": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "source": "src/components/atoms/file-drop-zone.tsx",
       "description": "Reusable drag/drop and browse target with accept filtering and rejection callback.",
       "code": "<FileDropZone inputId={inputId} title=\"Drop a file here\" subtitle=\"or browse\" accept={field.accept} onFiles={onFiles} onRejected={onRejected} isUploading={isUploading} />",
       "syncNotes": "Props include optional multiple, disabled, uploadingLabel, icon, describedBy, browseButtonRef and className. Hidden input and browse/drop presentation are internal."
@@ -94,7 +94,7 @@
         "ImageCard/Narrow",
         "ImageCard/NoAlt"
       ],
-      "source": "apps/cms/src/components/atoms/image-card.tsx",
+      "source": "src/components/atoms/image-card.tsx",
       "description": "Single-image or gallery item card using AssetTile internals; accepts image value and upload/edit callbacks.",
       "code": "<ImageCard image={image} onAltChange={setAlt} onReplace={replace} onDelete={remove} replaceInputId={inputId} positionLabel=\"Image 1 of 3\" />",
       "syncNotes": "Narrow is CSS responsive at 520px; NoAlt corresponds to showAltText={false}. These are states/configurations of the exported ImageCard, not named exports."
@@ -104,7 +104,7 @@
       "keys": [
         "VideoCard"
       ],
-      "source": "apps/cms/src/components/atoms/media-controls.tsx",
+      "source": "src/components/atoms/media-controls.tsx",
       "description": "Video field control with empty drop zone or populated icon tile and link/actions.",
       "code": "<VideoControl field={field} value={value} inputId={inputId} isUploading={isUploading} onFile={onFile} onClear={onClear} readOnly={readOnly} />",
       "syncNotes": "VideoCard key is a Figma reference label; source export is VideoControl. Empty/populated/rejected states are internal."
@@ -114,7 +114,7 @@
       "keys": [
         "FileCard"
       ],
-      "source": "apps/cms/src/components/atoms/media-controls.tsx",
+      "source": "src/components/atoms/media-controls.tsx",
       "description": "File field control with empty drop zone or populated icon tile and link/actions.",
       "code": "<FileControl field={field} value={value} inputId={inputId} isUploading={isUploading} onFile={onFile} onClear={onClear} readOnly={readOnly} />",
       "syncNotes": "FileCard key is a Figma reference label; source export is FileControl. Empty/populated/rejected states are internal."
@@ -125,7 +125,7 @@
         "ObjectCard",
         "RepeatedObjects"
       ],
-      "source": "apps/cms/src/components/editor/structured-control.tsx",
+      "source": "src/components/editor/structured-control.tsx",
       "description": "FieldControl branch for objects and repeated primitive/object values; object rows are bordered fieldsets and use SortableList.",
       "code": "<StructuredControl {...fieldControlProps} />",
       "syncNotes": "ObjectCard and repeated-object markup are internal; select them through field.type/cardinality. Each object has its own Item header/grip/remove action; height hugs nested content. Keep object vs repeated primitive distinctions."
@@ -135,7 +135,7 @@
       "keys": [
         "RichTextEditor"
       ],
-      "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "source": "src/components/rich-text/rich-text-editor.tsx",
       "description": "Controlled rich-text editor with internally managed formatting toolbar and link popover.",
       "code": "<RichTextEditor id={id} labelledBy={labelId} describedBy={descriptionId} value={value} onChange={setValue} readOnly={readOnly} compact={compact} />",
       "syncNotes": "Toolbar/popover are internal; not separately exported. compact is a real prop. required and placeholder are optional."
@@ -155,7 +155,7 @@
       "keys": [
         "Relations"
       ],
-      "source": "apps/cms/src/components/editor/record-relations.tsx",
+      "source": "src/components/editor/record-relations.tsx",
       "description": "Shows records that reference the current record and optionally opens a referencing record.",
       "code": "<RecordRelations collectionId={collectionId} recordId={recordId} uses={uses} onOpen={openUse} />",
       "syncNotes": "Requires CMS backend context; loading/retry/list anatomy is internal. uses can be null while loading."
@@ -165,7 +165,7 @@
       "keys": [
         "TagInput"
       ],
-      "source": "apps/cms/src/components/atoms/tag-input.tsx",
+      "source": "src/components/atoms/tag-input.tsx",
       "description": "Controlled token input backed by comma-separated string; supports add, remove, deduplication and read-only mode.",
       "code": "<TagInput value={value} onChange={setValue} placeholder=\"Add a tag\u2026\" readOnly={readOnly} required={required} />",
       "syncNotes": "Wrap in FormField for visible label/help/error; token and duplicate-notice anatomy are internal."
@@ -175,7 +175,7 @@
       "keys": [
         "CodeEditor"
       ],
-      "source": "apps/cms/src/components/atoms/code-editor.tsx",
+      "source": "src/components/atoms/code-editor.tsx",
       "description": "Controlled JSON/code editor with explicit label/description IDs and read-only support.",
       "code": "<CodeEditor id={id} labelledBy={labelId} describedBy={descriptionId} value={value} onChange={setValue} readOnly={readOnly} required={required} />",
       "syncNotes": "CodeMirror editor, fold markers, gutters and syntax highlighting are internal, not exported slots."
@@ -187,7 +187,7 @@
         "SidebarItem/Hover",
         "SidebarItem/Active"
       ],
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx",
+      "source": "src/components/workspace/collection-sidebar.tsx",
       "description": "Collection navigation row generated from group data; active collection gets current-state treatment.",
       "code": "<CollectionSidebar activeCollectionId={activeId} groups={groups} isLoading={isLoading} onSelectCollection={selectCollection} />",
       "syncNotes": "No exported SidebarItem component. Default/Hover/Active are internal row states; active is driven by activeCollectionId. Counts/labels come from collection data."
@@ -197,7 +197,7 @@
       "keys": [
         "CollectionSidebar"
       ],
-      "source": "apps/cms/src/components/workspace/collection-sidebar.tsx",
+      "source": "src/components/workspace/collection-sidebar.tsx",
       "description": "Desktop CMS collection navigation region; hidden below lg breakpoint.",
       "code": "<CollectionSidebar activeCollectionId={activeId} groups={groups} isLoading={isLoading} onSelectCollection={selectCollection} />",
       "syncNotes": "Whole region is one exported component; rows and group headings are internal. Responsive hiding is CSS, not a mode prop."
@@ -230,7 +230,7 @@
         "EditorFooter",
         "ItemDetails"
       ],
-      "source": "apps/cms/src/components/editor/record-editor.tsx",
+      "source": "src/components/editor/record-editor.tsx",
       "description": "Context-driven editor parts for record header/footer and system details; parts require workspace/editor source and Root/Scope context.",
       "code": "<RecordEditor.Root><RecordEditor.Header><RecordEditor.Heading><RecordEditor.Back /><RecordEditor.Title><RecordEditor.StatusLine><RecordEditor.SaveState /><RecordEditor.LiveState /></RecordEditor.StatusLine></RecordEditor.Title></RecordEditor.Heading><RecordEditor.Actions><RecordEditor.Status /><RecordEditor.PublishActions /><RecordEditor.SaveButton /></RecordEditor.Actions></RecordEditor.Header><RecordEditor.Content /><RecordEditor.Footer><RecordEditor.Duplicate /><RecordEditor.Delete /></RecordEditor.Footer></RecordEditor.Root>",
       "syncNotes": "Keys are Figma labels for exported Header/Footer and component-managed details region. EditorHeader hugs/wraps content; no fixed 40px height. RecordEditor.Details is exported; RecordEditor.Content includes Fields, Relations, and Details by default, so do not duplicate Details unless supplying custom Content children."
@@ -243,7 +243,7 @@
         "TableRow/Hover",
         "TableRow/Selected"
       ],
-      "source": "apps/cms/src/components/workspace/record-table.tsx",
+      "source": "src/components/workspace/record-table.tsx",
       "description": "Data-driven record table with search/filter results, columns, selection, and row activation.",
       "code": "<RecordTable collection={collection} records={records} selectedIds={selectedIds} selectionMode={selectionMode} isLoading={isLoading} onSelectRecord={selectRecord} onToggleSelected={toggleSelected} onToggleSelectAll={toggleAll} />",
       "syncNotes": "Header/rows are generated internally from collection list-column schema; hover/selected are state styles, not separately exported row components. Optional focusRecordId/hasSearch/onResetView props."
@@ -254,7 +254,7 @@
         "RecordListHeader",
         "RecordListRow"
       ],
-      "source": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "source": "src/components/workspace/record-list-pane.tsx",
       "description": "Narrow open-record list showing wrapped titles and status beside the editor.",
       "code": "<RecordListPane collection={collection} records={records} selectedRecordId={selectedId} onSelectRecord={selectRecord} onCreate={create} />",
       "syncNotes": "Header/rows are internal. Source component is shown in workspace layout at narrow split/list breakpoint; no separate Header/Row export."
@@ -264,7 +264,7 @@
       "keys": [
         "EditorSection"
       ],
-      "source": "apps/cms/src/components/editor/editor-section.tsx",
+      "source": "src/components/editor/editor-section.tsx",
       "description": "Titled section wrapper for editor/settings fields with h2 or h3 heading level.",
       "code": "<EditorSection title=\"Content\" level={2}>{children}</EditorSection>",
       "syncNotes": "Only props are children, title, and level (2|3). Padding/border/heading anatomy are component-managed."
@@ -275,7 +275,7 @@
         "SiteSettingsSidebar",
         "PageSettingsSidebar"
       ],
-      "source": "apps/cms/src/components/settings/site-settings-view.tsx; apps/cms/src/components/settings/page-settings-view.tsx",
+      "source": "src/components/settings/site-settings-view.tsx; src/components/settings/page-settings-view.tsx",
       "description": "Settings navigation on desktop; narrow view replaces sidebar with a section select.",
       "code": "<SiteSettingsView collection={collection} onDirtyChange={onDirtyChange} onSaved={onSaved} redirectCollection={redirects} mediaCollection={media} />",
       "syncNotes": "No exported sidebar components; SiteSettingsSidebar/PageSettingsSidebar are Figma inventory labels for internal layout. Page settings uses its own internal navigation/layout; do not claim a common component API."
@@ -285,7 +285,7 @@
       "keys": [
         "SettingsHeader"
       ],
-      "source": "apps/cms/src/components/settings/site-settings-view.tsx; apps/cms/src/components/settings/page-settings-view.tsx",
+      "source": "src/components/settings/site-settings-view.tsx; src/components/settings/page-settings-view.tsx",
       "description": "Settings screen header uses PanelHeader with screen title or supplied publish/actions header.",
       "code": "<PanelHeader className=\"h-auto min-h-10 flex-wrap justify-between gap-y-2 py-1\"><h1 className=\"text-title font-semibold\">Settings</h1>{actions}</PanelHeader>",
       "syncNotes": "This is source-shaped JSX anatomy, not a public SettingsHeader export. SiteSettingsView/PageSettingsView own header content and settings shell; props are screen-level, not header-level."

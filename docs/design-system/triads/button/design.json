@@ -71,7 +71,7 @@
     "documentation": {
       "boardId": "41:355",
       "newStatus": "Design ahead",
-      "sourcePath": "apps/cms/src/components/atoms/button.tsx · styles.ts",
+      "sourcePath": "src/components/atoms/button.tsx · styles.ts",
       "intro": "Rewritten to match the source API, defaults, children composition, sizing, native interaction states, responsive pointer-coarse floor, and the design-ahead Loading/icon caveats.",
       "standaloneJsx": "Updated existing editable Doc/Code example to stacked <Button size=\"md\" variant=\"primary\">Publish</Button> JSX.",
       "compositionExamples": [

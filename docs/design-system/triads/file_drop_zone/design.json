@@ -478,7 +478,7 @@
     "id": "67:919",
     "name": "FileDropZone",
     "pageId": "6:272",
-    "source": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+    "source": "src/components/atoms/file-drop-zone.tsx",
     "status": "Design ahead",
     "sourceInstance": "67:922",
     "bounds": [
@@ -518,7 +518,7 @@
     "sourceSync": {
       "id": "67:922",
       "status": "Design ahead",
-      "editableSourcePath": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "editableSourcePath": "src/components/atoms/file-drop-zone.tsx",
       "iconSizeDifference": "Figma shared Icon/Upload: 16px; React source <Upload size={12} />. Local instance resize was not viable; shared Button/Icon masters were not changed."
     },
     "standaloneExample": {
@@ -671,7 +671,7 @@
     "request": "Independently recheck the shared FileDropZone master after slot paint repair. Native response: output/figma/.triad-runtime/desktop-broker/responses/0001794101912695-3dc7adb5-287f-4b7e-afb9-841d793d6343.json. Confirm slot132:3860 has no fill, still exists as the same Icon SLOT under master10:409, root child/property IDs and linked Button10:416 remain intact, HUG/no-GRID holds, and current specimen67:932 renders its 20px caller FileText icon without a white square. Also retain the source spacing proof: root gap4 + wrapper132:3866 paddingTop4 = measured 8px. Please review both the master export and specimen export recorded in screenshots."
   },
   "nativeSpacingEvidence": {
-    "source": "apps/cms/src/components/atoms/file-drop-zone.tsx:118; root gap-1 (4px) and Browse Button mt-1 (4px)",
+    "source": "src/components/atoms/file-drop-zone.tsx:118; root gap-1 (4px) and Browse Button mt-1 (4px)",
     "liveAuditPath": "/Users/Craig/Developer/Projects/three-acts/output/figma/.triad-runtime/file_drop_zone/native-spacing-audit.json",
     "inspectedAt": "2026-11-08",
     "fileKey": "KYhh7BX4OwVVbUPkaRwN7Z",

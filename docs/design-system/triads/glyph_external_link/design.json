@@ -127,13 +127,13 @@
     "design": "Canonical Figma icon master is 16×16 with 1px optical stroke.",
     "sourceCallsites": [
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "449–456",
         "sizePx": 12,
         "semantics": "Decorative icon inside a display-only URL div; parent does not navigate."
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+        "path": "src/components/settings/page-settings-view.tsx",
         "lines": "288–300",
         "sizePx": 12,
         "semantics": "Decorative icon inside an external anchor; anchor owns navigation, target=\"_blank\" and rel=\"noreferrer\"."
@@ -174,7 +174,7 @@
       "status": "Design ahead",
       "statusProperty": "Status",
       "editableSourceProperty": "Source#38:4",
-      "sourceText": "lucide-react 1.43.0 · apps/cms/src/components/editor/field-control.tsx:449–456 · apps/cms/src/components/settings/page-settings-view.tsx:288–300",
+      "sourceText": "lucide-react 1.43.0 · src/components/editor/field-control.tsx:449–456 · src/components/settings/page-settings-view.tsx:288–300",
       "automaticSyncClaim": false
     },
     "bodyText": "Public API: ExternalLink (aliases ExternalLinkIcon and LucideExternalLink), a forwardRef SVG with Lucide/SVG props and no state or action. Source defaults are a 24×24 viewBox, currentColor and strokeWidth=2 across three paths. The canonical Figma master is 16×16 at a 1px optical stroke (Design ahead). Both inspected CMS callers request size={12} (~1px stroke) and aria-hidden: FieldControl shows the glyph in a display-only URL div; Page Settings places it in an anchor that owns navigation (target=\"_blank\", rel=\"noreferrer\").",

@@ -6,7 +6,7 @@
   "manifest": {
     "entry": "toast_provider",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/toast.tsx"
+      "src/components/atoms/toast.tsx"
     ],
     "figmaKeys": [],
     "kind": "component",
@@ -16,17 +16,17 @@
     "summary": "ToastProvider is a provider plus an internal toast renderer. It is not a standalone visible Toast component API or a trigger/button API. The actual toast card is rendered privately by ToastList from Base UI manager state, in a portal viewport.",
     "evidence": [
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "54-65",
         "fact": "The exported ToastProvider wraps children in Toast.Provider and mounts Toast.Portal > Toast.Viewport > private ToastList."
       },
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "67-99",
         "fact": "ToastList and all Root/Title/Description/Close markup are private; no Toast card or trigger is exported."
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "23-23",
         "fact": "The atoms barrel exports ToastProvider, useToast, ToastOptions, and ToastTone only."
       }
@@ -39,27 +39,27 @@
         "name": "ToastProvider",
         "kind": "component",
         "signature": "ToastProvider({ children }: { children: ReactNode })",
-        "source": "apps/cms/src/components/atoms/toast.tsx:54-65",
+        "source": "src/components/atoms/toast.tsx:54-65",
         "behavior": "Wraps the app subtree in Base UI Toast.Provider (timeout=0, limit=4), then mounts a portal viewport and internal list."
       },
       {
         "name": "useToast",
         "kind": "hook",
         "signature": "useToast(): ToastApi",
-        "source": "apps/cms/src/components/atoms/toast.tsx:101-152",
+        "source": "src/components/atoms/toast.tsx:101-152",
         "behavior": "Returns a referentially stable API with push, update, and dismiss. It consumes Toast.useToastManager and therefore must be used under ToastProvider."
       },
       {
         "name": "ToastTone",
         "kind": "type",
         "signature": "'loading' | 'success' | 'error' | 'info'",
-        "source": "apps/cms/src/components/atoms/toast.tsx:9-9"
+        "source": "src/components/atoms/toast.tsx:9-9"
       },
       {
         "name": "ToastOptions",
         "kind": "type",
         "signature": "{ tone?: ToastTone; title: string; description?: string; duration?: number }",
-        "source": "apps/cms/src/components/atoms/toast.tsx:11-17",
+        "source": "src/components/atoms/toast.tsx:11-17",
         "fields": {
           "tone": "Optional; defaults to info when mapped into Base UI. Accepted values loading, success, error, info.",
           "title": "Required string.",
@@ -71,7 +71,7 @@
     "hookApi": {
       "ToastApi": {
         "visibility": "private type; returned by exported hook",
-        "source": "apps/cms/src/components/atoms/toast.tsx:19-23",
+        "source": "src/components/atoms/toast.tsx:19-23",
         "methods": [
           {
             "name": "push",
@@ -94,7 +94,7 @@
     }
   },
   "internalRenderedAnatomy": {
-    "source": "apps/cms/src/components/atoms/toast.tsx:25-29,49-99",
+    "source": "src/components/atoms/toast.tsx:25-29,49-99",
     "notPublicApi": true,
     "container": {
       "provider": "Toast.Provider timeout={0} limit={4}",
@@ -104,7 +104,7 @@
     },
     "toastCard": {
       "root": "Toast.Root per manager item, keyed by toast.id, className combines popupSurfaceClass with pointer-events-auto flex items-start gap-2.5 px-3 py-2.5 text-ui transition-[opacity,translate] duration-200 ease-out data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0",
-      "surfaceTokens": "popupSurfaceClass = rounded-cms-lg border border-cms-line-strong bg-cms-surface text-cms-text shadow-cms-popup outline-none (apps/cms/src/components/atoms/styles.ts:64-64). CMS theme defines radius 8px, text-ui 11.5px/16px, popup shadow and dark surface tokens (apps/cms/src/theme.css:14-25,63-64,76-79,98-100).",
+      "surfaceTokens": "popupSurfaceClass = rounded-cms-lg border border-cms-line-strong bg-cms-surface text-cms-text shadow-cms-popup outline-none (src/components/atoms/styles.ts:64-64). CMS theme defines radius 8px, text-ui 11.5px/16px, popup shadow and dark surface tokens (src/theme.css:14-25,63-64,76-79,98-100).",
       "toneIcon": "A 14px icon in a shrink-0 span with mt-px. loading=spinning Loader2/text-cms-pending; success=CheckCircle2/text-cms-success; error=XCircle/text-cms-danger; info=Info/text-cms-muted. Unknown Base UI type falls back to info.",
       "content": "min-w-0 flex-1; Toast.Title with m-0 font-semibold; conditional Toast.Description with m-0 mt-0.5 text-cms-muted. Typography inherits text-ui (11.5px/16px). Card height is content-driven; no fixed card height in source.",
       "close": "Toast.Close with aria-label='Dismiss notification', X icon size 13, shrink-0; compact -mr-1 -mt-0.5 p-0.5 rounded-cms-sm control, subtle text, raised hover background/text, and shared visible focusRing."
@@ -120,33 +120,33 @@
   "accurateAssembly": {
     "providerOnly": "<ToastProvider>{children}</ToastProvider>",
     "appComposition": {
-      "source": "apps/cms/src/app.tsx:6-24",
+      "source": "src/app.tsx:6-24",
       "jsx": "<ToastProvider>\n  <TooltipProvider>\n    {status === \"initializing\" ? (\n      <div className=\"grid min-h-screen place-items-center bg-cms-bg text-cms-muted\" role=\"status\">\n        Loading…\n      </div>\n    ) : user ? (\n      <CmsWorkspace onSignOut={signOut} user={user} />\n    ) : (\n      <LoginScreen error={error} isLoading={isLoading} onSignIn={signIn} />\n    )}\n  </TooltipProvider>\n</ToastProvider>"
     },
     "consumerExample": {
-      "source": "apps/cms/src/screens/cms-workspace.tsx:223-245",
+      "source": "src/screens/cms-workspace.tsx:223-245",
       "jsx": "function ErrorToasts() {\n  const toast = useToast();\n  const error = useWorkspaceState(selectError);\n  const { clearError } = useWorkspaceActions();\n\n  useEffect(() => {\n    if (!error) return;\n    const message = error;\n    window.setTimeout(() => {\n      toast.push({ tone: 'error', title: 'Something went wrong', description: message, duration: 8000 });\n    }, 0);\n    clearError();\n  }, [clearError, error, toast]);\n\n  return null;\n}",
       "note": "This is an existing consumer pattern. The app defers push from an effect because Base UI add flushes synchronously. No visual trigger is rendered by the consumer."
     }
   },
   "callerEvidence": [
     {
-      "path": "apps/cms/src/app.tsx",
+      "path": "src/app.tsx",
       "lines": "6-24",
       "fact": "ToastProvider wraps the full app including loading, workspace, and login branches; TooltipProvider is nested within it."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "223-265",
       "fact": "Private effect components call useToast and push error/success notices with durations of 8000ms/4000ms, and return null."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+      "path": "src/components/settings/page-settings-view.tsx",
       "lines": "36-40,82-91",
       "fact": "A real error toast is pushed with error tone, title, description, and 6000ms duration after deferring out of the effect/update path."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "23-23",
       "fact": "The public barrel surface is ToastProvider, useToast, ToastOptions, and ToastTone."
     }

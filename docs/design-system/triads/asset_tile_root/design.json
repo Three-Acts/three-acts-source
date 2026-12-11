@@ -127,7 +127,7 @@
     },
     {
       "nodeId": "62:3306",
-      "change": "Under parent-authorized temporary scope, set the shared Doc / Code sync instance to Status=Design ahead and Source=apps/cms/src/components/atoms/asset-tile.tsx. Its 16px Icon/RefreshCw differs from the 13px Lucide RefreshCw used by source. The current source text layer I62:3306;56:16 is named “Source module” while its editable displayed value remains the full path. No family layout, master, composition, intro, or sibling docs were changed."
+      "change": "Under parent-authorized temporary scope, set the shared Doc / Code sync instance to Status=Design ahead and Source=src/components/atoms/asset-tile.tsx. Its 16px Icon/RefreshCw differs from the 13px Lucide RefreshCw used by source. The current source text layer I62:3306;56:16 is named “Source module” while its editable displayed value remains the full path. No family layout, master, composition, intro, or sibling docs were changed."
     },
     {
       "nodeId": "133:3482",
@@ -156,7 +156,7 @@
           "62:3306",
           "62:3304"
         ],
-        "issue": "The shared family title/header metadata is temporarily patched to Design ahead with Source=apps/cms/src/components/atoms/asset-tile.tsx because the composed Replace visual uses Icon/RefreshCw at 16×16 while source uses Lucide RefreshCw at 13px.",
+        "issue": "The shared family title/header metadata is temporarily patched to Design ahead with Source=src/components/atoms/asset-tile.tsx because the composed Replace visual uses Icon/RefreshCw at 16×16 while source uses Lucide RefreshCw at 13px.",
         "handling": "Parent explicitly authorized this bounded metadata handoff. The current instance retains its editable path value and the child layer is named Source module. No master or composition changes were made. The family-level task owns final reconciliation."
       },
       {
@@ -433,7 +433,7 @@
     "Verified live 62:3313.itemSpacing=8 is bound to VariableID:6:261, collection Spacing / variable sm; the scope list includes GAP.",
     "Verified VariableID:6:217 resolves to Theme collection variable color/muted; design labels now use Theme/color/muted.",
     "Verified Root copy states root transition-opacity applies to the isDragging opacity change; isDropTarget changes accent border only.",
-    "Verified the parent-authorized family header instance reads Design ahead, source path apps/cms/src/components/atoms/asset-tile.tsx, and source child layer label Source module.",
+    "Verified the parent-authorized family header instance reads Design ahead, source path src/components/atoms/asset-tile.tsx, and source child layer label Source module.",
     "Verified Root heading 133:3482 uses existing CMS/Doc/Title at 20/28, remains HUG vertically, and retains its Theme/color/text fill binding."
   ],
   "visualReview": {
@@ -489,18 +489,18 @@
     "mainComponentId": "56:13",
     "exactValues": {
       "Status": "Design ahead",
-      "Source": "apps/cms/src/components/atoms/asset-tile.tsx"
+      "Source": "src/components/atoms/asset-tile.tsx"
     },
     "sourceLayer": {
       "id": "I62:3306;56:16",
       "name": "Source module",
-      "characters": "apps/cms/src/components/atoms/asset-tile.tsx"
+      "characters": "src/components/atoms/asset-tile.tsx"
     },
     "statusLayer": {
       "id": "I62:3306;56:15",
       "characters": "Design ahead"
     },
-    "rationale": "The composed Replace visual uses Icon/RefreshCw at 16×16 while apps/cms/src/components/atoms/asset-tile.tsx uses Lucide RefreshCw at 13px. The status remains Design ahead while this source/design size mismatch exists.",
+    "rationale": "The composed Replace visual uses Icon/RefreshCw at 16×16 while src/components/atoms/asset-tile.tsx uses Lucide RefreshCw at 13px. The status remains Design ahead while this source/design size mismatch exists.",
     "changedNodeIds": [
       "62:3306",
       "I62:3306;56:15",

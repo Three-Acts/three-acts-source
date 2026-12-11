@@ -8,10 +8,10 @@
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "revision": {
       "commit": "bef0c41925f563d8d7686595e7f156df4099c83e",
-      "worktree": "apps/cms/src/components/editor/structured-control.tsx was already modified in the worktree when this role began. Its current SHA and current source are recorded below. This role performed source review and a focused live browser check only; it did not edit product source."
+      "worktree": "src/components/editor/structured-control.tsx was already modified in the worktree when this role began. Its current SHA and current source are recorded below. This role performed source review and a focused live browser check only; it did not edit product source."
     },
     "primary": {
-      "path": "apps/cms/src/components/editor/structured-control.tsx",
+      "path": "src/components/editor/structured-control.tsx",
       "lines": "25-45, 136-171, 178-209, 256-279",
       "sha256": "a9c86a2605ff14da585f7b695e38d90e26ac3aad9bc9a934e846839b7419d095",
       "facts": [
@@ -30,7 +30,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/atoms/sortable-list.tsx",
+        "path": "src/components/atoms/sortable-list.tsx",
         "lines": "1-105",
         "sha256": "b148b6816deca5b541c7d479ef1d8698fee166e71caea953ce09b07adef2692b",
         "facts": [
@@ -41,7 +41,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "139-153",
         "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
         "facts": [
@@ -66,7 +66,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "389-402, 594-625",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
         "facts": [
@@ -74,7 +74,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "1-7, 14-25, 58-80",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "facts": [
@@ -83,13 +83,13 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/structured-control.tsx": "a9c86a2605ff14da585f7b695e38d90e26ac3aad9bc9a934e846839b7419d095",
-      "apps/cms/src/components/atoms/sortable-list.tsx": "b148b6816deca5b541c7d479ef1d8698fee166e71caea953ce09b07adef2692b",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+      "src/components/editor/structured-control.tsx": "a9c86a2605ff14da585f7b695e38d90e26ac3aad9bc9a934e846839b7419d095",
+      "src/components/atoms/sortable-list.tsx": "b148b6816deca5b541c7d479ef1d8698fee166e71caea953ce09b07adef2692b",
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
       "packages/cms-schema/src/types.ts": "779269efd6c8a363bf0753d707937a8f5f2e694fa5d60b728c0e099f06fd848c",
       "packages/cms-schema/src/studio.ts": "5b1bf0ccec5c74fe7df02ef5da6d389c57d56f4fec2b2fe0496896e89dafbbf7",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
     }
   },
   "family": {
@@ -110,7 +110,7 @@
     "publicName": null,
     "moduleExport": null,
     "actualOwner": "StructuredControl internal branch, with sorting behavior delegated to SortableList",
-    "dispatch": "FieldControl at apps/cms/src/components/editor/field-control.tsx:151 routes object fields with cardinality=multiple to StructuredControl; multiple references are handled earlier by MultiReferenceControl at line 150.",
+    "dispatch": "FieldControl at src/components/editor/field-control.tsx:151 routes object fields with cardinality=multiple to StructuredControl; multiple references are handled earlier by MultiReferenceControl at line 150.",
     "propsType": null,
     "props": {},
     "compositionInputs": {
@@ -205,7 +205,7 @@
     }
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css",
+    "source": "src/theme.css",
     "mode": "Dark-only product source; a Light Figma appearance is design-ahead and must be labeled as such.",
     "css": {
       "surface": "#232323 (--color-cms-surface)",

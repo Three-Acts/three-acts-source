@@ -315,7 +315,7 @@
       "bodyCodeSync": {
         "id": "170:8667",
         "mainComponentId": "56:9",
-        "source": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "source": "src/components/editor/record-editor-layout.tsx",
         "status": "Synced",
         "note": "Body-specific instance; distinct from Root-owned family CodeSync."
       },

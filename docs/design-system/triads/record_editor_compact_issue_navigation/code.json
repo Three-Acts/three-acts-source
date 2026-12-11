@@ -9,7 +9,7 @@
     "title": "RecordEditor.CompactIssueNavigation",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -19,11 +19,11 @@
   "sourceHashes": {
     "algorithm": "SHA-256",
     "files": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
-      "apps/cms/src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
-      "apps/cms/src/workspace/state.ts": "0ea068b1aa856e800dfcd9dd960a33a16065467835e2bff0fb9a79484d11232a"
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
+      "src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
+      "src/workspace/state.ts": "0ea068b1aa856e800dfcd9dd960a33a16065467835e2bff0fb9a79484d11232a"
     },
     "captured": "2026-11-08",
     "meaning": "Hashes identify the inspected current sources. Refresh affected source facts if any listed file changes before design or verification."
@@ -31,8 +31,8 @@
   "api": {
     "publicName": "RecordEditor.CompactIssueNavigation",
     "export": {
-      "moduleNamedExport": "apps/cms/src/components/editor/record-editor.tsx:838 declares `export function CompactIssueNavigation()`.",
-      "publicAccess": "apps/cms/src/components/editor/index.ts:1 exports the module as namespace RecordEditor; application imports use `<RecordEditor.CompactIssueNavigation />`.",
+      "moduleNamedExport": "src/components/editor/record-editor.tsx:838 declares `export function CompactIssueNavigation()`.",
+      "publicAccess": "src/components/editor/index.ts:1 exports the module as namespace RecordEditor; application imports use `<RecordEditor.CompactIssueNavigation />`.",
       "signature": "CompactIssueNavigation(): JSX.Element | null (inferred; no parameters).",
       "props": "None. No children, className, style, ref, callback, variant, or native button props are accepted or forwarded.",
       "slots": "None. The private EditorUi context and the internal Button are implementation details; there are no public subparts or child slots."
@@ -53,7 +53,7 @@
     "counterCaveat": "The displayed and accessible denominator is statusIssue.fields.length, while shared navigation progress total is the count of DOM `[data-field-error]` field roots. Fields combines status-issue fields with separate save fieldErrors. If both sources coexist or marked-field count/order differs from the status issue list, the visible counter can diverge from the navigation list. Do not imply the counter is a direct index into issue.fields without reviewing that state."
   },
   "render": {
-    "source": "apps/cms/src/components/editor/record-editor.tsx:838-847",
+    "source": "src/components/editor/record-editor.tsx:838-847",
     "exactJsx": "export function CompactIssueNavigation() {\n  const { compact, issueProgress, showErrorField } = useEditorUi();\n  const issue = useEditor(selectStatusIssue);\n  if (!compact || !issue?.fields.length) return null;\n  const next = issueProgress ? issueProgress.current % issueProgress.total + 1 : 1;\n  return (\n    <Button aria-label={`Next issue, ${next} of ${issue.fields.length}`} className=\"shrink-0 whitespace-nowrap px-2\" onClick={showErrorField}>\n      Next {next}/{issue.fields.length}\n    </Button>\n  );\n}",
     "element": "A conditional instance of the public Button component. No wrapper is rendered by CompactIssueNavigation.",
     "explicitClasses": [
@@ -65,16 +65,16 @@
   },
   "callersAndComposition": {
     "workspaceBarrel": {
-      "source": "apps/cms/src/components/editor/index.ts:1",
+      "source": "src/components/editor/index.ts:1",
       "use": "The editor barrel namespace exposes the module export as RecordEditor."
     },
     "defaultLayout": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:1087-1115",
+      "source": "src/components/editor/record-editor.tsx:1087-1115",
       "jsx": "<Root>\n  <Header>\n    <Heading>\n      <Back />\n      <Title>\n        <StatusLine>\n          <SaveState />\n          <LiveState />\n          <CompactIssueNavigation />\n        </StatusLine>\n      </Title>\n    </Heading>\n    <Actions>\n      <Status />\n      <PublishActions />\n      <SaveButton />\n      <MoreActions />\n    </Actions>\n  </Header>\n  <Alerts />\n  <Content />\n  <Footer>\n    <Duplicate />\n    <Discard />\n    <Delete />\n  </Footer>\n</Root>",
       "role": "The source module's reusable default composition. CompactIssueNavigation is a child of StatusLine, nested in Title, Heading and Header."
     },
     "workspaceCaller": {
-      "source": "apps/cms/src/screens/editor-pane.tsx:7-36",
+      "source": "src/screens/editor-pane.tsx:7-36",
       "jsx": "<RecordEditor.Root id=\"record-editor\">\n  <RecordEditor.Header>\n    <RecordEditor.Heading>\n      <RecordEditor.Back />\n      <RecordEditor.Title>\n        <RecordEditor.StatusLine>\n          <RecordEditor.SaveState />\n          <RecordEditor.LiveState />\n          <RecordEditor.CompactIssueNavigation />\n        </RecordEditor.StatusLine>\n      </RecordEditor.Title>\n    </RecordEditor.Heading>\n    <RecordEditor.Actions>\n      <RecordEditor.Status />\n      <RecordEditor.PublishActions />\n      <RecordEditor.SaveButton />\n      <RecordEditor.MoreActions />\n    </RecordEditor.Actions>\n  </RecordEditor.Header>\n  <RecordEditor.Alerts />\n  <RecordEditor.Content />\n  <RecordEditor.Footer>\n    <RecordEditor.Duplicate />\n    <RecordEditor.Discard />\n    <RecordEditor.Delete />\n  </RecordEditor.Footer>\n</RecordEditor.Root>",
       "role": "The checked application caller directly composes the namespaced part under RecordEditor.StatusLine."
     },
@@ -82,37 +82,37 @@
   },
   "evidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "179-198, 257-360",
       "supports": "Private editor UI context, compact mode, showErrorField navigation/focus algorithm, issue progress and freshness rules."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "838-847",
       "supports": "Public zero-prop export, compact/status issue render gates, dynamic counter, Button class and click callback."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "806-835, 1087-1115",
       "supports": "Related status alert behavior and DefaultLayout composition ancestry."
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1",
       "supports": "RecordEditor namespace export path."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx",
+      "path": "src/screens/editor-pane.tsx",
       "lines": "7-36",
       "supports": "Direct application composition of CompactIssueNavigation under StatusLine."
     },
     {
-      "path": "apps/cms/src/workspace/controller.ts",
+      "path": "src/workspace/controller.ts",
       "lines": "54-68",
       "supports": "RecordSessionView statusIssue and fieldErrors session selectors."
     },
     {
-      "path": "apps/cms/src/workspace/state.ts",
+      "path": "src/workspace/state.ts",
       "lines": "11, 54-70",
       "supports": "FieldError and StatusIssue shapes and documented status-action semantics."
     }

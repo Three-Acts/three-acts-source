@@ -54,23 +54,23 @@
       "evidence": "family verification status PASS with no findings"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 9-25: local CMS semantic text-color CSS variables"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 3-5, 121-130: no FileText wrapper or glyph-specific API; icon-button sizes describe the container only"
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "evidence": "lines 41-56, 108-129, 135-168: file-kind helper chooses FileText in FileDropZone and AssetTile.Icon at 20px / 22px"
     },
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx",
+      "path": "src/components/atoms/link-control.tsx",
       "evidence": "lines 11-19: page link option uses FileText in SelectOption.icon at 13px, aria-hidden"
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "evidence": "lines 128-146, 157-164: FileControl FileDropZone and AssetTile use at 20px / 22px"
     },
     {
@@ -78,7 +78,7 @@
       "evidence": "lines 179-185: file glyph appears at 14px in the muted CSV preview header"
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+      "path": "src/components/settings/page-settings-view.tsx",
       "evidence": "lines 173-180: empty settings state uses decorative 20px FileText with cms-subtle color"
     },
     {
@@ -137,7 +137,7 @@
     "sizeProp": "size sets both SVG width and height; explicit width/height override independently. strokeWidth is in 24-unit viewBox coordinates unless absoluteStrokeWidth is enabled.",
     "currentCallsites": [
       {
-        "path": "apps/cms/src/components/atoms/link-control.tsx",
+        "path": "src/components/atoms/link-control.tsx",
         "lines": "11-14",
         "sizePx": 13,
         "context": "Page link SelectOption.icon",
@@ -158,14 +158,14 @@
         "jsx": "const tabs: Array<{ id: WorkspaceTab; label: string; icon: LucideIcon }> = [\n  { id: \"page-settings\", label: \"Page\", icon: FileText }\n];\n\n<button type=\"button\">\n  <FileText size={14} />\n  Page\n</button>"
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+        "path": "src/components/settings/page-settings-view.tsx",
         "lines": "173-180",
         "sizePx": 20,
         "context": "decorative empty page-settings state",
         "jsx": "<div className=\"grid justify-items-center gap-2\">\n  <FileText aria-hidden=\"true\" className=\"text-cms-subtle\" size={20} />\n  <p className=\"m-0 text-ui text-cms-subtle\">{settings.isLoading ? \"Loading pages…\" : pages.length === 0 ? \"Add a page to edit its SEO settings.\" : \"Select a page to edit its settings.\"}</p>\n</div>"
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "41-56, 108-129, 135-168",
         "sizePx": [
           20,
@@ -175,7 +175,7 @@
         "jsx": "function renderKindIcon(kind: AssetKind, size: number) {\n  if (kind === \"image\") return <ImageIcon aria-hidden=\"true\" className=\"text-cms-muted\" size={size} />;\n  if (kind === \"video\") return <Film aria-hidden=\"true\" className=\"text-cms-muted\" size={size} />;\n  return <FileText aria-hidden=\"true\" className=\"text-cms-muted\" size={size} />;\n}\n\n<FileDropZone icon={renderKindIcon(kind, 20)} ... />\n<AssetTile.Icon>{renderKindIcon(kind, 22)}</AssetTile.Icon>"
       },
       {
-        "path": "apps/cms/src/components/atoms/media-controls.tsx",
+        "path": "src/components/atoms/media-controls.tsx",
         "lines": "128-146, 157-164",
         "sizePx": [
           20,
@@ -206,7 +206,7 @@
         "className": "text-cms-muted",
         "cssVariable": "--color-cms-muted",
         "value": "#A8A8A7",
-        "source": "apps/cms/src/theme.css:24",
+        "source": "src/theme.css:24",
         "callers": [
           "AssetField",
           "FileControl",
@@ -217,7 +217,7 @@
         "className": "text-cms-subtle",
         "cssVariable": "--color-cms-subtle",
         "value": "#9A9A98",
-        "source": "apps/cms/src/theme.css:25",
+        "source": "src/theme.css:25",
         "callers": [
           "page settings empty state"
         ]
@@ -226,7 +226,7 @@
         "className": "text-cms-text",
         "cssVariable": "--color-cms-text",
         "value": "#EFEFEE",
-        "source": "apps/cms/src/theme.css:23",
+        "source": "src/theme.css:23",
         "note": "import preview filename only, not the glyph"
       }
     ],

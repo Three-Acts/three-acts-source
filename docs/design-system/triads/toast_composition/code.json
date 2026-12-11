@@ -3,9 +3,9 @@
   "role": "code",
   "contract": {
     "classification": "Internal Toast card composition. This is not a public Toast component API and must not be documented as a compound/exported component.",
-    "sourceOfTruth": "apps/cms/src/components/atoms/toast.tsx",
+    "sourceOfTruth": "src/components/atoms/toast.tsx",
     "publicExports": {
-      "from": "apps/cms/src/components/atoms/index.ts:23",
+      "from": "src/components/atoms/index.ts:23",
       "exports": [
         "ToastProvider({ children }: { children: ReactNode })",
         "useToast(): ToastApi (inferred return type; ToastApi itself is not exported)",
@@ -42,59 +42,59 @@
   "sourceEvidence": {
     "files": [
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "9-47",
         "facts": "Tone and options types; tone-to-icon/accent mapping; fallback info tone; Base UI timeout and priority mapping."
       },
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "49-65",
         "facts": "Public ToastProvider; Base UI provider timeout=0 and limit=4; portal viewport at bottom/right 3.5 spacing units, width 80 spacing units, max width viewport-tight, reversed column and 2-unit gap."
       },
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "67-99",
         "facts": "Internal rendered card, exact JSX and description condition."
       },
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "101-152",
         "facts": "Public useToast push/update/dismiss API and per-toast timer cleanup."
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "10-20",
         "facts": "Shared focus-ring class and popupSurfaceClass tokenized surface."
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "12-83",
         "facts": "CMS theme color/type/radius tokens, including UI 11.5px/16px and 8px large radius."
       },
       {
-        "path": "apps/cms/src/app.tsx",
+        "path": "src/app.tsx",
         "lines": "6-24",
         "facts": "ToastProvider wraps the application, including workspace and login routes."
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "23-24",
         "facts": "Public exports through the atoms barrel."
       }
     ],
     "currentCallers": [
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "lines": "225-260",
         "uses": "ErrorToasts pushes error tone with title, description, 8000ms; NoticeToasts pushes success tone title-only for 4000ms."
       },
       {
-        "path": "apps/cms/src/hooks/use-settings-record.ts",
+        "path": "src/hooks/use-settings-record.ts",
         "lines": "59,136",
         "uses": "Settings record failures push error tone with title, description, 8000ms."
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+        "path": "src/components/settings/page-settings-view.tsx",
         "lines": "39,84-90",
         "uses": "Invalid page settings push error tone with title and description, 6000ms."
       },

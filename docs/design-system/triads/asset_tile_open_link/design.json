@@ -137,7 +137,7 @@
       "codeInstanceId": "133:3580",
       "editableCodeProperty": "Code#38:5",
       "exactSource": "function OpenLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {\n  return (\n    <a className={cn(\"w-fit max-w-full truncate rounded-cms px-0.5 text-ui text-cms-muted underline underline-offset-2 hover:text-cms-text\", focusRing)} href={href} rel=\"noreferrer\" target=\"_blank\" aria-label={label}>\n      {children}\n    </a>\n  );\n}",
-      "source": "apps/cms/src/components/atoms/asset-tile.tsx:152-158"
+      "source": "src/components/atoms/asset-tile.tsx:152-158"
     },
     "callerExamples": {
       "heading": "Caller usages · AssetField and VideoControl",
@@ -145,8 +145,8 @@
       "editableCodeProperty": "Code#38:5",
       "jsx": "<AssetTile.OpenLink href={value} label={`Open ${fileName} in new tab`}>Open</AssetTile.OpenLink>\n<AssetTile.OpenLink href={video.src} label={`Play ${fileName} in new tab`}>\n  Play\n</AssetTile.OpenLink>",
       "sources": [
-        "apps/cms/src/components/atoms/asset-field.tsx:175",
-        "apps/cms/src/components/atoms/media-controls.tsx:78-80"
+        "src/components/atoms/asset-field.tsx:175",
+        "src/components/atoms/media-controls.tsx:78-80"
       ],
       "policyNote": "AssetField/FileControl display Open and VideoControl displays Play. Replace/Delete are separate optional AssetTile.Actions siblings in editable compositions."
     },

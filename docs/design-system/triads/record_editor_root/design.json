@@ -48,12 +48,12 @@
     "apiDescription": "RecordEditor.Root(props: React.ComponentPropsWithRef<'section'>). Optional ordinary children and native section props. Requires WorkspaceProvider or RecordEditor.Provider source. A missing record renders nothing; use RecordEditor.Loading for the separate loading state. Consumer and internal focus refs are composed on the same section.",
     "individualRootSample": "<RecordEditor.Root id=\"record-editor\">{callerComposedParts}</RecordEditor.Root>",
     "fullComposition": {
-      "source": "apps/cms/src/screens/editor-pane.tsx:10-36",
+      "source": "src/screens/editor-pane.tsx:10-36",
       "jsx": "<RecordEditor.Root id=\"record-editor\">\n  <RecordEditor.Header>\n    <RecordEditor.Heading>\n      <RecordEditor.Back />\n      <RecordEditor.Title>\n        <RecordEditor.StatusLine>\n          <RecordEditor.SaveState />\n          <RecordEditor.LiveState />\n          <RecordEditor.CompactIssueNavigation />\n        </RecordEditor.StatusLine>\n      </RecordEditor.Title>\n    </RecordEditor.Heading>\n    <RecordEditor.Actions>\n      <RecordEditor.Status />\n      <RecordEditor.PublishActions />\n      <RecordEditor.SaveButton />\n      <RecordEditor.MoreActions />\n    </RecordEditor.Actions>\n  </RecordEditor.Header>\n  <RecordEditor.Alerts />\n  <RecordEditor.Content />\n  <RecordEditor.Footer>\n    <RecordEditor.Duplicate />\n    <RecordEditor.Discard />\n    <RecordEditor.Delete />\n  </RecordEditor.Footer>\n</RecordEditor.Root>",
       "qualification": "Exact current workspace composition under WorkspaceProvider; Root does not provide this child tree. The existing Root specimen remains linked and shows a consumer-supplied Header, EditorSection, and Footer. Its caller-content copy is an abstract slot sample; it does not claim to render every dynamic field/control in EditorPane."
     },
     "alternateSessionNote": "The settings caller supplies a separate EditorSource through RecordEditor.Provider; Provider details remain with its part owner.",
-    "docSync": "Reused Doc / Code sync instance 69:407. Source#38:4 now reads apps/cms/src/components/editor/record-editor.tsx. The manual status stays Design ahead while sibling-owned RecordEditor part docs and examples are being completed; no automatic synchronization is claimed.",
+    "docSync": "Reused Doc / Code sync instance 69:407. Source#38:4 now reads src/components/editor/record-editor.tsx. The manual status stays Design ahead while sibling-owned RecordEditor part docs and examples are being completed; no automatic synchronization is claimed.",
     "composedExample": "Retained linked Root specimen 69:417 with Root master 63:1659 and existing Header, internal EditorSection, and Footer instances. No slot or sibling-owned example was recreated, detached, or reordered."
   },
   "layoutRules": [
@@ -142,7 +142,7 @@
         "I69:412;38:57"
       ],
       "familyIntro": "WorkspaceProvider supplies the default EditorSource. For a screen-owned session, use <RecordEditor.Provider source={source}>; Provider requires source and children, gives an explicit source precedence, and adds no DOM or editor UI context. Root returns null without an open record, accepts ordinary children, and provides shared editor UI state plus confirmation behavior. Screens choose the composition and order; Root does not insert DefaultLayout. Content includes Fields, Relations, and Details by default.",
-      "sourcePath": "apps/cms/src/components/editor/record-editor.tsx",
+      "sourcePath": "src/components/editor/record-editor.tsx",
       "syncStatus": "Design ahead",
       "exactComposition": "<RecordEditor.Root id=\"record-editor\">\n  <RecordEditor.Header>\n    <RecordEditor.Heading>\n      <RecordEditor.Back />\n      <RecordEditor.Title>\n        <RecordEditor.StatusLine>\n          <RecordEditor.SaveState />\n          <RecordEditor.LiveState />\n          <RecordEditor.CompactIssueNavigation />\n        </RecordEditor.StatusLine>\n      </RecordEditor.Title>\n    </RecordEditor.Heading>\n    <RecordEditor.Actions>\n      <RecordEditor.Status />\n      <RecordEditor.PublishActions />\n      <RecordEditor.SaveButton />\n      <RecordEditor.MoreActions />\n    </RecordEditor.Actions>\n  </RecordEditor.Header>\n  <RecordEditor.Alerts />\n  <RecordEditor.Content />\n  <RecordEditor.Footer>\n    <RecordEditor.Duplicate />\n    <RecordEditor.Discard />\n    <RecordEditor.Delete />\n  </RecordEditor.Footer>\n</RecordEditor.Root>"
     }
@@ -185,8 +185,8 @@
     "syncStatus": "Design ahead",
     "notes": [
       "Root master uses the source-defined flex column, FILL width, HUG height, semantic section slot, and Theme/color/bg binding; no Root sizing or layout mode was changed.",
-      "Family example JSX equals code.json compositionExamples[0].jsx byte-for-byte (821 characters) and follows apps/cms/src/screens/editor-pane.tsx.",
-      "The shared source field now contains apps/cms/src/components/editor/record-editor.tsx.",
+      "Family example JSX equals code.json compositionExamples[0].jsx byte-for-byte (821 characters) and follows src/screens/editor-pane.tsx.",
+      "The shared source field now contains src/components/editor/record-editor.tsx.",
       "Manual Design ahead remains truthful while sibling-owned family part docs are still in progress.",
       "Current live RecordEditor.Root still has direct slot 63:1660 and no linked 170:7606 child. Parent requires the linked primitive; preserve live state until copy-only slot-forwarding probe is verified."
     ]

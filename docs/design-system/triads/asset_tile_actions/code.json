@@ -14,7 +14,7 @@
       "AssetTile/Actions": "62:3325"
     },
     "sourcePaths": [
-      "apps/cms/src/components/atoms/asset-tile.tsx"
+      "src/components/atoms/asset-tile.tsx"
     ],
     "sourceScope": "Inspected asset-tile.tsx and direct callers in image-card.tsx, asset-field.tsx, and media-controls.tsx only."
   },
@@ -22,9 +22,9 @@
     "publicName": "AssetTile.Actions",
     "export": {
       "compoundExport": "AssetTile",
-      "compoundExportPath": "apps/cms/src/components/atoms/asset-tile.tsx:188-201",
+      "compoundExportPath": "src/components/atoms/asset-tile.tsx:188-201",
       "partImplementation": "Actions",
-      "partPath": "apps/cms/src/components/atoms/asset-tile.tsx:92-94",
+      "partPath": "src/components/atoms/asset-tile.tsx:92-94",
       "namedPartExport": false,
       "fact": "AssetTile is the named module export; Actions is only a property of that compound object."
     },
@@ -58,14 +58,14 @@
   "childParts": {
     "Replace": {
       "publicName": "AssetTile.Replace",
-      "source": "apps/cms/src/components/atoms/asset-tile.tsx:96-137",
+      "source": "src/components/atoms/asset-tile.tsx:96-137",
       "propsType": "{ accept?: string; describedBy?: string; inputId: string; isUploading?: boolean; object?: string; onFile: (file: File) => void; onRejected?: () => void }",
       "visible": "RefreshCw icon (13px) and Replace text; a visually hidden file input is inside a clickable label.",
       "behavior": "Uses buttonVariants({ variant: \"normal\" }) and the file-label focus ring. When uploading, the input is disabled and the label shows cursor-not-allowed/opacity-50; otherwise it is pointer-enabled. On file selection, matchesAccept checks the first selected file; accepted files invoke onFile, rejected files invoke optional onRejected, and the input value resets. Optional object sets aria-label to Replace {object}; describedBy becomes aria-describedby."
     },
     "Delete": {
       "publicName": "AssetTile.Delete",
-      "source": "apps/cms/src/components/atoms/asset-tile.tsx:139-150",
+      "source": "src/components/atoms/asset-tile.tsx:139-150",
       "propsType": "{ onClick?: () => void; label?: string; object?: string }",
       "defaults": "label defaults to Delete; object is optional.",
       "behavior": "Returns null without onClick. Otherwise renders imported Button with variant=\"danger\", decorative Trash2 icon (13px), and visible label. If object is provided, aria-label is \"{label} {object}\"."
@@ -74,23 +74,23 @@
   "callerCompositions": [
     {
       "kind": "Video asset row",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:81-99",
+      "source": "src/components/atoms/media-controls.tsx:81-99",
       "jsx": "{canReplace || canDelete ? (\n  <AssetTile.Actions>\n    {canReplace ? (\n      <AssetTile.Replace\n        accept={field.accept}\n        describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n        inputId={inputId}\n        isUploading={isUploading}\n        object={assetObjectName(field.label, \"video\")}\n        onFile={(file) => {\n          setHasRejectedFile(false);\n          onFile(file);\n        }}\n        onRejected={() => setHasRejectedFile(true)}\n      />\n    ) : null}\n    <AssetTile.Delete object={assetObjectName(field.label, \"video\")} onClick={canDelete ? onClear : undefined} />\n  </AssetTile.Actions>\n) : null}",
       "note": "Actual composition: the caller omits the whole row unless at least one action is available; Replace is conditional and Delete may return null. Those policies are not part of Actions."
     },
     {
       "kind": "Image card action row",
-      "source": "apps/cms/src/components/atoms/image-card.tsx:143-158",
+      "source": "src/components/atoms/image-card.tsx:143-158",
       "note": "Same caller-owned canReplace || canDelete gate; the row follows optional Caption within Details. Caller sets Replace/Delete props."
     },
     {
       "kind": "Editable single-asset row",
-      "source": "apps/cms/src/components/atoms/asset-field.tsx:176-189",
+      "source": "src/components/atoms/asset-field.tsx:176-189",
       "note": "AssetControl omits Actions when readOnly; otherwise it supplies Replace and Delete. These conditions are caller policy."
     },
     {
       "kind": "File asset row",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:174-192",
+      "source": "src/components/atoms/media-controls.tsx:174-192",
       "note": "Same optional row and child pattern as VideoControl, with caller-specific file name and callbacks."
     }
   ],
@@ -103,27 +103,27 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "92-94, 188-201",
       "supports": "Exact Actions JSX and public compound export."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "96-150",
       "supports": "Replace/Delete child APIs and behavior."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "143-158",
       "supports": "ImageCard conditional action row."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "176-189",
       "supports": "Editable-only asset action row."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "81-99, 174-192",
       "supports": "Actual video/file action rows."
     }

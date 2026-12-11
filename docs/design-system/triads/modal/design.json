@@ -269,7 +269,7 @@
     "composedExample": "105:3727",
     "modalInstance": "105:3737",
     "syncStatus": "Design ahead",
-    "syncSourcePath": "apps/cms/src/components/atoms/modal.tsx"
+    "syncSourcePath": "src/components/atoms/modal.tsx"
   },
   "evidence": {
     "figmaTreeRead": "The live docs tree confirmed composed instance 105:3737 uses mainComponentId 103:2760. A recursive master audit after repair confirmed the header HUG/min40, close instance HUG/min24, HUG body/footer/button/text descendants, source maxHeight765, and only intrinsic icon/vector fixed geometry.",

@@ -91,19 +91,19 @@
         "sizePx": 13
       },
       {
-        "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+        "path": "src/components/workspace/record-list-pane.tsx",
         "lines": "2, 35-40",
         "jsx": "<BareIconButton aria-label={newLabel} onClick={onCreate}>\n  <Plus size={15} />\n</BareIconButton>",
         "sizePx": 15
       },
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "2, 270-277",
         "jsx": "<Button type=\"button\" variant=\"normal\">\n  <Plus aria-hidden=\"true\" size={13} /> Add {field.label}\n</Button>",
         "sizePx": 13
       },
       {
-        "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+        "path": "src/components/editor/multi-reference-control.tsx",
         "lines": "2, 128-132",
         "jsx": "<Button type=\"button\" variant=\"normal\">\n  <Plus aria-hidden=\"true\" size={13} /> Add {field.label.toLowerCase()}\n</Button>",
         "sizePx": 13
@@ -120,9 +120,9 @@
   "colorAndTokens": {
     "sourceColorAlias": "No CMS Plus wrapper or icon-specific source token. React uses stroke=currentColor, so caller text color resolves the stroke; explicit SVG props may override it.",
     "callerTokenExamples": [
-      "Create primary button: text-cms-accent-ink from apps/cms/src/components/atoms/styles.ts:108",
-      "Normal buttons: text-cms-text from apps/cms/src/components/atoms/styles.ts:106",
-      "Bare icon button: text-cms-muted by iconButtonVariants from apps/cms/src/components/atoms/styles.ts:126"
+      "Create primary button: text-cms-accent-ink from src/components/atoms/styles.ts:108",
+      "Normal buttons: text-cms-text from src/components/atoms/styles.ts:106",
+      "Bare icon button: text-cms-muted by iconButtonVariants from src/components/atoms/styles.ts:126"
     ],
     "designVariableFromSharedIconsContract": {
       "id": "VariableID:6:216",

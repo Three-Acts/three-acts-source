@@ -47,7 +47,7 @@
       "evidence": "Ellipsis donor object; matching raw 24x24 SVG with three circles, round caps/joins and serialized stroke #000000; supplementary vector donor, not React runtime source"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 3, 698-753, and 534-537; MoreHorizontal is used at size 15 in PublishActions; separate EllipsisVertical usage is explicitly the record-actions menu"
     },
     {
@@ -115,7 +115,7 @@
     "sizeProp": "size sets width and height; explicit width and height can override independently. strokeWidth is in source viewBox units unless absoluteStrokeWidth is enabled.",
     "currentCallSites": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "3, 747-753",
         "jsx": "<MoreHorizontal aria-hidden=\"true\" size={15} />",
         "sizePx": 15,
@@ -125,7 +125,7 @@
     ],
     "noDirectCanonicalCallSite": "The CMS imports MoreHorizontal rather than Ellipsis. Lucide's ESM exports both names from the identical icons/ellipsis.mjs implementation, and that source records the legacy more-horizontal alias.",
     "distinctVerticalGlyph": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "534-537",
       "jsx": "<EllipsisVertical aria-hidden=\"true\" size={15} />",
       "context": "Separate MoreActions menu for record actions; do not substitute this vertical-dot glyph for Icon/Ellipsis."
@@ -151,7 +151,7 @@
   "callerComposition": {
     "primary": {
       "export": "PublishActions",
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "703-769",
       "props": "No declared props; reads editor source/UI context and editor selectors.",
       "behavior": "Returns nothing when publishing is unavailable, the record is not editable, or status is absent. If a primary publish action exists, it renders that action instead. Otherwise, when secondary options exist, it exposes a Base UI menu with an aria-labeled trigger and the decorative horizontal ellipsis."
@@ -162,14 +162,14 @@
     },
     "distinctSibling": {
       "export": "MoreActions",
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "514-548",
       "jsx": "<Menu.Trigger aria-label=\"More actions\" className={cn(buttonVariants({ variant: \"normal\" }), \"px-1.5\")} disabled={busy}>\n  <EllipsisVertical aria-hidden=\"true\" size={15} />\n</Menu.Trigger>",
       "meaning": "Separate vertical dots for record actions; the source comment explicitly distinguishes them from horizontal More publish options."
     }
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/editor/record-editor.tsx:3, 749-753",
+    "source": "src/components/editor/record-editor.tsx:3, 749-753",
     "jsx": "import { MoreHorizontal } from \"lucide-react\";\nimport { Menu } from \"@base-ui/react/menu\";\n\n<Menu.Root>\n  <Menu.Trigger aria-label=\"More publish options\" className={cn(buttonVariants({ variant: \"normal\" }), \"px-1.5\")} disabled={disabled}>\n    <MoreHorizontal aria-hidden=\"true\" size={15} />\n  </Menu.Trigger>\n  <Menu.Portal>\n    <Menu.Positioner align=\"end\" className=\"z-60 outline-none\" sideOffset={4}>\n      <Menu.Popup className={cn(popupClass, \"min-w-46 p-1 text-ui\")}>\n        {options.map((option) => (\n          <Menu.Item className=\"flex cursor-default items-center rounded-cms-sm px-2 py-1.5 outline-none data-highlighted:bg-cms-raised\" key={option.label} onClick={option.onSelect}>\n            {option.label}\n          </Menu.Item>\n        ))}\n      </Menu.Popup>\n    </Menu.Positioner>\n  </Menu.Portal>\n</Menu.Root>",
     "contract": "This is the source JSX extracted from PublishActions at lines 750-769; its local cn, buttonVariants, disabled, popupClass and options values are owned by the parent. The snippet preserves the real MoreHorizontal import, trigger name and icon props. The Ellipsis canonical import renders this same implementation."
   },

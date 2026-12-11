@@ -52,7 +52,7 @@
       "evidence": "Check entry on line 1; raw 24x24 single-path SVG donor geometry (donor serializes stroke as #000000; React source uses currentColor)"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 1-5, 121-130; no app-wide icon wrapper/color/spacing rule; iconButtonVariants only size the enclosing button"
     },
     {
@@ -146,7 +146,7 @@
     "formula": "nominal screen stroke px = strokeWidth viewBox units x rendered SVG px / 24; runtime CSS transforms and device scale can affect final rasterization."
   },
   "colorAndLayout": {
-    "runtimeColor": "The SVG stroke defaults to currentColor, inherits caller text color, and may be overridden with SVG props. There is no Check-specific wrapper or icon-spacing token in apps/cms/src/components/atoms/styles.ts.",
+    "runtimeColor": "The SVG stroke defaults to currentColor, inherits caller text color, and may be overridden with SVG props. There is no Check-specific wrapper or icon-spacing token in src/components/atoms/styles.ts.",
     "callerForegrounds": [
       "Checkbox: text-cms-accent-ink on checked/indeterminate parent state.",
       "RecordTable mirror: text-cms-accent-ink when selected; transparent when unselected.",
@@ -163,31 +163,31 @@
   },
   "runtimeCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/checkbox.tsx",
+      "path": "src/components/atoms/checkbox.tsx",
       "lines": "1, 6-32",
       "jsx": "{indeterminate ? <Minus size={11} strokeWidth={3} /> : <Check size={11} strokeWidth={3} />}",
       "context": "Base UI controlled Checkbox indicator. Check appears when not indeterminate; the enclosing 16px Root and its checked state own behavior and accessible label."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "lines": "1-2, 139-145, 180-192",
       "jsx": "<span aria-hidden=\"true\" className={cn(\"grid size-4 place-items-center rounded-cms-sm border\", selected ? \"border-cms-accent bg-cms-accent text-cms-accent-ink\" : \"border-cms-track text-transparent\")}><Check size={11} strokeWidth={3} /></span>",
       "context": "Presentational mirror in the focusable record row; parent row toggles selection and aria-hidden prevents a nested control."
     },
     {
-      "path": "apps/cms/src/components/atoms/select.tsx",
+      "path": "src/components/atoms/select.tsx",
       "lines": "1, 95-120",
       "jsx": "<BaseSelect.ItemIndicator className={cn(\"shrink-0 text-cms-accent\", option.description && \"mt-0.5\")}><Check size={13} /></BaseSelect.ItemIndicator>",
       "context": "Base UI selected-option marker in the popup; Select owns option behavior and selection state."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "600-618",
       "jsx": "{state.kind === \"saved\" ? <Check aria-hidden=\"true\" size={12} className=\"text-cms-success\" /> : <span aria-hidden=\"true\" className={cn(\"size-1.5 rounded-full\", state.kind === \"failed\" || state.kind === \"invalid\" || state.kind === \"conflict\" ? \"bg-cms-danger\" : \"bg-cms-pending\")} />}",
       "context": "Decorative icon for the saved state inside SaveState role=status; state label and live announcement carry meaning."
     },
     {
-      "path": "apps/cms/src/components/workspace/publish-review.tsx",
+      "path": "src/components/workspace/publish-review.tsx",
       "lines": "2, 81-90",
       "jsx": "<Check aria-hidden=\"true\" className=\"shrink-0 text-cms-accent\" size={14} />",
       "context": "Decorative current-destination marker; adjacent screen-reader text says Current destination."

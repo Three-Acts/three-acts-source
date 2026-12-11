@@ -17,7 +17,7 @@
       ]
     },
     "barrel": {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1-4",
       "facts": [
         "The editor barrel re-exports DetailRow as a named export.",
@@ -25,7 +25,7 @@
       ]
     },
     "styling": {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25,58-70",
       "facts": [
         "text-ui uses the shared sans stack and 11.5px font size / 16px line height.",
@@ -36,12 +36,12 @@
     },
     "callers": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "18,946-962",
         "use": "Details renders an Item details section with a one-column grid that becomes two columns at sm, gap-x-6/gap-y-4. It composes Publish status (conditional), Created, Modified and Item ID rows. Timestamp values use tabular-nums; Item ID is supplied in a code element with break-all."
       },
       {
-        "path": "apps/cms/src/components/settings/site-settings-view.tsx",
+        "path": "src/components/settings/site-settings-view.tsx",
         "lines": "13,300-309",
         "use": "Site settings' Item details section uses a two-column grid with gap-x-6/gap-y-4 and two DetailRows: Publish status with StatusBadge, and Modified with tabular-nums. This sits after the settings sections; DetailRow is not used to render Search engines/SEO fields."
       }
@@ -87,19 +87,19 @@
   "compositionExamples": [
     {
       "kind": "Item ID row",
-      "source": "apps/cms/src/components/editor/record-editor.tsx:959",
+      "source": "src/components/editor/record-editor.tsx:959",
       "jsx": "<DetailRow label=\"Item ID\"><code className=\"break-all\">{id}</code></DetailRow>",
       "assembly": "Caller supplies a code child; DetailRow still applies truncate to the enclosing value span."
     },
     {
       "kind": "Record Item details composition",
-      "source": "apps/cms/src/components/editor/record-editor.tsx:954-960",
+      "source": "src/components/editor/record-editor.tsx:954-960",
       "jsx": "<EditorSection level={3} title=\"Item details\">\n  <div className=\"grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2\">\n    {publishable && status ? <DetailRow label=\"Publish status\"><StatusPill live={hasLive} status={status} /></DetailRow> : null}\n    <DetailRow label=\"Created\"><span className=\"tabular-nums\">{formatDateTime(createdAt)}</span></DetailRow>\n    <DetailRow label=\"Modified\"><span className=\"tabular-nums\">{formatDateTime(modifiedAt)}</span></DetailRow>\n    <DetailRow label=\"Item ID\"><code className=\"break-all\">{id}</code></DetailRow>\n  </div>\n</EditorSection>",
       "assembly": "Actual composition. The parent owns the two-column breakpoint and 24px horizontal / 16px vertical gaps. Do not assign these parent properties to DetailRow."
     },
     {
       "kind": "Settings Item details composition",
-      "source": "apps/cms/src/components/settings/site-settings-view.tsx:300-309",
+      "source": "src/components/settings/site-settings-view.tsx:300-309",
       "jsx": "<EditorSection title=\"Item details\">\n  <div className=\"grid grid-cols-2 gap-x-6 gap-y-4\">\n    <DetailRow label=\"Publish status\"><StatusBadge live={Boolean(draft.liveValues)} status={draft.publishStatus} /></DetailRow>\n    <DetailRow label=\"Modified\"><span className=\"tabular-nums\">{formatDateTime(draft.modifiedAt)}</span></DetailRow>\n  </div>\n</EditorSection>",
       "assembly": "Actual settings composition. SiteSettingsView uses DetailRow for item metadata only; its Search engines/SEO fields are separate settings fields."
     }
@@ -125,22 +125,22 @@
       "supports": "Exact public props, markup, class names, truncation, spacing, and basic semantics."
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1-4",
       "supports": "Public DetailRow editor-barrel export."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "18,946-962",
       "supports": "Direct import and complete actual record metadata composition."
     },
     {
-      "path": "apps/cms/src/components/settings/site-settings-view.tsx",
+      "path": "src/components/settings/site-settings-view.tsx",
       "lines": "13,300-309",
       "supports": "Settings-barrel import and actual two-row Item details composition after settings fields."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25,58-70",
       "supports": "Source font family, UI font scale and semantic muted/subtle CMS colors."
     },

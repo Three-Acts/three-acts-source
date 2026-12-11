@@ -7,12 +7,12 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "1-101",
       "scope": "Single global Tailwind v4 @theme block; declarations are emitted as theme variables/utilities, not CSS variables scoped to a component."
     },
     "loadedBy": {
-      "path": "apps/cms/src/styles.css",
+      "path": "src/styles.css",
       "lines": "1-27",
       "facts": [
         "Tailwind is imported before ./theme.css.",
@@ -22,49 +22,49 @@
     },
     "relatedConsumers": [
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "54-81, 83-180",
         "facts": [
           "Shared shadow aliases, popup surface, header/row sizes, button/input/status variant utility classes."
         ]
       },
       {
-        "path": "apps/cms/src/components/workspace/record-table.tsx",
+        "path": "src/components/workspace/record-table.tsx",
         "lines": "62-65",
         "facts": [
           "Uses --spacing-col-min and --spacing-select-col directly in dynamic grid-template-columns."
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/modal.tsx",
+        "path": "src/components/atoms/modal.tsx",
         "lines": "28-48",
         "facts": [
           "Uses max-h-modal-max-h, max-w-viewport, and named UI colors; modal content viewport is flex-sized."
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/toast.tsx",
+        "path": "src/components/atoms/toast.tsx",
         "lines": "54-64",
         "facts": [
           "Uses max-w-viewport-tight for the bounded toast viewport."
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/code-editor.tsx",
+        "path": "src/components/atoms/code-editor.tsx",
         "lines": "30-65",
         "facts": [
           "References color/font/size CSS variables directly in CodeMirror styling; some editor line heights and minima are consumer-owned values."
         ]
       },
       {
-        "path": "apps/cms/src/components/rich-text/prose.css",
+        "path": "src/components/rich-text/prose.css",
         "lines": "8-132",
         "facts": [
           "Uses typography, color, radius and track variables directly in rich-text rendering."
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "lines": "96-112",
         "facts": [
           "FileDropZone uses Tailwind min-h-28 (112px) as a minimum-height constraint; it is not a fixed height or a custom CSS variable."
@@ -80,15 +80,15 @@
     "jsxContract": "None. Do not invent a <Foundations> component, public component API, or React assembly. Consumers use the global CSS theme variables and generated Tailwind utilities.",
     "consumerExamples": [
       {
-        "source": "apps/cms/src/styles.css:4-9",
+        "source": "src/styles.css:4-9",
         "snippet": ":root { color-scheme: dark; @apply bg-cms-bg font-sans text-cms-text antialiased; }"
       },
       {
-        "source": "apps/cms/src/components/atoms/styles.ts:108-110",
+        "source": "src/components/atoms/styles.ts:108-110",
         "snippet": "primary: bg-cms-accent text-cms-accent-ink hover:bg-cms-accent-hover active:bg-cms-accent-press; danger: bg-cms-danger-fill text-cms-accent-ink hover:bg-cms-danger-fill-hover active:bg-cms-danger-fill-press"
       },
       {
-        "source": "apps/cms/src/components/atoms/styles.ts:136-145",
+        "source": "src/components/atoms/styles.ts:136-145",
         "snippet": "min-h-7 w-full rounded-cms border border-cms-line-strong bg-cms-surface px-2 py-1 text-field text-cms-text; invalid state uses cms-danger"
       }
     ]
@@ -511,41 +511,41 @@
   "sizingAndExceptions": {
     "sourceComments": [
       {
-        "source": "apps/cms/src/theme.css:58-60",
+        "source": "src/theme.css:58-60",
         "fact": "Dense-tool scale: 11.5px navigation/labels/controls; headings retain hierarchy; rich-text body matches fields; spacing follows compact grid."
       },
       {
-        "source": "apps/cms/src/theme.css:76",
+        "source": "src/theme.css:76",
         "fact": "Source comment names a 4px grid and calls out button 24px, field 28px, row 32px, chrome header 40px."
       },
       {
-        "source": "apps/cms/src/theme.css:81-82",
+        "source": "src/theme.css:81-82",
         "fact": "Only a few widths naming regions use custom spacing variables; other page spacing uses numeric Tailwind spacing utilities."
       }
     ],
     "consumerEvidence": [
       {
-        "source": "apps/cms/src/components/atoms/styles.ts:100,114-115",
+        "source": "src/components/atoms/styles.ts:100,114-115",
         "fact": "Button sizes are h-6 (24px) and h-7 (28px); pointer-coarse changes the minimum touch target to 40px."
       },
       {
-        "source": "apps/cms/src/components/atoms/styles.ts:133-145",
+        "source": "src/components/atoms/styles.ts:133-145",
         "fact": "Input/control baseline is min-h-7 (28px), w-full, text-field; disabled/invalid/focus states alter appearance."
       },
       {
-        "source": "apps/cms/src/components/atoms/styles.ts:60-81",
+        "source": "src/components/atoms/styles.ts:60-81",
         "fact": "Shared panel header h-10 (40px); row h-8 (32px); table column header h-8 (32px)."
       },
       {
-        "source": "apps/cms/src/components/atoms/modal.tsx:30-48",
+        "source": "src/components/atoms/modal.tsx:30-48",
         "fact": "Modal has a bounded max height, max viewport width and flexing content viewport; fixed top-level geometry is consumer behavior, not a foundation component height."
       },
       {
-        "source": "apps/cms/src/styles.css:12-14, 76-87",
+        "source": "src/styles.css:12-14, 76-87",
         "fact": "Body has min-w-80 (320px); at max-width 1023px record-table rows use 44px minimum height. These responsive consumer rules are outside theme.css tokens."
       },
       {
-        "source": "apps/cms/src/components/atoms/file-drop-zone.tsx:96-103",
+        "source": "src/components/atoms/file-drop-zone.tsx:96-103",
         "fact": "FileDropZone applies min-h-28, a Tailwind 4px spacing step equivalent to min-height 112px. This is a code-backed minimum, not a fixed height or a named property in theme.css."
       }
     ],
@@ -556,7 +556,7 @@
     ],
     "figmaSizingTokenContract": {
       "reason": "Parent-directed token pair for the code-backed FileDropZone minimum sizing requirement.",
-      "sourceEvidence": "apps/cms/src/components/atoms/file-drop-zone.tsx:99 uses min-h-28. Tailwind spacing step 28 × 4px = 112px.",
+      "sourceEvidence": "src/components/atoms/file-drop-zone.tsx:99 uses min-h-28. Tailwind spacing step 28 × 4px = 112px.",
       "sourceCssVariableExists": false,
       "baseVariable": {
         "path": "Base/number/112",

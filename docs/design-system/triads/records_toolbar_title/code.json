@@ -10,7 +10,7 @@
       "path": "apps/cms/src/components/workspace/records-toolbar.tsx",
       "lines": "1-44",
       "facts": [
-        "The module exports named Root and Title functions. The workspace barrel exports the module as the RecordsToolbar namespace (apps/cms/src/components/workspace/index.ts:3); there is no separate RecordsToolbarTitle barrel export.",
+        "The module exports named Root and Title functions. The workspace barrel exports the module as the RecordsToolbar namespace (src/components/workspace/index.ts:3); there is no separate RecordsToolbarTitle barrel export.",
         "Title is a rendered visual part: it returns a native h1. It is not a headless provider, hook, slot-only API, or independent standalone component family.",
         "A private React context carries the collection title from RecordsToolbar.Root to Title. The context default is an empty string."
       ]
@@ -24,14 +24,14 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "60-61",
         "facts": [
           "PanelHeader base classes are flex h-10 shrink-0 items-center gap-2.5 border-b border-cms-line px-3; Root overrides height to auto, uses min-h-10, enables wrapping, uses gap-2 and py-1."
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "9-25, 58-70",
         "facts": [
           "Product CMS is dark-only in source; --font-sans starts with Inter and falls back to Avenir Next and system sans-serif.",
@@ -41,12 +41,12 @@
     ],
     "callers": [
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "lines": "387-390, 442-461",
         "use": "Collection workspace supplies title={collection.label} to Root and renders Title in normal mode; selection mode swaps in SelectionTitle."
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "325-343",
         "use": "Redirect settings supplies its page title to Root and renders Title in normal mode; selection mode swaps in SelectionTitle."
       }
@@ -96,7 +96,7 @@
     "responsive": "Title declares no breakpoint or viewport-specific style. Wrapping is owned by Root. Its shrink-0 utility is source behavior; do not invent a width or claim truncation at a particular viewport without measuring the composed parent."
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css",
+    "source": "src/theme.css",
     "css": {
       "fontFamily": "--font-sans = Inter, Avenir Next, ui-sans-serif, system-ui, sans-serif",
       "fontSize": "--text-title = 15px",
@@ -113,7 +113,7 @@
   "compositionExamples": [
     {
       "kind": "Title using Root context",
-      "source": "apps/cms/src/components/workspace/records-toolbar.tsx:12-14; used at apps/cms/src/screens/cms-workspace.tsx:387,444",
+      "source": "apps/cms/src/components/workspace/records-toolbar.tsx:12-14; used at src/screens/cms-workspace.tsx:387,444",
       "jsx": "<RecordsToolbar.Root title=\"Articles\">\n  <RecordsToolbar.Title />\n</RecordsToolbar.Root>",
       "assembly": "Root provides the heading text through a private context; Title supplies the semantic h1 in the normal toolbar layout."
     },
@@ -125,7 +125,7 @@
     },
     {
       "kind": "Normal toolbar composition",
-      "source": "apps/cms/src/screens/cms-workspace.tsx:387,442-461",
+      "source": "src/screens/cms-workspace.tsx:387,442-461",
       "jsx": "<RecordsToolbar.Root ref={toolbarRef} title={collection.label}>\n  <>\n    <RecordsToolbar.Title />\n    <RecordsToolbar.Actions>\n      <RecordsToolbar.Search onChange={list.setSearch} value={search} />\n      <RecordsToolbar.StartSelection\n        onClick={() => {\n          pendingFocus.current = \"rows\";\n          list.toggleSelectionMode();\n        }}\n      />\n      <RecordsToolbar.ExportView onClick={() => list.exportRecords(filteredRecords)} />\n    </RecordsToolbar.Actions>\n  </>\n</RecordsToolbar.Root>",
       "assembly": "Source-faithful excerpt from the normal-mode branch: Title and Actions are siblings under Root. Root supplies the heading context; actions align to the right and may wrap."
     }
@@ -145,22 +145,22 @@
       "supports": "Private context, Root provider, public Title implementation, JSX props and source styling."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "60-61",
       "supports": "PanelHeader base size, spacing and bottom border."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25,58-70",
       "supports": "CMS font, text color, product typography tokens and dark-only product source."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "387-390,442-461",
       "supports": "Actual collection workspace composition and normal versus selection title choice."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "325-343",
       "supports": "Second real caller with the same Root/Title conditional structure."
     }

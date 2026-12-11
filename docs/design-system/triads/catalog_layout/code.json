@@ -53,14 +53,14 @@
       }
     ],
     "exactFamilyLocators": [
-      "apps/cms/src/components/editor/record-editor.tsx:97,238,454,489-1087 — exported RecordEditor parts and DefaultLayout; apps/cms/src/components/editor/index.ts:1 exposes them as the RecordEditor namespace.",
-      "apps/cms/src/components/editor/record-editor-layout.tsx:15,28,64,94 — EditorLayout.Root/Header/Body/Footer exports.",
-      "apps/cms/src/components/workspace/records-toolbar.tsx:30-172 — fifteen RecordsToolbar named exports; apps/cms/src/components/workspace/index.ts:3 exposes the namespace.",
-      "apps/cms/src/components/atoms/asset-tile.tsx:188-201 — AssetTile exports its twelve public object members (the member implementations are private functions); apps/cms/src/components/atoms/editor.ts:5-13 is the editor-only barrel.",
-      "apps/cms/src/screens/editor-pane.tsx:7 — EditorPane is a default export and composes actual RecordEditor parts at lines 10-36; it is not a named export."
+      "src/components/editor/record-editor.tsx:97,238,454,489-1087 — exported RecordEditor parts and DefaultLayout; src/components/editor/index.ts:1 exposes them as the RecordEditor namespace.",
+      "src/components/editor/record-editor-layout.tsx:15,28,64,94 — EditorLayout.Root/Header/Body/Footer exports.",
+      "apps/cms/src/components/workspace/records-toolbar.tsx:30-172 — fifteen RecordsToolbar named exports; src/components/workspace/index.ts:3 exposes the namespace.",
+      "src/components/atoms/asset-tile.tsx:188-201 — AssetTile exports its twelve public object members (the member implementations are private functions); src/components/atoms/editor.ts:5-13 is the editor-only barrel.",
+      "src/screens/editor-pane.tsx:7 — EditorPane is a default export and composes actual RecordEditor parts at lines 10-36; it is not a named export."
     ],
     "boundedClarifications": [
-      "Manifest task toggle is titled Toggle / Switch, but the CMS public export is Toggle only: apps/cms/src/components/atoms/toggle.tsx:1,10-20 imports Base UI Switch and renders Switch.Root/Thumb internally. Do not document a CMS React Switch export or a Switch-specific compound API.",
+      "Manifest task toggle is titled Toggle / Switch, but the CMS public export is Toggle only: src/components/atoms/toggle.tsx:1,10-20 imports Base UI Switch and renders Switch.Root/Thumb internally. Do not document a CMS React Switch export or a Switch-specific compound API.",
       "Manifest composition doc_code_example is a documentation JSX specimen from docs/design-system/rebuild-contract.md, not a React component. catalog_layout likewise has documentation authority only."
     ],
     "reactExportCheck": {
@@ -90,7 +90,7 @@
       "sha256": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd",
       "note": "The extra donor key is Brand; it is not a manifest glyph task."
     },
-    "currentCmsGlyphAuditScope": "Static named-import/callsite scan of apps/cms/src files importing lucide-react, cross-checked against all 39 manifest Icon/* names. Per-key import/use line locators follow.",
+    "currentCmsGlyphAuditScope": "Static named-import/callsite scan of src files importing lucide-react, cross-checked against all 39 manifest Icon/* names. Per-key import/use line locators follow.",
     "manifestGlyphs": [
       {
         "task": "glyph_plus",
@@ -99,7 +99,7 @@
         "lucideExport": "Plus",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/structured-control.tsx",
+            "path": "src/components/editor/structured-control.tsx",
             "local": "Plus",
             "importLine": 2,
             "useLines": [
@@ -107,7 +107,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+            "path": "src/components/editor/multi-reference-control.tsx",
             "local": "Plus",
             "importLine": 2,
             "useLines": [
@@ -123,7 +123,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+            "path": "src/components/workspace/record-list-pane.tsx",
             "local": "Plus",
             "importLine": 2,
             "useLines": [
@@ -139,7 +139,7 @@
         "lucideExport": "X",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "X",
             "importLine": 3,
             "useLines": [
@@ -147,7 +147,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/structured-control.tsx",
+            "path": "src/components/editor/structured-control.tsx",
             "local": "X",
             "importLine": 2,
             "useLines": [
@@ -155,7 +155,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+            "path": "src/components/editor/multi-reference-control.tsx",
             "local": "X",
             "importLine": 2,
             "useLines": [
@@ -172,7 +172,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/workspace/publish-review.tsx",
+            "path": "src/components/workspace/publish-review.tsx",
             "local": "X",
             "importLine": 2,
             "useLines": [
@@ -180,7 +180,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/toast.tsx",
+            "path": "src/components/atoms/toast.tsx",
             "local": "X",
             "importLine": 4,
             "useLines": [
@@ -188,7 +188,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/modal.tsx",
+            "path": "src/components/atoms/modal.tsx",
             "local": "X",
             "importLine": 2,
             "useLines": [
@@ -196,7 +196,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/tag-input.tsx",
+            "path": "src/components/atoms/tag-input.tsx",
             "local": "X",
             "importLine": 3,
             "useLines": [
@@ -221,7 +221,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/number-input.tsx",
+            "path": "src/components/atoms/number-input.tsx",
             "local": "ChevronDown",
             "importLine": 1,
             "useLines": [
@@ -229,7 +229,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/split-button.tsx",
+            "path": "src/components/atoms/split-button.tsx",
             "local": "ChevronDown",
             "importLine": 2,
             "useLines": [
@@ -246,7 +246,7 @@
         "lucideExport": "ChevronsUpDown",
         "callsites": [
           {
-            "path": "apps/cms/src/components/atoms/select.tsx",
+            "path": "src/components/atoms/select.tsx",
             "local": "ChevronsUpDown",
             "importLine": 1,
             "useLines": [
@@ -270,7 +270,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "ArrowLeft",
             "importLine": 3,
             "useLines": [
@@ -287,7 +287,7 @@
         "lucideExport": "GripVertical",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/structured-control.tsx",
+            "path": "src/components/editor/structured-control.tsx",
             "local": "GripVertical",
             "importLine": 2,
             "useLines": [
@@ -296,7 +296,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+            "path": "src/components/editor/multi-reference-control.tsx",
             "local": "GripVertical",
             "importLine": 2,
             "useLines": [
@@ -329,7 +329,7 @@
         "lucideExport": "Link2",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/reference-control.tsx",
+            "path": "src/components/editor/reference-control.tsx",
             "local": "Link2",
             "importLine": 2,
             "useLines": [
@@ -338,7 +338,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/record-relations.tsx",
+            "path": "src/components/editor/record-relations.tsx",
             "local": "Link2",
             "importLine": 2,
             "useLines": [
@@ -346,7 +346,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Link2",
             "importLine": 10,
             "useLines": [
@@ -354,7 +354,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/link-control.tsx",
+            "path": "src/components/atoms/link-control.tsx",
             "local": "Link2",
             "importLine": 2,
             "useLines": [
@@ -387,7 +387,7 @@
         "lucideExport": "FileText",
         "callsites": [
           {
-            "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+            "path": "src/components/settings/page-settings-view.tsx",
             "local": "FileText",
             "importLine": 2,
             "useLines": [
@@ -411,7 +411,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/media-controls.tsx",
+            "path": "src/components/atoms/media-controls.tsx",
             "local": "FileText",
             "importLine": 2,
             "useLines": [
@@ -420,7 +420,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/asset-field.tsx",
+            "path": "src/components/atoms/asset-field.tsx",
             "local": "FileText",
             "importLine": 2,
             "useLines": [
@@ -428,7 +428,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/link-control.tsx",
+            "path": "src/components/atoms/link-control.tsx",
             "local": "FileText",
             "importLine": 2,
             "useLines": [
@@ -444,7 +444,7 @@
         "lucideExport": "Settings2",
         "callsites": [
           {
-            "path": "apps/cms/src/components/settings/site-settings-view.tsx",
+            "path": "src/components/settings/site-settings-view.tsx",
             "local": "Settings2",
             "importLine": 3,
             "useLines": [
@@ -468,7 +468,7 @@
         "lucideExport": "Image",
         "callsites": [
           {
-            "path": "apps/cms/src/components/atoms/asset-field.tsx",
+            "path": "src/components/atoms/asset-field.tsx",
             "local": "ImageIcon",
             "importLine": 2,
             "useLines": [
@@ -476,7 +476,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/image-card.tsx",
+            "path": "src/components/atoms/image-card.tsx",
             "local": "ImageIcon",
             "importLine": 4,
             "useLines": [
@@ -484,7 +484,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/image-controls.tsx",
+            "path": "src/components/atoms/image-controls.tsx",
             "local": "ImageIcon",
             "importLine": 3,
             "useLines": [
@@ -517,7 +517,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+            "path": "src/components/atoms/file-drop-zone.tsx",
             "local": "Upload",
             "importLine": 3,
             "useLines": [
@@ -533,7 +533,7 @@
         "lucideExport": "RefreshCw",
         "callsites": [
           {
-            "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+            "path": "src/components/atoms/asset-tile.tsx",
             "local": "RefreshCw",
             "importLine": 3,
             "useLines": [
@@ -549,7 +549,7 @@
         "lucideExport": "Trash2",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "Trash2",
             "importLine": 3,
             "useLines": [
@@ -565,7 +565,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+            "path": "src/components/atoms/asset-tile.tsx",
             "local": "Trash2",
             "importLine": 3,
             "useLines": [
@@ -581,7 +581,7 @@
         "lucideExport": "Check",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "Check",
             "importLine": 3,
             "useLines": [
@@ -589,7 +589,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/workspace/publish-review.tsx",
+            "path": "src/components/workspace/publish-review.tsx",
             "local": "Check",
             "importLine": 2,
             "useLines": [
@@ -597,7 +597,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/workspace/record-table.tsx",
+            "path": "src/components/workspace/record-table.tsx",
             "local": "Check",
             "importLine": 2,
             "useLines": [
@@ -605,7 +605,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/select.tsx",
+            "path": "src/components/atoms/select.tsx",
             "local": "Check",
             "importLine": 1,
             "useLines": [
@@ -613,7 +613,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/checkbox.tsx",
+            "path": "src/components/atoms/checkbox.tsx",
             "local": "Check",
             "importLine": 1,
             "useLines": [
@@ -629,7 +629,7 @@
         "lucideExport": "CircleCheck",
         "callsites": [
           {
-            "path": "apps/cms/src/components/settings/page-settings/fields.tsx",
+            "path": "src/components/settings/page-settings/fields.tsx",
             "local": "CircleCheck",
             "importLine": 2,
             "useLines": [
@@ -637,7 +637,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/status-meta.ts",
+            "path": "src/components/atoms/status-meta.ts",
             "local": "CircleCheck",
             "importLine": 1,
             "useLines": [
@@ -654,7 +654,7 @@
         "lucideExport": "Clock",
         "callsites": [
           {
-            "path": "apps/cms/src/components/atoms/status-meta.ts",
+            "path": "src/components/atoms/status-meta.ts",
             "local": "Clock",
             "importLine": 1,
             "useLines": [
@@ -674,7 +674,7 @@
         "relatedCallsites": [
           {
             "lucideImport": "PenLine",
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "PenLine",
             "importLine": 3,
             "useLines": [
@@ -683,7 +683,7 @@
           },
           {
             "lucideImport": "PencilLine",
-            "path": "apps/cms/src/components/atoms/status-meta.ts",
+            "path": "src/components/atoms/status-meta.ts",
             "local": "PencilLine",
             "importLine": 1,
             "useLines": [
@@ -699,7 +699,7 @@
         "lucideExport": "EyeOff",
         "callsites": [
           {
-            "path": "apps/cms/src/components/atoms/status-meta.ts",
+            "path": "src/components/atoms/status-meta.ts",
             "local": "EyeOff",
             "importLine": 1,
             "useLines": [
@@ -718,7 +718,7 @@
         "relatedCallsites": [
           {
             "lucideImport": "MoreHorizontal",
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "MoreHorizontal",
             "importLine": 3,
             "useLines": [
@@ -734,7 +734,7 @@
         "lucideExport": "Globe",
         "callsites": [
           {
-            "path": "apps/cms/src/components/settings/page-settings/previews.tsx",
+            "path": "src/components/settings/page-settings/previews.tsx",
             "local": "Globe",
             "importLine": 3,
             "useLines": [
@@ -750,7 +750,7 @@
         "lucideExport": "Bold",
         "callsites": [
           {
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Bold",
             "importLine": 10,
             "useLines": [
@@ -766,7 +766,7 @@
         "lucideExport": "Italic",
         "callsites": [
           {
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Italic",
             "importLine": 10,
             "useLines": [
@@ -782,7 +782,7 @@
         "lucideExport": "List",
         "callsites": [
           {
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "List",
             "importLine": 10,
             "useLines": [
@@ -798,7 +798,7 @@
         "lucideExport": "Code",
         "callsites": [
           {
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Code",
             "importLine": 10,
             "useLines": [
@@ -814,7 +814,7 @@
         "lucideExport": "Quote",
         "callsites": [
           {
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Quote",
             "importLine": 10,
             "useLines": [
@@ -833,7 +833,7 @@
         "relatedCallsites": [
           {
             "lucideImport": "Undo2",
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Undo2",
             "importLine": 10,
             "useLines": [
@@ -852,7 +852,7 @@
         "relatedCallsites": [
           {
             "lucideImport": "Redo2",
-            "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+            "path": "src/components/rich-text/rich-text-editor.tsx",
             "local": "Redo2",
             "importLine": 10,
             "useLines": [
@@ -866,7 +866,7 @@
         "figmaKey": "Icon/Type",
         "sourceStatus": "no current CMS Lucide import/callsite found",
         "lucideExport": "Type",
-        "evidence": "Present in the scoped Figma SVG donor set; absence is limited to current apps/cms/src callsites."
+        "evidence": "Present in the scoped Figma SVG donor set; absence is limited to current src callsites."
       },
       {
         "task": "glyph_external_link",
@@ -875,7 +875,7 @@
         "lucideExport": "ExternalLink",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/field-control.tsx",
+            "path": "src/components/editor/field-control.tsx",
             "local": "ExternalLink",
             "importLine": 2,
             "useLines": [
@@ -883,7 +883,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/settings/page-settings-view.tsx",
+            "path": "src/components/settings/page-settings-view.tsx",
             "local": "ExternalLink",
             "importLine": 2,
             "useLines": [
@@ -899,7 +899,7 @@
         "lucideExport": "Lock",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/field-control.tsx",
+            "path": "src/components/editor/field-control.tsx",
             "local": "Lock",
             "importLine": 2,
             "useLines": [
@@ -908,7 +908,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "Lock",
             "importLine": 3,
             "useLines": [
@@ -924,7 +924,7 @@
         "lucideExport": "Copy",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "Copy",
             "importLine": 3,
             "useLines": [
@@ -955,7 +955,7 @@
         "figmaKey": "Icon/Menu",
         "sourceStatus": "no current CMS Lucide import/callsite found",
         "lucideExport": "Menu",
-        "evidence": "Present in the scoped Figma SVG donor set; absence is limited to current apps/cms/src callsites."
+        "evidence": "Present in the scoped Figma SVG donor set; absence is limited to current src callsites."
       },
       {
         "task": "glyph_check_square",
@@ -983,7 +983,7 @@
         "relatedCallsites": [
           {
             "lucideImport": "CircleDot",
-            "path": "apps/cms/src/components/atoms/status-meta.ts",
+            "path": "src/components/atoms/status-meta.ts",
             "local": "CircleDot",
             "importLine": 1,
             "useLines": [
@@ -999,7 +999,7 @@
         "lucideExport": "AlertCircle",
         "callsites": [
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "local": "AlertCircle",
             "importLine": 3,
             "useLines": [
@@ -1015,7 +1015,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/workspace/publish-review.tsx",
+            "path": "src/components/workspace/publish-review.tsx",
             "local": "AlertCircle",
             "importLine": 2,
             "useLines": [
@@ -1040,7 +1040,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/workspace/publish-review.tsx",
+            "path": "src/components/workspace/publish-review.tsx",
             "local": "Loader2",
             "importLine": 2,
             "useLines": [
@@ -1048,7 +1048,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/toast.tsx",
+            "path": "src/components/atoms/toast.tsx",
             "local": "Loader2",
             "importLine": 4,
             "useLines": [
@@ -1056,7 +1056,7 @@
             ]
           },
           {
-            "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+            "path": "src/components/atoms/file-drop-zone.tsx",
             "local": "Loader2",
             "importLine": 3,
             "useLines": [
@@ -1068,7 +1068,7 @@
     ],
     "evidenceBackedGap": {
       "glyph": "EllipsisVertical",
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "importLine": 3,
       "callsiteLine": 536,
       "geometry": "vertical dots",
@@ -1080,23 +1080,23 @@
     "currentIconExportNotInCatalog": "EllipsisVertical is the evidenced current CMS icon missing from the scoped glyph manifest. Many other Lucide exports exist outside the 39-glyph catalog; the catalog-layout task does not authorize broad third-party icon expansion or renames.",
     "keyEvidence": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "locator": "line 3 imports EllipsisVertical and MoreHorizontal; lines 534-536 describe/use vertical dots for More actions; line 752 uses horizontal MoreHorizontal for More publish options."
       },
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "locator": "line 10 imports Undo2/Redo2; lines 462-469 render them for the semantic Undo/Redo controls. The Icon/Undo and Icon/Redo named exports are not those vectors."
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
-        "locator": "line 1015 uses PenLine for the Write tab; apps/cms/src/components/atoms/status-meta.ts:1,35 uses PencilLine for the draft status glyph. Neither is the cataloged Pencil vector."
+        "path": "src/components/editor/record-editor.tsx",
+        "locator": "line 1015 uses PenLine for the Write tab; src/components/atoms/status-meta.ts:1,35 uses PencilLine for the draft status glyph. Neither is the cataloged Pencil vector."
       },
       {
-        "path": "apps/cms/src/components/atoms/status-meta.ts",
+        "path": "src/components/atoms/status-meta.ts",
         "locator": "lines 60-65 use CircleDot for the attention tone; this is not the manifest Circle glyph."
       },
       {
-        "path": "apps/cms/src/components/settings/page-settings/previews.tsx",
+        "path": "src/components/settings/page-settings/previews.tsx",
         "locator": "line 3 imports Globe and line 37 renders it when a favicon is unavailable; publish-review.tsx:2,84 uses the distinct Globe2 icon in a publish destination row."
       },
       {
@@ -1173,13 +1173,13 @@
     "contract": "docs/design-system/rebuild-contract.md:10-47,49-71; sha256 0edec7ae481a92a5d85c8dd744a807f6bce1ce941c81d753b02b0dda85031859",
     "checkpoint": "docs/design-system/triad-checkpoint.md:164-219; sha256 43de857c1a73c4b0e62e15c5f392453cb73e4969ada4bff53f868fdb32b28427",
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
       "apps/cms/src/components/workspace/records-toolbar.tsx": "b08eacd4c7fb99df3ecd267dc0c410b3af76139ce7e6b2b2cdd90bf75af80a23",
-      "apps/cms/src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
-      "apps/cms/src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
-      "apps/cms/src/components/atoms/status-meta.ts": "84361641d054ae594e8443ecf323b10ebb6a0dc1f8e16d1d8eee65b73d887b1a",
-      "apps/cms/src/components/settings/page-settings/previews.tsx": "b50e7e31125bb5e336b975156990ac0f1ab6fba4a431f2a755246d50f0c8d33b",
+      "src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
+      "src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
+      "src/components/atoms/status-meta.ts": "84361641d054ae594e8443ecf323b10ebb6a0dc1f8e16d1d8eee65b73d887b1a",
+      "src/components/settings/page-settings/previews.tsx": "b50e7e31125bb5e336b975156990ac0f1ab6fba4a431f2a755246d50f0c8d33b",
       "docs/design-system/figma-variables.json": "5ceb20360b00164fc19dc4d88522171fd09e8d190c56d986935f3c1c4c248581"
     },
     "notes": [

@@ -8,14 +8,13 @@ import { chromium } from 'playwright-core';
 
 const taskDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(taskDir, '../../../..');
-const cmsRoot = join(repoRoot, 'apps/cms');
-const temporaryHtml = join(cmsRoot, 'root-ref-both-check.html');
-const temporaryTsx = join(cmsRoot, 'src/__root_ref_harness__.tsx');
+const temporaryHtml = join(repoRoot, 'root-ref-both-check.html');
+const temporaryTsx = join(repoRoot, 'src/__root_ref_harness__.tsx');
 const harnessHtml = join(taskDir, 'root-ref-harness.html');
 const harnessTsx = join(taskDir, 'root-ref-harness.tsx');
 const sourceFiles = [
-  'apps/cms/src/components/editor/record-editor.tsx',
-  'apps/cms/src/components/editor/record-editor-layout.tsx'
+  'src/components/editor/record-editor.tsx',
+  'src/components/editor/record-editor-layout.tsx'
 ];
 const reportPath = join(taskDir, 'ref-verifier-test.json');
 const startedAt = new Date().toISOString();
@@ -97,7 +96,7 @@ try {
 
   const port = await findPort();
   vite = spawn(process.execPath, [join(repoRoot, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-    cwd: cmsRoot,
+    cwd: repoRoot,
     stdio: ['ignore', 'pipe', 'pipe']
   });
   vite.stdout.on('data', chunk => viteLogs.push(String(chunk)));

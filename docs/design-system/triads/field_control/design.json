@@ -295,7 +295,7 @@
   "preparedDocumentationBoundary": {
     "scope": "Create a separate FieldControl documentation section/board only after inspecting its live page and available placement.",
     "title": "FieldControl",
-    "sourcePath": "apps/cms/src/components/editor/field-control.tsx",
+    "sourcePath": "src/components/editor/field-control.tsx",
     "docSync": "Reuse the live editable Doc/CodeSync component after inspecting its true ID and properties. Select Synced only after the source example and rendered branch are checked; never imply automatic sync.",
     "sourceExample": "Use the exact real FieldControl caller above with the demo fixture's Text field and controlled sample value.",
     "visualExample": "Show the real FormField plus Input text branch as a selected composition, using live linked child instances if available. Label these as branch output/dependencies, not as named FieldControl parts. No text-only composition placeholder.",
@@ -395,7 +395,7 @@
       "codeSync": {
         "id": "170:7345",
         "mainComponentId": "56:9",
-        "sourcePath": "apps/cms/src/components/editor/field-control.tsx",
+        "sourcePath": "src/components/editor/field-control.tsx",
         "status": "Synced"
       },
       "codeExample": {

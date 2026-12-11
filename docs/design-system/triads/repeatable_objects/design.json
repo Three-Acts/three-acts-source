@@ -9,13 +9,13 @@
     "sha256": "96b93832dc19cb17d86e3d10f88d830c73db6ebbc785dbcd29d3d1f27b18147a",
     "sourceCommit": "bef0c41925f563d8d7686595e7f156df4099c83e",
     "sourcePaths": [
-      "apps/cms/src/components/editor/structured-control.tsx",
-      "apps/cms/src/components/atoms/sortable-list.tsx",
-      "apps/cms/src/components/editor/field-control.tsx",
+      "src/components/editor/structured-control.tsx",
+      "src/components/atoms/sortable-list.tsx",
+      "src/components/editor/field-control.tsx",
       "packages/cms-schema/src/types.ts",
       "packages/cms-schema/src/studio.ts",
       "packages/cms-schema/src/seed/studio.ts",
-      "apps/cms/src/theme.css"
+      "src/theme.css"
     ]
   },
   "nativeTarget": {
@@ -112,7 +112,7 @@
       "170:9686",
       "170:9687"
     ],
-    "masterDescription": "Internal StructuredControl render composition for ObjectField values with cardinality=\"multiple\". Ordered object ids are handled by SortableList; each row is the separately owned ObjectCard master10:466 with schema-generated FieldControl children. The parent FormField owns label, help text and error; StructuredControl sends updates through its parent callback and the RecordEditor owns saving and persistence. There is no public RepeatableObjects export, props type, free children API, or component-level save state. Source: apps/cms/src/components/editor/structured-control.tsx and apps/cms/src/components/atoms/sortable-list.tsx.",
+    "masterDescription": "Internal StructuredControl render composition for ObjectField values with cardinality=\"multiple\". Ordered object ids are handled by SortableList; each row is the separately owned ObjectCard master10:466 with schema-generated FieldControl children. The parent FormField owns label, help text and error; StructuredControl sends updates through its parent callback and the RecordEditor owns saving and persistence. There is no public RepeatableObjects export, props type, free children API, or component-level save state. Source: src/components/editor/structured-control.tsx and src/components/atoms/sortable-list.tsx.",
     "removedNode": {
       "id": "10:490",
       "name": "Repeatable result objects",
@@ -163,7 +163,7 @@
     "id": "170:9414",
     "title": "RepeatedObjects",
     "status": "Synced (manual review; no automatic synchronization claim)",
-    "source": "apps/cms/src/components/editor/structured-control.tsx",
+    "source": "src/components/editor/structured-control.tsx",
     "sourceExcerpt": "Selected internal JSX from structured-control.tsx. Surrounding parsing and focus callbacks are explicitly marked omitted. Shows the fieldset/legend, Item header, generated FieldControl children and Add with Plus {field.label}; no RepeatableObjects JSX export is invented.",
     "includes": [
       "Internal ownership and API limits",

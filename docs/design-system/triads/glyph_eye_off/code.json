@@ -39,35 +39,35 @@
       "evidence": "line 1 JSON property EyeOff: static 24x24 vector donor with four path elements; #000000 is an export placeholder, not React runtime color"
     },
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "evidence": "lines 1, 9-27, 33-38, 40-53: imports EyeOff as LucideIcon and maps publish status not_published to EyeOff; the user-facing label is Unpublished"
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "evidence": "lines 9-42, 50-99: StatusGlyph and StatusBadge rendering contract; EyeOff is decorative, inherits status text color, and is sized 13px by default in badges"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 157-168: not_published status text class is text-cms-muted; this foreground is shared by StatusBadge and StatusGlyph"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 14-25: dark theme CSS custom property --color-cms-muted is #A8A8A7"
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "evidence": "line 247: actual caller renders <StatusBadge live={Boolean(record.liveValues)} status={record.publishStatus} /> in the records table"
     },
     {
-      "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "path": "src/components/workspace/record-list-pane.tsx",
       "evidence": "lines 48-70: actual compact status composition in record rows; status glyph is accompanied by row-provided accessible summary and tooltip"
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+      "path": "src/components/settings/page-settings/page-list.tsx",
       "evidence": "lines 17-22, 56-84: page status selection/status icon and compact page row badge composition"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 672-689: compact editor status pill with supplemental full status summary"
     },
     {
@@ -154,37 +154,37 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "lines": "1, 9-38",
       "compositionBehavior": "This file binds the source glyph to the stable not_published status code. Product-facing wording remains Unpublished / Not on the site; it is not an eye-toggle action.",
       "sourceExcerpt": "not_published: EyeOff"
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "lines": "35-42, 50-99",
       "compositionBehavior": "StatusGlyph exposes status and optional size, default 13px. StatusBadge accepts status, optional live, compact and className. In the regular badge, EyeOff is decorative beside an accessible visible label. The compact badge is aria-hidden because rows provide a tooltip/accessibility summary. The source implementation adds a live marker only for draft or queued_to_publish records that still have a live version, never for not_published. The source excerpt is the complete StatusGlyph implementation; the badge wrapper details are summarized separately.",
       "sourceExcerpt": "export function StatusGlyph({ status, size = 13 }: { status: PublishStatus; size?: number }) {\n  const Glyph = statusGlyphs[status];\n  return (\n    <span className={cn(statusTextVariants({ status }), \"gap-0\")}>\n      <Glyph aria-hidden=\"true\" className=\"shrink-0\" size={size} />\n    </span>\n  );\n}"
     },
     {
-      "path": "apps/cms/src/components/workspace/record-table.tsx",
+      "path": "src/components/workspace/record-table.tsx",
       "lines": "247",
       "jsx": "return <StatusBadge live={Boolean(record.liveValues)} status={record.publishStatus} />;",
       "compositionBehavior": "Real table caller; StatusBadge owns text/glyph and status styling. EyeOff appears only when record.publishStatus is not_published."
     },
     {
-      "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "path": "src/components/workspace/record-list-pane.tsx",
       "lines": "48-70",
       "jsx": "<button aria-describedby={publishable ? statusId : undefined}>\n  {publishable ? (\n    <span className=\"relative inline-flex size-4 shrink-0 items-center justify-center\">\n      <StatusBadge compact live={Boolean(record.liveValues)} status={record.publishStatus} />\n    </span>\n  ) : null}\n</button>",
       "compositionBehavior": "The compact glyph-only badge is decorative; row aria-describedby and its tooltip expose the status summary. not_published has no live dot."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/page-list.tsx",
+      "path": "src/components/settings/page-settings/page-list.tsx",
       "lines": "17-22, 56-84",
       "jsx": "const mobileOptions = pages.map((page) => ({\n  label: `${text(page.values, \"pageName\") || \"Untitled page\"} (${statusSummary(page.publishStatus, Boolean(page.liveValues))})`,\n  value: page.id,\n  icon: <StatusGlyph status={page.publishStatus} />\n}));\n\nreturn showStatus ? (\n  <>\n    <StatusBadge compact live={Boolean(page.liveValues)} status={page.publishStatus} />\n    <span className=\"sr-only\">, {summary}</span>\n  </>\n) : null;",
       "compositionBehavior": "Real responsive page-list caller. Mobile Select options get the status shape through StatusGlyph and visible full label via statusSummary. Desktop rows render compact badge plus a hidden description and tooltip."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "672-689",
       "jsx": "<StatusPill compact live={hasLive} status={status} />\n<span className=\"sr-only\">{statusSummary(status, hasLive)}</span>",
       "compositionBehavior": "Real compact editor header; status label is exposed to screen readers while the compact visual badge remains hidden. EyeOff represents status not_published only."
@@ -201,7 +201,7 @@
       "class": "text-cms-muted",
       "cssVariable": "--color-cms-muted",
       "darkValue": "#A8A8A7",
-      "sourcePath": "apps/cms/src/theme.css",
+      "sourcePath": "src/theme.css",
       "line": 24,
       "behavior": "EyeOff stroke=currentColor inherits the not_published StatusGlyph/StatusBadge foreground. There is no glyph-specific CSS variable or product wrapper export."
     },

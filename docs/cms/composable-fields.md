@@ -101,7 +101,7 @@ results. Both records are included in the local seed.
    to inspect the saved values and order.
 5. Open **Press downloads** to view the working fictional press-kit text
    file. It is served by the CMS at `/demo/cedar-house-press-kit.txt`, from
-   `apps/cms/public/demo/cedar-house-press-kit.txt`; its seeded filename, MIME
+   `public/demo/cedar-house-press-kit.txt`; its seeded filename, MIME
    type and byte size describe that actual file.
 6. Open **Helping neighbours find Open Table** to try adding its initially
    empty testimonial, results, films or downloads through the same controls.

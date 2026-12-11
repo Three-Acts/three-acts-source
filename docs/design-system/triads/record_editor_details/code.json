@@ -21,7 +21,7 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "201-229, 945-963, 999-1008, 1090-1115",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "facts": [
@@ -38,7 +38,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/editor-section.tsx",
+        "path": "src/components/editor/editor-section.tsx",
         "lines": "4-16",
         "sha256": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
         "facts": [
@@ -56,7 +56,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/status.tsx",
+        "path": "src/components/atoms/status.tsx",
         "lines": "44-100, 102-103",
         "sha256": "f7cdf47be24d139403cbda1b220dfb401f64029289028d03140215983a784559",
         "facts": [
@@ -65,7 +65,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/status-meta.ts",
+        "path": "src/components/atoms/status-meta.ts",
         "lines": "4-54",
         "sha256": "84361641d054ae594e8443ecf323b10ebb6a0dc1f8e16d1d8eee65b73d887b1a",
         "facts": [
@@ -74,7 +74,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "69-70, 157-168",
         "sha256": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
         "facts": [
@@ -83,7 +83,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/lib/format.ts",
+        "path": "src/lib/format.ts",
         "lines": "1-22",
         "sha256": "50b9d10a903801b6ce9f09a6ef335f13a07cb4dd02035e125273f477c1d3efa6",
         "facts": [
@@ -91,7 +91,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/lib/records.ts",
+        "path": "src/lib/records.ts",
         "lines": "1-26",
         "sha256": "3715314397e1ad16de2f1c375b72c134d51d411ebedd9cac9c111c4fbe946489",
         "facts": [
@@ -108,7 +108,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/workspace/controller.ts",
+        "path": "src/workspace/controller.ts",
         "lines": "55-74, 187-210",
         "sha256": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
         "facts": [
@@ -116,7 +116,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "lines": "7-38",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
         "facts": [
@@ -124,7 +124,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "lines": "51-90",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
         "facts": [
@@ -132,7 +132,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "lines": "1-1",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
         "facts": [
@@ -140,7 +140,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "9-25, 58-79",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
         "facts": [
@@ -149,20 +149,20 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/editor-section.tsx": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/editor-section.tsx": "4913fce0f7ed1e7b4efccb602a5fc660421634344edb579fa105d342e7052a8a",
       "apps/cms/src/components/editor/detail-row.tsx": "7a40ef8c5ca29306232f2c0fa258b30d120f75d441a1ce7fcb08990f580740d2",
-      "apps/cms/src/components/atoms/status.tsx": "f7cdf47be24d139403cbda1b220dfb401f64029289028d03140215983a784559",
-      "apps/cms/src/components/atoms/status-meta.ts": "84361641d054ae594e8443ecf323b10ebb6a0dc1f8e16d1d8eee65b73d887b1a",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/lib/format.ts": "50b9d10a903801b6ce9f09a6ef335f13a07cb4dd02035e125273f477c1d3efa6",
-      "apps/cms/src/lib/records.ts": "3715314397e1ad16de2f1c375b72c134d51d411ebedd9cac9c111c4fbe946489",
+      "src/components/atoms/status.tsx": "f7cdf47be24d139403cbda1b220dfb401f64029289028d03140215983a784559",
+      "src/components/atoms/status-meta.ts": "84361641d054ae594e8443ecf323b10ebb6a0dc1f8e16d1d8eee65b73d887b1a",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/lib/format.ts": "50b9d10a903801b6ce9f09a6ef335f13a07cb4dd02035e125273f477c1d3efa6",
+      "src/lib/records.ts": "3715314397e1ad16de2f1c375b72c134d51d411ebedd9cac9c111c4fbe946489",
       "packages/cms-schema/src/types.ts": "779269efd6c8a363bf0753d707937a8f5f2e694fa5d60b728c0e099f06fd848c",
-      "apps/cms/src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
-      "apps/cms/src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
-      "apps/cms/src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
-      "apps/cms/src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
+      "src/workspace/controller.ts": "eabad9eeb3bc250bf7e9bfe02391b95957028b845bed8a83039becc03f419fb5",
+      "src/screens/editor-pane.tsx": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d",
+      "src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
+      "src/components/editor/index.ts": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
     }
   },
   "publicApi": {
@@ -259,15 +259,15 @@
   },
   "callers": [
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:7-38",
+      "path": "src/screens/editor-pane.tsx:7-38",
       "context": "Main workspace composes Root and <RecordEditor.Content /> with no children override. Content's source default body composes Fields, Relations, Details in that order."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:999-1008",
+      "path": "src/components/editor/record-editor.tsx:999-1008",
       "context": "Content chooses caller children if supplied; otherwise its default body includes Details after Fields and Relations."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:1086-1115",
+      "path": "src/components/editor/record-editor.tsx:1086-1115",
       "context": "DefaultLayout also composes Content without a child override, so it reuses the same Details part; this task owns only Details, not the composition."
     }
   ],

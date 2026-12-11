@@ -8,15 +8,15 @@
     "publicName": "AssetTile",
     "kind": "composition / compound API",
     "source": {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "implementationLines": "9-201",
       "compoundExportLines": "188-201",
       "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
-      "barrelReexport": "apps/cms/src/components/atoms/editor.ts:6 exports AssetTile from ./asset-tile",
+      "barrelReexport": "src/components/atoms/editor.ts:6 exports AssetTile from ./asset-tile",
       "directImportCallers": [
-        "apps/cms/src/components/atoms/asset-field.tsx",
-        "apps/cms/src/components/atoms/media-controls.tsx",
-        "apps/cms/src/components/atoms/image-card.tsx"
+        "src/components/atoms/asset-field.tsx",
+        "src/components/atoms/media-controls.tsx",
+        "src/components/atoms/image-card.tsx"
       ],
       "exportBoundary": "AssetTile is the only named compound-object export from this module alongside the separate rejectedNoteId helper. The component functions and their inline/module-private prop types are not separately exported. Consumers address parts as AssetTile.Root, AssetTile.Preview, and so on. Do not invent standalone exports, a RootStacked source component, public part prop types, or component variants that the source does not expose."
     },
@@ -38,7 +38,7 @@
       "name": "rejectedNoteId",
       "signature": "rejectedNoteId(inputId: string): string",
       "implementation": "return `${inputId}-rejected`",
-      "source": "apps/cms/src/components/atoms/asset-tile.tsx:176-179",
+      "source": "src/components/atoms/asset-tile.tsx:176-179",
       "exportBoundary": "Named export from asset-tile.tsx, but editor.ts does not re-export it. Callers needing it import from ./asset-tile."
     }
   },
@@ -225,34 +225,34 @@
   "callerCompositions": {
     "primary": {
       "kind": "Populated FileControl tile",
-      "path": "apps/cms/src/components/atoms/media-controls.tsx:157-198",
+      "path": "src/components/atoms/media-controls.tsx:157-198",
       "context": "This excerpt is the real populated-file return. file, fileName, detailLabel, canReplace, canDelete and callbacks are computed by FileControl above. The wrapper places RejectedNote next to the card, not inside its Root.",
       "exactJsx": "return (\n  <div className=\"grid gap-1.5\">\n    <AssetTile.Root label={fileName}>\n      <AssetTile.Preview>\n        <AssetTile.Icon>\n          <FileText aria-hidden=\"true\" className=\"text-cms-muted\" size={22} />\n        </AssetTile.Icon>\n      </AssetTile.Preview>\n\n      <AssetTile.Details>\n        <div className=\"min-w-0 px-0.5\">\n          <AssetTile.Title>{fileName}</AssetTile.Title>\n          {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n        </div>\n        <AssetTile.OpenLink href={file.src} label={`Open ${fileName} in new tab`}>\n          Open\n        </AssetTile.OpenLink>\n        {canReplace || canDelete ? (\n          <AssetTile.Actions>\n            {canReplace ? (\n              <AssetTile.Replace\n                accept={field.accept}\n                describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n                inputId={inputId}\n                isUploading={isUploading}\n                object={assetObjectName(field.label, \"file\")}\n                onFile={(next) => {\n                  setHasRejectedFile(false);\n                  onFile(next);\n                }}\n                onRejected={() => setHasRejectedFile(true)}\n              />\n            ) : null}\n            <AssetTile.Delete object={assetObjectName(field.label, \"file\")} onClick={canDelete ? onClear : undefined} />\n          </AssetTile.Actions>\n        ) : null}\n      </AssetTile.Details>\n    </AssetTile.Root>\n    <AssetTile.RejectedNote id={rejectedNoteId(inputId)} visible={hasRejectedFile} />\n  </div>\n);"
     },
     "imageCardAnatomy": {
-      "path": "apps/cms/src/components/atoms/image-card.tsx:85-160",
+      "path": "src/components/atoms/image-card.tsx:85-160",
       "facts": [
         "Root receives stackOnNarrow and may receive whole-card drag/keyboard props from the gallery caller; it still has one public Root API.",
         "Preview receives the numeric image aspectRatio and contains either a caller img or AssetTile.Icon fallback.",
         "Details contains the caller-owned min-w-0 px-0.5 Title/optional Meta group; Caption is optional and passes through read-only Alt text or an editable Field/Label/Input; Actions is conditional and contains optional Replace plus Delete.",
         "Caption is omitted if showAltText is false. In read-only mode with an empty alt value, its child is null and emits no visible content. These conditions belong to ImageCard, not AssetTile.Caption."
       ],
-      "captionChildSource": "apps/cms/src/components/atoms/image-card.tsx:123-141"
+      "captionChildSource": "src/components/atoms/image-card.tsx:123-141"
     },
     "otherRealCallers": [
       {
         "kind": "Populated AssetControl",
-        "source": "apps/cms/src/components/atoms/asset-field.tsx:142-193",
+        "source": "src/components/atoms/asset-field.tsx:142-193",
         "variation": "Shows image/video media when available, with Icon fallback, title/meta, Open link and optional Replace/Delete; RejectedNote is a sibling after Root."
       },
       {
         "kind": "Populated VideoControl",
-        "source": "apps/cms/src/components/atoms/media-controls.tsx:64-102",
+        "source": "src/components/atoms/media-controls.tsx:64-102",
         "variation": "Uses compact Icon in Preview, Title/optional Meta, visible link child `Play`, and optional action row."
       },
       {
         "kind": "Empty controls",
-        "source": "apps/cms/src/components/atoms/asset-field.tsx:115-139 and apps/cms/src/components/atoms/media-controls.tsx:35-55, 130-155",
+        "source": "src/components/atoms/asset-field.tsx:115-139 and src/components/atoms/media-controls.tsx:35-55, 130-155",
         "variation": "Empty controls render FileDropZone plus adjacent RejectedNote; AssetTile.Root is used only for populated assets."
       }
     ]
@@ -294,42 +294,42 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "9-201",
       "supports": "Complete source prop contracts, implementations, compound object and helper."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "6",
       "supports": "AssetTile editor barrel re-export."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "64-102, 130-198",
       "supports": "Actual video/file populated compositions and empty/rejected paths."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "115-193",
       "supports": "Actual generic asset field composition and rejection sibling."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "83-161",
       "supports": "Aspect-ratio preview, Caption and optional actions in actual ImageCard caller."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-utils.ts",
+      "path": "src/components/atoms/file-utils.ts",
       "lines": "42-91",
       "supports": "Caller-owned metadata, filename and action object labels."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "10-25, 34, 43-45, 63-79",
       "supports": "CMS font, theme color aliases, status colors, dense UI scale and radius tokens."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "14-15, 45-46, 98-119",
       "supports": "Shared focus ring, file-label focus ring and normal/danger small Button style ownership."
     },

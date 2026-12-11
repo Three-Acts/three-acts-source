@@ -15,8 +15,8 @@
       "Input/ReadOnly"
     ],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/input.tsx",
-      "apps/cms/src/components/atoms/styles.ts"
+      "src/components/atoms/input.tsx",
+      "src/components/atoms/styles.ts"
     ],
     "ledgerLookupOnly": {
       "source": "docs/design-system/figma-state.json",
@@ -34,8 +34,8 @@
     "kind": "React wrapper around Base UI Input",
     "export": {
       "name": "Input",
-      "path": "apps/cms/src/components/atoms/input.tsx:12-14",
-      "barrel": "apps/cms/src/components/atoms/index.ts:16",
+      "path": "src/components/atoms/input.tsx:12-14",
+      "barrel": "src/components/atoms/index.ts:16",
       "refForwarding": false
     },
     "props": {
@@ -60,8 +60,8 @@
     "height": {
       "fact": "inputVariants sets min-h-7 (28px), not a fixed height. The source comment calls the control 28px tall. With text-field's 18px line-height, py-1 (4px top + 4px bottom), and 1px border on each side, the normal single-line box sums to 28px. It remains at least 28px; there is no source-driven vertical growth for a longer single-line value.",
       "source": [
-        "apps/cms/src/components/atoms/styles.ts:133-145",
-        "apps/cms/src/theme.css:71-72,76-79"
+        "src/components/atoms/styles.ts:133-145",
+        "src/theme.css:71-72,76-79"
       ]
     },
     "width": "w-full (fill the width provided by the caller); no source max-width or fixed width.",
@@ -106,17 +106,17 @@
     },
     "evidence": [
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "133-155",
         "supports": "Input classes, focus/invalid/disabled states, display utility, and default utility tone."
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "10-25,34-37,43,58-79,98-100",
         "supports": "Font families, semantic colors, 11.5/18 field typography, 4px CMS radius, and well shadow."
       },
       {
-        "path": "apps/cms/src/components/atoms/input.tsx",
+        "path": "src/components/atoms/input.tsx",
         "lines": "1-14",
         "supports": "Public wrapper API and prop forwarding."
       }
@@ -131,29 +131,29 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/settings/page-settings/fields.tsx:35-65",
+      "path": "src/components/settings/page-settings/fields.tsx:35-65",
       "fact": "SeoTextField composes Input under FormField; passes aria-invalid, caller className, mono, onChange, placeholder and value. The multiline branch is a separate Textarea. This is evidence that Input remains the single-line option.",
       "exactJsx": "<FormField label={label} required={required}>\n  <Input\n    aria-invalid={error ? true : undefined}\n    className={cn(error && \"border-cms-danger\")}\n    mono={mono}\n    onChange={(event) => onChange(event.target.value)}\n    placeholder={placeholder}\n    value={value}\n  />\n</FormField>"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx:430-437",
+      "path": "src/components/editor/field-control.tsx:430-437",
       "fact": "Slug Input receives native readOnly when the whole form/field is locked or references prevent edits; surrounding FormField supplies label/help/error. This is a concrete ReadOnly use; no read-only class is added.",
       "exactJsx": "<FormField descriptionId={field.helpText ? helpId : undefined} error={error} description={field.helpText} label={slugLabel} required={field.required}>\n  <Input\n    aria-describedby={[field.helpText ? helpId : null, lockedByReferences ? referenceUsesId : null].filter(Boolean).join(\" \") || undefined}\n    onChange={(event) => onUpdateValue(field.key, event.target.value)}\n    readOnly={fieldReadOnly || lockedByReferences}\n    required={field.required}\n    value={String(value)}\n  />\n</FormField>"
     },
     {
-      "path": "apps/cms/src/screens/login-screen.tsx:45-66",
+      "path": "src/screens/login-screen.tsx:45-66",
       "fact": "Email and password caller composition uses the same Input wrapper with native type, autoComplete, required, controlled value and onChange attributes; labels are owned by FormField."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx:130-138",
+      "path": "src/components/atoms/image-card.tsx:130-138",
       "fact": "An editable image-alt caption is a nested Base UI Field with a plain Input; image-card owns this caller context."
     },
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx:56-74",
+      "path": "src/components/atoms/link-control.tsx:56-74",
       "fact": "A destination helper composes FormField + Input and chooses type/inputMode from URL/email/phone context."
     },
     {
-      "path": "apps/cms/src/components/atoms/number-input.tsx:20-44",
+      "path": "src/components/atoms/number-input.tsx:20-44",
       "fact": "A distinct NumberInput uses the shared inputVariants classes on Base UI NumberField.Input with flex-1/tabular-nums; this does not make Input a NumberInput or add its stepper to Input."
     }
   ],
@@ -189,35 +189,35 @@
     "purpose": "One fresh independent native snapshot of the complete Input set; compare all assertions, return every defect together with exact IDs/properties/render evidence.",
     "sourcePaths": {
       "component": {
-        "path": "apps/cms/src/components/atoms/input.tsx",
+        "path": "src/components/atoms/input.tsx",
         "lines": "1-14"
       },
       "styles": {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "133-155"
       },
       "tokens": {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "10-25,34-37,43,58-79,98-100"
       },
       "barrel": {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "16,25-43"
       },
       "formField": {
-        "path": "apps/cms/src/components/atoms/form-field.tsx",
+        "path": "src/components/atoms/form-field.tsx",
         "lines": "5-40"
       },
       "readOnlyCaller": {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "lines": "430-437"
       },
       "genericCaller": {
-        "path": "apps/cms/src/components/settings/page-settings/fields.tsx",
+        "path": "src/components/settings/page-settings/fields.tsx",
         "lines": "35-65"
       },
       "loginCaller": {
-        "path": "apps/cms/src/screens/login-screen.tsx",
+        "path": "src/screens/login-screen.tsx",
         "lines": "45-66"
       },
       "docsAssembly": {
@@ -248,7 +248,7 @@
         "baseOutline": "outline-hidden suppresses outline style at rest; outline-cms-accent/20 is not a visible resting ring.",
         "focusOutline": "3px solid outline with zero offset; color remains cms-accent/20 (20% alpha) from the base utility. Border color is full cms-accent #2064EC.",
         "invalidOutline": "danger/25 color utility is present; in the unfocused Error variant the border is the visible invalid mark. The outline is visible only when focus supplies solid style and width.",
-        "darkTheme": "CMS source defines the dark palette only; apps/cms/src/styles.css:4-9 sets color-scheme:dark. Do not claim CMS Light values are source-backed."
+        "darkTheme": "CMS source defines the dark palette only; src/styles.css:4-9 sets color-scheme:dark. Do not claim CMS Light values are source-backed."
       },
       "singleLine": "This is an input, not Textarea. Long values do not wrap or increase control height; native editing scrolls horizontally as needed to keep the caret visible, clipping off-viewport text. Source defines no ellipsis/truncate rule, maxLines, or textAutoResize.",
       "readOnly": "readOnly passes through as a native/Base UI prop. Input adds no readOnly class; its appearance matches Default (text remains cms-text, opacity 100%).",
@@ -305,7 +305,7 @@
           "text": "Same as Default: cms-text, not cms-muted"
         }
       ],
-      "sourcePerState": "apps/cms/src/components/atoms/styles.ts:136-155; token values in apps/cms/src/theme.css:15,18,23-25,34,43,63-72,78,99. Input prop forwarding in apps/cms/src/components/atoms/input.tsx:6-14."
+      "sourcePerState": "src/components/atoms/styles.ts:136-155; token values in src/theme.css:15,18,23-25,34,43,63-72,78,99. Input prop forwarding in src/components/atoms/input.tsx:6-14."
     },
     "figmaRepresentation": {
       "boundary": "Figma textAutoResize/textTruncation/maxLines/clipsContent are design-file properties, not React Input API or source behavior.",

@@ -18,11 +18,11 @@
     "sha256": "fe7eca803b44c4775250b6689ccd2232ddb37c6e8d3f322ad51aa0721b65f365"
   },
   "sourceOfTruth": [
-    "apps/cms/src/components/atoms/number-input.tsx",
-    "apps/cms/src/components/atoms/styles.ts",
-    "apps/cms/src/theme.css",
-    "apps/cms/src/components/atoms/form-field.tsx",
-    "apps/cms/src/components/editor/field-control.tsx",
+    "src/components/atoms/number-input.tsx",
+    "src/components/atoms/styles.ts",
+    "src/theme.css",
+    "src/components/atoms/form-field.tsx",
+    "src/components/editor/field-control.tsx",
     "node_modules/@base-ui/react/number-field/root/NumberFieldRoot.d.ts"
   ],
   "inspected": {
@@ -109,7 +109,7 @@
     "sync": {
       "instanceId": "67:591",
       "status": "Design ahead",
-      "editableSourcePath": "apps/cms/src/components/atoms/number-input.tsx",
+      "editableSourcePath": "src/components/atoms/number-input.tsx",
       "note": "Manual doc/source sync. The shared 11px chevron renders at about 0.69px stroke versus about 0.92px in source Lucide; the badge records that design delta. Native Code Connect is separate and unavailable in this workflow."
     },
     "description": "Controlled number|null. Locale-aware, ungrouped; up to 20 fraction digits. Base UI defaults: step 1, small .1, large 10. No explicit min/max are configured or exposed by this wrapper; no disabled/readOnly props. Focus/error follow native Field state. Chevron strokes at 11px: source ≈0.92px; catalog 16px/1px scaled to 11px ≈0.69px.",

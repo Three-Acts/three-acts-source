@@ -12,7 +12,7 @@
       "Tag"
     ],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/tag-input.tsx"
+      "src/components/atoms/tag-input.tsx"
     ],
     "componentKeyMapping": {
       "TagInput": "The exported composite field.",
@@ -23,8 +23,8 @@
     "kind": "Controlled composite input that presents tags as tokens while storing one comma-separated string.",
     "export": {
       "name": "TagInput",
-      "path": "apps/cms/src/components/atoms/tag-input.tsx:29",
-      "barrel": "apps/cms/src/components/atoms/editor.ts:12",
+      "path": "src/components/atoms/tag-input.tsx:29",
+      "barrel": "src/components/atoms/editor.ts:12",
       "barrelContext": "Editor-only atom. Import from ../atoms/editor; this is intentionally not exported through the shell atoms/index.ts barrel.",
       "propsType": "TagInputProps is module-private (tag-input.tsx:8-15).",
       "refForwarding": false
@@ -51,7 +51,7 @@
     "defaults": "Only placeholder defaults to Add a tag…. value and onChange are required. The component does not expose the inner draft, internal tag list, token rendering, or BaseInput props as public API.",
     "childrenOrSlots": "None. The component owns the inner Base UI Input and token list; caller-side FormField provides label, description, required marker, and error context.",
     "exactCallerJsx": "<FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>\n  <TagInput\n    onChange={(next) => onUpdateValue(field.key, next)}\n    readOnly={fieldReadOnly}\n    required={field.required}\n    value={String(value ?? \"\")}\n  />\n</FormField>",
-    "callerPath": "apps/cms/src/components/editor/field-control.tsx:327-332",
+    "callerPath": "src/components/editor/field-control.tsx:327-332",
     "callerContext": "The schema marks tags as type=text, format=tags (packages/cms-schema/src/registry.ts:52). FieldControl passes external error, label and help text through FormField and maps TagInput onChange back to the field value. It omits the FormField required marker for read-only fields while still passing required to TagInput; TagInput itself has no editable input in readOnly mode."
   },
   "sourceBackedBehavior": {
@@ -80,7 +80,7 @@
           "stored": "care, Styling"
         }
       ],
-      "source": "apps/cms/src/lib/tags.ts:6-37"
+      "source": "src/lib/tags.ts:6-37"
     },
     "add": "Enter or comma prevents its default, commits the trimmed nonblank draft, and clears the draft. Blur also commits a nonblank draft and clears it. Empty Enter/comma only clears the empty draft. The accepted tags are sent through onChange as the full normalized list.",
     "paste": "A plain-text paste without comma or newline is left to the native input. A paste containing comma or newline is intercepted; the existing draft and pasted text are parsed together, then accepted values are committed and the draft is cleared.",
@@ -157,17 +157,17 @@
     },
     "source": [
       {
-        "path": "apps/cms/src/components/atoms/tag-input.tsx",
+        "path": "src/components/atoms/tag-input.tsx",
         "lines": "87-150",
         "supports": "Editable and read-only DOM assembly, frame and token classes, X size, focus, required and live status behavior."
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "14-15,49-52,133-155",
         "supports": "focusRing, controlFrameClass, inputVariants geometry and display tone."
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "10-25,34-43,58-79,98-100",
         "supports": "CMS font families, semantic colors, type scale, radius and well shadow tokens."
       }

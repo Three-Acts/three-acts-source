@@ -4,7 +4,7 @@
   "component": {
     "name": "AssetTile.Root",
     "kind": "public part of a compound export",
-    "sourcePath": "apps/cms/src/components/atoms/asset-tile.tsx",
+    "sourcePath": "src/components/atoms/asset-tile.tsx",
     "sourceLines": "9-53, 188-201",
     "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
     "publicMember": "AssetTile.Root",
@@ -162,7 +162,7 @@
       "transition-opacity"
     ],
     "typography": "Root sets no font or text color; its children own typography.",
-    "themeEvidence": "apps/cms/src/theme.css:14-19 defines the surface and track aliases; line 34 defines accent; lines 77-79 define cms radii. Tailwind spacing utilities gap-2 and p-2 resolve to 8px."
+    "themeEvidence": "src/theme.css:14-19 defines the surface and track aliases; line 34 defines accent; lines 77-79 define cms radii. Tailwind spacing utilities gap-2 and p-2 resolve to 8px."
   },
   "interactionAndAccessibility": {
     "element": "<article aria-label={label}>",
@@ -178,22 +178,22 @@
   },
   "callerEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "85-96",
       "supports": "Gallery/image caller uses label, optional stackOnNarrow, draggable, visual drag states, and drag/keyboard callbacks."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "97-160",
       "supports": "Caller-composed Preview and Details content passed as children."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "66-101, 159-194",
       "supports": "Video and file callers use the Root children composition without optional drag props."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "144-192",
       "supports": "AssetField caller uses the Root for a populated media tile without drag props."
     }
@@ -217,22 +217,22 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "9-21",
       "supports": "Private RootProps contract, required children/label, optional responsive and drag-related props with exact handler types."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "23-53",
       "supports": "Root implementation, classes, aria-label, native handler forwarding, conditional tabIndex, and child rendering."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "188-201",
       "supports": "AssetTile compound object public surface and Root member export."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "14-19, 34, 77-79",
       "supports": "Theme aliases for surface, track, accent, and rounded-cms radius."
     },

@@ -7,8 +7,8 @@
     "path": "/tmp/three-acts-figma-triads/input/code.json",
     "status": "complete",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/input.tsx",
-      "apps/cms/src/components/atoms/styles.ts"
+      "src/components/atoms/input.tsx",
+      "src/components/atoms/styles.ts"
     ],
     "reviewReset": "Refreshed normalized Input source contract in code.json; final design pass addresses the common wellShadow, 20%-alpha Focus outline, and exact documented assembly. Independent all-state review is pending."
   },

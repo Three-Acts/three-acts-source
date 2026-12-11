@@ -11,7 +11,7 @@
     "Select/ReadOnly"
   ],
   "publicApi": {
-    "export": "Named export Select and type SelectOption from apps/cms/src/components/atoms/select.tsx:7-35; both are re-exported by apps/cms/src/components/atoms/index.ts:18.",
+    "export": "Named export Select and type SelectOption from src/components/atoms/select.tsx:7-35; both are re-exported by src/components/atoms/index.ts:18.",
     "props": "SelectProps is private. Required controlled props: value: string, onValueChange: (value: string) => void, options: SelectOption[]. Optional props: className?: string (merged onto trigger), disabled?: boolean, popupHeader?: ReactNode. There is no defaultValue, optional callback, name, required, readOnly, aria prop, variant, or error prop in this wrapper API.",
     "optionShape": "SelectOption has required label: string and value: string; optional hidden?: boolean, icon?: ReactNode, trailing?: ReactNode, description?: string. icon appears in trigger and popup row. trailing appears right-aligned in both. description is a single secondary line in the popup only. hidden options remain in the items registry but are hidden and disabled in the popup.",
     "children": "No children/slot API. Popup content is generated from options; popupHeader is the only arbitrary ReactNode insertion point.",
@@ -20,9 +20,9 @@
     "readOnlyContract": "The manifest requests Select/ReadOnly, but SelectProps has no readOnly prop and this wrapper does not configure Base UI's Root readOnly. It has no read-only-specific presentation. A caller may disable it while editing is unavailable (reference-control does this for readOnly/loading/error), but that is the disabled state; link-control uses static content instead of Select for its read-only branch. Do not present a readOnly Select variant as part of the source API."
   },
   "implementation": {
-    "source": "apps/cms/src/components/atoms/select.tsx:1-128",
-    "sharedStyles": "apps/cms/src/components/atoms/styles.ts:60-68,133-155 (popupClass, inputVariants)",
-    "exportSource": "apps/cms/src/components/atoms/index.ts:18",
+    "source": "src/components/atoms/select.tsx:1-128",
+    "sharedStyles": "src/components/atoms/styles.ts:60-68,133-155 (popupClass, inputVariants)",
+    "exportSource": "src/components/atoms/index.ts:18",
     "baseUi": "@base-ui/react/select Select.Root, Trigger, Value, Icon, Portal, Positioner, Popup, Item, ItemText, ItemIndicator; package dependency is @base-ui/react ^1.9.0 in apps/cms/package.json.",
     "jsx": "export function Select({ className, disabled, onValueChange, options, popupHeader, value }: SelectProps) {\n  const triggerRef = useRef<HTMLButtonElement>(null);\n  const actionsRef = useRef<BaseSelect.Root.Actions>(null);\n  const described = options.some((option) => option.description);\n\n  return (\n    <BaseSelect.Root\n      disabled={disabled}\n      items={options}\n      actionsRef={actionsRef}\n      onOpenChange={(open, details) => {\n        if (!open && isKeyboardClose(details.event)) {\n          actionsRef.current?.unmount();\n          queueMicrotask(() => triggerRef.current?.focus({ preventScroll: true }));\n        }\n      }}\n      onValueChange={(next) => {\n        if (typeof next === \"string\") onValueChange(next);\n      }}\n      value={value}\n    >\n      <BaseSelect.Trigger className={cn(inputVariants(), \"flex items-center justify-between gap-2 text-left\", className)} ref={triggerRef}>\n        <BaseSelect.Value className=\"min-w-0 flex-1\">\n          {(selected: string) => {\n            const match = options.find((option) => option.value === selected);\n            if (match) return <span className=\"flex min-w-0 items-center gap-1.5\">{match.icon}<span className=\"min-w-0 flex-1 truncate\">{match.label}</span>{match.trailing}</span>;\n            return selected ? <span className=\"text-cms-subtle\">{selected}</span> : \"\";\n          }}\n        </BaseSelect.Value>\n        <BaseSelect.Icon className=\"shrink-0 text-cms-subtle\"><ChevronsUpDown size={13} /></BaseSelect.Icon>\n      </BaseSelect.Trigger>\n      <BaseSelect.Portal>\n        <BaseSelect.Positioner className=\"z-60 outline-none\" sideOffset={4}>\n          <BaseSelect.Popup className={cn(popupClass, \"max-h-(--available-height) min-w-(--anchor-width) overflow-auto p-1 text-field\", described && \"w-max max-w-[min(22rem,calc(100vw-2rem))]\")}>\n            {popupHeader ? <div className=\"sticky top-0 z-1 border-b border-cms-line bg-cms-surface px-2 py-1.5\">{popupHeader}</div> : null}\n            {options.map((option, index) => (\n              <BaseSelect.Item className={cn(\"flex cursor-default justify-between gap-2 rounded-cms-sm px-2 outline-none data-highlighted:bg-cms-raised\", option.description ? \"items-start py-2\" : \"items-center py-1.5\")} key={`${index}-${option.value}`} disabled={option.hidden} hidden={option.hidden} style={option.hidden ? { display: \"none\" } : undefined} label={option.label} value={option.value}>\n                <span className=\"flex min-w-0 flex-1 items-start justify-between gap-2\"><span className=\"grid min-w-0 gap-0.5\"><BaseSelect.ItemText className=\"inline-flex min-w-0 items-center gap-1.5\">{option.icon}<span className=\"truncate\">{option.label}</span></BaseSelect.ItemText>{option.description ? <span className=\"text-ui text-cms-subtle\">{option.description}</span> : null}</span>{option.trailing}</span>\n                <BaseSelect.ItemIndicator className={cn(\"shrink-0 text-cms-accent\", option.description && \"mt-0.5\")}><Check size={13} /></BaseSelect.ItemIndicator>\n              </BaseSelect.Item>\n            ))}\n          </BaseSelect.Popup>\n        </BaseSelect.Positioner>\n      </BaseSelect.Portal>\n    </BaseSelect.Root>\n  );\n}",
     "notes": "Exact logic is shortened only for comments and whitespace in the JSX summary; source lines 29-32 define isKeyboardClose. Options use index-qualified React keys because callers may provide duplicate/empty values. Caller className is merged onto Trigger through cn(inputVariants(), ...)."
@@ -124,7 +124,7 @@
         "value": "0 16px 40px rgb(0 0 0 / 0.55)"
       }
     ],
-    "tokenSource": "apps/cms/src/theme.css:14-44,62-78,89-111; class fragments in apps/cms/src/components/atoms/styles.ts:60-68,133-155."
+    "tokenSource": "src/theme.css:14-44,62-78,89-111; class fragments in src/components/atoms/styles.ts:60-68,133-155."
   },
   "states": {
     "default": "Trigger uses CMS dark well: surface fill, strong line, light text, recessed shadow; up/down chevrons are subtle. Popup is a floating dark surface; current/highlighted row uses raised fill; selected item indicator uses accent.",
@@ -141,15 +141,15 @@
   },
   "callerCompositions": [
     {
-      "source": "apps/cms/src/components/workspace/record-filters.tsx:8-20,40-51",
+      "source": "src/components/workspace/record-filters.tsx:8-20,40-51",
       "use": "Compact status and sort controls under Base UI Field.Root labels; each select is width 168px (w-42). Status choices include icons and one-line descriptions; sort choices are plain labels."
     },
     {
-      "source": "apps/cms/src/components/editor/field-control.tsx:405-418",
+      "source": "src/components/editor/field-control.tsx:405-418",
       "use": "Controlled CMS select field under FormField; adds a blank \"Select…\" option and passes current value string."
     },
     {
-      "source": "apps/cms/src/components/editor/reference-control.tsx:89-140",
+      "source": "src/components/editor/reference-control.tsx:89-140",
       "use": "Relation selector under FormField, with hidden retained/excluded options, optional trailing values, a contextual popupHeader, custom connection border/surface/focus classes, and disabled status when read-only/loading/error. Unknown saved strings are retained as options."
     },
     {
@@ -157,11 +157,11 @@
       "use": "Destination field mapping control in a compact row; options have an Ignore sentinel and numeric source-column values; disabled while importing."
     },
     {
-      "source": "apps/cms/src/screens/cms-workspace.tsx:277-289; apps/cms/src/components/settings/site-settings-view.tsx:330-344; apps/cms/src/components/settings/page-settings/page-list.tsx:24-43",
+      "source": "src/screens/cms-workspace.tsx:277-289; src/components/settings/site-settings-view.tsx:330-344; src/components/settings/page-settings/page-list.tsx:24-43",
       "use": "Mobile-only collection, settings-section, and page pickers. They sit under Base UI Field labels, fill constrained flex space, and page select is disabled while loading or when empty."
     },
     {
-      "source": "apps/cms/src/components/atoms/link-control.tsx:12-19,91-149",
+      "source": "src/components/atoms/link-control.tsx:12-19,91-149",
       "use": "Selects for link type/page/section/collection/item; link type options include icons; empty string represents prompts. During isUploading or unavailable item choices some selects are disabled. The separate readOnly branch renders a static value, not Select."
     }
   ],
@@ -176,7 +176,7 @@
   ],
   "verificationNotes": [
     "The Base UI Select trigger implementation in installed node_modules/@base-ui/react/select/trigger/SelectTrigger.js renders button role=combobox with aria-expanded, aria-haspopup=listbox, and Field label association; disabled trigger tabIndex is -1.",
-    "Base UI Field.Root's label and error behavior is in apps/cms/src/components/atoms/form-field.tsx:13-79. Select is also consumed directly under @base-ui/react/field Field.Root in workspace controls.",
-    "Default icon source sizes (13px) are explicit in apps/cms/src/components/atoms/select.tsx:80-82 and 118-120."
+    "Base UI Field.Root's label and error behavior is in src/components/atoms/form-field.tsx:13-79. Select is also consumed directly under @base-ui/react/field Field.Root in workspace controls.",
+    "Default icon source sizes (13px) are explicit in src/components/atoms/select.tsx:80-82 and 118-120."
   ]
 }

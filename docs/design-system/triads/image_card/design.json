@@ -10,7 +10,7 @@
     "artifactRevision": 1,
     "sha256": "f8663054b9352bcaf060dbb944cabe8fbff868a9de3e3fcc6a6b2b32f296b2f6",
     "primarySource": {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "sha256": "824cc9f373a549df70f9ca936dd3a8b87d809b66f7526d1e87e6c79055a9ec2e",
       "lines": "1-162"
     },
@@ -293,7 +293,7 @@
       "codeSync": {
         "id": "67:945",
         "status": "Design ahead",
-        "source": "apps/cms/src/components/atoms/image-card.tsx",
+        "source": "src/components/atoms/image-card.tsx",
         "statusVariantId": "56:13",
         "isManualStatus": true
       },
@@ -367,7 +367,7 @@
       "Changed Narrow Replace/Delete glyph identities to the real RefreshCw/Trash2 masters; retained the linked Stacked helper and labeled its instance Figma internal.",
       "Set CodeSync status to Design ahead and expanded the owned description to distinguish source JSX from the private helper.",
       "Enabled Show icon on only the Narrow Replace and Delete Button instances; both source-correct RefreshCw/Trash2 glyphs now render visibly, while swaps, geometry, component links and shared masters remain unchanged.",
-      "Normalized the owned CodeSync Source value to apps/cms/src/components/atoms/image-card.tsx; Design ahead status remains manually reviewed."
+      "Normalized the owned CodeSync Source value to src/components/atoms/image-card.tsx; Design ahead status remains manually reviewed."
     ],
     "preserved": [
       "Master component IDs 10:418, 21:249, 36:413.",

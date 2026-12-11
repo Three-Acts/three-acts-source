@@ -18,13 +18,13 @@
       "node_modules/lucide-react/dist/lucide-react.d.ts",
       "node_modules/lucide-react/dist/cjs/lucide-react.js",
       "scripts/figma/icons.json",
-      "apps/cms/src/components/atoms/status-meta.ts",
-      "apps/cms/src/components/atoms/status.tsx",
-      "apps/cms/src/components/settings/page-settings/fields.tsx",
-      "apps/cms/src/components/atoms/styles.ts",
-      "apps/cms/src/theme.css"
+      "src/components/atoms/status-meta.ts",
+      "src/components/atoms/status.tsx",
+      "src/components/settings/page-settings/fields.tsx",
+      "src/components/atoms/styles.ts",
+      "src/theme.css"
     ],
-    "sourceScope": "Inspected installed Lucide package metadata, generated CircleCheck declaration/runtime data, the static Figma SVG export, and all CircleCheck callsites in apps/cms/src. No Figma calls or product edits."
+    "sourceScope": "Inspected installed Lucide package metadata, generated CircleCheck declaration/runtime data, the static Figma SVG export, and all CircleCheck callsites in src. No Figma calls or product edits."
   },
   "api": {
     "kind": "Lucide React SVG glyph",
@@ -134,19 +134,19 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/components/settings/page-settings/fields.tsx:2,92-95",
+      "path": "src/components/settings/page-settings/fields.tsx:2,92-95",
       "kind": "direct inline validation result",
       "fact": "SeoTextField renders CircleCheck when JSON-LD parses successfully and the value is nonempty. The SVG is explicitly decorative, size 12, shrink-0, and offset by mt-0.5; its surrounding Field.Description carries text-cms-success and the adjacent text reports the validation result and object count.",
       "jsx": "<Field.Description className={cn(\"m-0 flex min-w-0 items-start gap-1\", result.ok ? \"text-cms-success\" : \"text-cms-danger\")}><CircleCheck aria-hidden=\"true\" className=\"mt-0.5 shrink-0\" size={12} /> Valid JSON-LD · {result.value.length} object{result.value.length === 1 ? \"\" : \"s\"}</Field.Description>"
     },
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts:1,33-38,60-66",
+      "path": "src/components/atoms/status-meta.ts:1,33-38,60-66",
       "kind": "status icon mapping",
       "fact": "The published status and success tone map to CircleCheck as a LucideIcon. Draft, queued, unpublished and the other tones use separate glyphs. This mapping exports data/components by reference; it does not render a CircleCheck wrapper.",
       "jsx": "export const statusGlyphs: Record<PublishStatus, LucideIcon> = { published: CircleCheck, draft: PencilLine, queued_to_publish: Clock, not_published: EyeOff }; export const toneGlyphs: Record<ListColumnTone, LucideIcon> = { success: CircleCheck, pending: Clock, attention: CircleDot, danger: CircleX, neutral: CircleMinus };"
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx:34-41,50-59,61-89",
+      "path": "src/components/atoms/status.tsx:34-41,50-59,61-89",
       "kind": "shared status glyph/badge composition",
       "fact": "StatusGlyph and StatusBadge select the mapped component. They render it at 13px with shrink-0 and aria-hidden in text-colored status/tone wrappers; compact StatusBadge hides the parent span from assistive technology. The parent supplies published/success semantic color. The live marker is a separate status dot and is not part of CircleCheck.",
       "jsx": "const Glyph = statusGlyphs[status]; return <span className={cn(statusTextVariants({ status }), \"gap-0\")}><Glyph aria-hidden=\"true\" className=\"shrink-0\" size={13} /></span>;"
@@ -197,27 +197,27 @@
       "supports": "Static CircleCheck SVG export uses the same 24x24 geometry and #000000 stroke serialization."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings/fields.tsx",
+      "path": "src/components/settings/page-settings/fields.tsx",
       "lines": "2,92-95",
       "supports": "Direct 12px CircleCheck use with decorative aria-hidden, caller offset/shrink classes and semantic success text color."
     },
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "lines": "1,33-38,60-66",
       "supports": "CircleCheck is mapped to published status and success tone."
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "lines": "34-41,50-59,61-89",
       "supports": "Mapped glyph renders at 13px, aria-hidden, shrink-0, with color provided by the status/tone wrapper."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "157-180",
       "supports": "Published status and success tone wrappers apply text-cms-success; other status/tone colors are separate mappings."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "39-43",
       "supports": "The CMS semantic success color token value is #7fd3a0."
     },

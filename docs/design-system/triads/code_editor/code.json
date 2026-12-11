@@ -4,7 +4,7 @@
   "component": {
     "name": "CodeEditor",
     "kind": "controlled JSON text editor",
-    "sourcePath": "apps/cms/src/components/atoms/code-editor.tsx",
+    "sourcePath": "src/components/atoms/code-editor.tsx",
     "sourceLines": "1-113",
     "productSourceExport": "CodeEditor (named export)",
     "otherExports": [],
@@ -55,7 +55,7 @@
     "childrenOrSlots": "None",
     "classNameProp": false,
     "disabledProp": false,
-    "sourceEvidence": "apps/cms/src/components/atoms/code-editor.tsx:68-79"
+    "sourceEvidence": "src/components/atoms/code-editor.tsx:68-79"
   },
   "syntaxBehavior": {
     "engine": "CodeMirror via @uiw/react-codemirror",
@@ -76,7 +76,7 @@
       "Active line and active-line gutter highlighting are enabled only when readOnly is false.",
       "CodeMirror search panels and controls have local theme rules; the component has no search-specific public prop."
     ],
-    "sourceEvidence": "apps/cms/src/components/atoms/code-editor.tsx:9-66,79-109"
+    "sourceEvidence": "src/components/atoms/code-editor.tsx:9-66,79-109"
   },
   "states": {
     "editable": {
@@ -109,8 +109,8 @@
       "treatment": "Field.Root data-invalid changes .cms-control-frame border to cms-danger; CodeEditor itself has no error prop."
     },
     "sourceEvidence": [
-      "apps/cms/src/components/atoms/code-editor.tsx:78-109",
-      "apps/cms/src/components/atoms/form-field.tsx:40-64"
+      "src/components/atoms/code-editor.tsx:78-109",
+      "src/components/atoms/form-field.tsx:40-64"
     ]
   },
   "geometry": {
@@ -145,8 +145,8 @@
       "gutter": "Auto height, 1px strong-line divider; line-number gutter padding 0 6px 0 10px; fold-gutter trailing padding 4px"
     },
     "sourceEvidence": [
-      "apps/cms/src/components/atoms/code-editor.tsx:31-58,96-109",
-      "apps/cms/src/theme.css:10-25,34-43,71-79",
+      "src/components/atoms/code-editor.tsx:31-58,96-109",
+      "src/theme.css:10-25,34-43,71-79",
       "docs/design-system/rebuild-contract.md:33-38"
     ]
   },
@@ -186,7 +186,7 @@
   },
   "composition": {
     "parent": "FormField in the field-control editor branch when isCodeFormat(field) is true",
-    "callerSourceLines": "apps/cms/src/components/editor/field-control.tsx:275-301",
+    "callerSourceLines": "src/components/editor/field-control.tsx:275-301",
     "exactCallerJsx": "<FormField error={error} description={field.helpText} descriptionId={descriptionId} htmlFor={uploadId} label={field.label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>\n  <Suspense fallback={<div className=\"grid min-h-45 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted\" role=\"status\">Loading code editor…</div>}>\n    <CodeEditor\n      describedBy={field.helpText ? descriptionId : undefined}\n      id={uploadId}\n      key={uploadId}\n      labelledBy={labelId}\n      onChange={(next) => onUpdateValue(field.key, next)}\n      readOnly={fieldReadOnly}\n      required={field.required}\n      value={fieldReadOnly ? formatJsonDisplay(value) : String(value)}\n    />\n  </Suspense>\n</FormField>",
     "callerBehavior": [
       "The enclosing FormField supplies the visible label, optional description, required marker, error message and invalid border treatment.",
@@ -196,9 +196,9 @@
     ],
     "sourceAssembly": "The exported component owns a single wrapper div and one CodeMirror instance. Its gutter, line numbers, fold marker, search UI and syntax decorations are CodeMirror internals; there are no exported child components, slots or subparts.",
     "sourceEvidence": [
-      "apps/cms/src/components/atoms/code-editor.tsx:96-111",
-      "apps/cms/src/components/atoms/form-field.tsx:40-78",
-      "apps/cms/src/components/editor/field-control.tsx:275-301"
+      "src/components/atoms/code-editor.tsx:96-111",
+      "src/components/atoms/form-field.tsx:40-78",
+      "src/components/editor/field-control.tsx:275-301"
     ]
   },
   "visualAcceptance": [

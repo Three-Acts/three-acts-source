@@ -46,7 +46,7 @@
       "evidence": "lines 65-83; RecordsToolbar.Search adapts native input props/ref into SearchInput and derives its default placeholder from contextual title"
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "evidence": "line 446; live caller supplies list.setSearch and controlled search value to RecordsToolbar.Search"
     },
     {
@@ -154,7 +154,7 @@
       "behavior": "Forwards remaining DOM props/ref to the native input through inputRender; sizes SearchInput with w-55 max-w-full; default placeholder is Search <lowercase title>…."
     },
     "productScreenCaller": {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "line": 446,
       "jsx": "<RecordsToolbar.Search onChange={list.setSearch} value={search} />"
     }

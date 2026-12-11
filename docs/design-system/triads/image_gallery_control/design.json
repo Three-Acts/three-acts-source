@@ -11,7 +11,7 @@
     "sourceFilesMatch": true,
     "sourceRevision": "Current workspace snapshot; no parser/API behavior changes in this role.",
     "primarySource": {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "sha256": "704ccb0333624e76ea4a911713553731062c00ba9d25f7510adb45109902bad4",
       "lines": "128-303"
     }
@@ -263,7 +263,7 @@
     },
     "documentation": {
       "status": "Manual CodeSync Design ahead because inherited Replace/Delete action icon masters stay 16px while source callsites request 13px; Upload stays 16px while source requests 12px.",
-      "editableSourcePath": "apps/cms/src/components/atoms/image-controls.tsx",
+      "editableSourcePath": "src/components/atoms/image-controls.tsx",
       "editableStatusNodeId": "67:1433",
       "body": "Source-local prop shape (not an exported type), canonical JSON/parser contract, exact component JSX, exact FieldControl caller JSX, source states/interactions, layout/token/responsive notes, linked parts and a real FormField composition.",
       "stateSpecimens": [

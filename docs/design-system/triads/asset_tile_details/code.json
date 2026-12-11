@@ -7,17 +7,17 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "1-7, 76-78, 181-201",
       "facts": [
         "Details is declared as a module-local function at lines 76-78 and included as the Details property of the exported AssetTile object at lines 188-200. It is public as AssetTile.Details, not as a separately named module export.",
-        "The editor-only atoms barrel re-exports the AssetTile object (apps/cms/src/components/atoms/editor.ts:1-7); consumers import the compound namespace rather than a standalone Details export.",
+        "The editor-only atoms barrel re-exports the AssetTile object (src/components/atoms/editor.ts:1-7); consumers import the compound namespace rather than a standalone Details export.",
         "The family comment identifies AssetTile as the shared populated-asset tile composition used by image, video, and file controls. Details is its right-side content wrapper; the shared family overview and full assembled example are owned by the AssetTile family composition task."
       ]
     },
     "related": [
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "7-25, 58-71",
         "facts": [
           "The CMS theme defines a compact 4px spacing grid and the product UI text scale at 11.5px/16px. Details itself does not set typography or color; these styles are used by child parts and content.",
@@ -34,22 +34,22 @@
     ],
     "callers": [
       {
-        "path": "apps/cms/src/components/atoms/image-card.tsx",
+        "path": "src/components/atoms/image-card.tsx",
         "lines": "117-159",
         "use": "ImageCard places a min-width-zero title/meta group first, then optional Caption content (including an alt-text field), followed by optional Replace/Delete Actions. This is the richest current Details child composition."
       },
       {
-        "path": "apps/cms/src/components/atoms/media-controls.tsx",
+        "path": "src/components/atoms/media-controls.tsx",
         "lines": "73-100, 166-193",
         "use": "Video and file details place a title/meta group, an OpenLink, then optional Replace/Delete Actions. Details has no role in the link or action behavior; it only arranges the supplied children."
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "170-190",
         "use": "The generic asset field uses the same title/meta, OpenLink, and Replace/Delete Actions sequence."
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+        "path": "src/components/atoms/asset-tile.tsx",
         "lines": "37-43, 58-70",
         "use": "Root supplies the surrounding grid card and Details occupies its second grid track; Preview or its children influence the overall card sizing. ImageCard opts into Root's one-column layout at max-width 520px, while video/file callers retain the two-column layout."
       }
@@ -95,7 +95,7 @@
     "responsive": "Details declares no breakpoint or viewport-specific rules. Its available width follows Root's CSS grid tracks: ImageCard passes stackOnNarrow, which switches Root to one column at max-width 520px; video/file/asset-field callers do not pass that prop and stay two-column. Do not invent a Details-only breakpoint or fixed width."
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css and Tailwind CSS 4.3.1 default spacing scale",
+    "source": "src/theme.css and Tailwind CSS 4.3.1 default spacing scale",
     "css": {
       "gap-1.5": "6px (0.375rem; default Tailwind spacing scale)",
       "min-w-0": "min-width: 0",
@@ -111,13 +111,13 @@
   "compositionExamples": [
     {
       "kind": "Video asset Details composition",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:73-100",
+      "source": "src/components/atoms/media-controls.tsx:73-100",
       "jsx": "<AssetTile.Details>\n  <div className=\"min-w-0 px-0.5\">\n    <AssetTile.Title>{fileName}</AssetTile.Title>\n    {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n  </div>\n  <AssetTile.OpenLink href={video.src} label={`Play ${fileName} in new tab`}>\n    Play\n  </AssetTile.OpenLink>\n  {canReplace || canDelete ? (\n    <AssetTile.Actions>\n      {canReplace ? (\n        <AssetTile.Replace\n          accept={field.accept}\n          describedBy={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n          inputId={inputId}\n          isUploading={isUploading}\n          object={assetObjectName(field.label, \"video\")}\n          onFile={(file) => {\n            setHasRejectedFile(false);\n            onFile(file);\n          }}\n          onRejected={() => setHasRejectedFile(true)}\n        />\n      ) : null}\n      <AssetTile.Delete object={assetObjectName(field.label, \"video\")} onClick={canDelete ? onClear : undefined} />\n    </AssetTile.Actions>\n  ) : null}\n</AssetTile.Details>",
       "assembly": "Source-faithful child order: title/meta group, link, then optional action row. The title/meta wrapper's 2px horizontal padding and min-width-zero are caller-owned and are not part of Details."
     },
     {
       "kind": "Image Details child pattern",
-      "source": "apps/cms/src/components/atoms/image-card.tsx:117-159",
+      "source": "src/components/atoms/image-card.tsx:117-159",
       "jsx": "<AssetTile.Details>\n  <div className=\"min-w-0 px-0.5\">\n    <AssetTile.Title>{fileName}</AssetTile.Title>\n    {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n  </div>\n  {showAltText ? (\n    <AssetTile.Caption>\n      {/* Caller supplies read-only alt text or an editable Field/Input. */}\n    </AssetTile.Caption>\n  ) : null}\n  {canReplace || canDelete ? (\n    <AssetTile.Actions>\n      {/* Caller conditionally supplies Replace and Delete controls. */}\n    </AssetTile.Actions>\n  ) : null}\n</AssetTile.Details>",
       "assembly": "The source ImageCard uses Caption for optional alt text and an editable field. Caption is a sibling compound part whose implementation returns its children unchanged; it is not a slot implemented by Details."
     }
@@ -132,32 +132,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "76-78, 188-200",
       "supports": "Exact Details implementation and export as the public AssetTile.Details property."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "1-7",
       "supports": "Editor-only barrel exports the AssetTile namespace; no standalone Details export."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "117-159",
       "supports": "Actual ImageCard children, optional Caption and Actions, and caller-owned title/meta wrapper padding."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "73-100, 166-193",
       "supports": "Actual video/file Detail child sequence with title/meta, OpenLink, and optional Replace/Delete Actions."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "170-190",
       "supports": "Generic asset-field caller uses the same composition pattern."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "7-25, 58-71",
       "supports": "CMS theme typography and dark-only source context; Details defines no typography/color of its own."
     },

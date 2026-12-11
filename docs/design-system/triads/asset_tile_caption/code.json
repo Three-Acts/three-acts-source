@@ -4,12 +4,12 @@
   "component": {
     "name": "AssetTile.Caption",
     "kind": "public part of a compound export; pass-through fragment",
-    "sourcePath": "apps/cms/src/components/atoms/asset-tile.tsx",
+    "sourcePath": "src/components/atoms/asset-tile.tsx",
     "sourceLines": "2, 88-90, 188-201",
     "implementationSymbol": "function Caption({ children }: { children: ReactNode })",
     "publicMember": "AssetTile.Caption",
     "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
-    "exportBoundary": "Caption and its inline props type are module-private. The supported public entry is the Caption property on the exported AssetTile object, re-exported from apps/cms/src/components/atoms/editor.ts:6. Do not invent a standalone named Caption export or a separate exported CaptionProps type."
+    "exportBoundary": "Caption and its inline props type are module-private. The supported public entry is the Caption property on the exported AssetTile object, re-exported from src/components/atoms/editor.ts:6. Do not invent a standalone named Caption export or a separate exported CaptionProps type."
   },
   "publicContract": {
     "props": [
@@ -35,12 +35,12 @@
     "callerChildStyles": [
       {
         "case": "ImageCard, read-only with nonempty image.alt",
-        "source": "apps/cms/src/components/atoms/image-card.tsx:123-128",
-        "details": "A caller-created p uses m-0 truncate px-0.5 text-ui text-cms-subtle and renders `Alt: {image.alt}`. The `text-ui` scale is 11.5px / 16px (`apps/cms/src/theme.css:63-64`). These styles belong to the child, not Caption."
+        "source": "src/components/atoms/image-card.tsx:123-128",
+        "details": "A caller-created p uses m-0 truncate px-0.5 text-ui text-cms-subtle and renders `Alt: {image.alt}`. The `text-ui` scale is 11.5px / 16px (`src/theme.css:63-64`). These styles belong to the child, not Caption."
       },
       {
         "case": "ImageCard, editable",
-        "source": "apps/cms/src/components/atoms/image-card.tsx:130-138",
+        "source": "src/components/atoms/image-card.tsx:130-138",
         "details": "A caller-created Field.Root uses grid gap-1. Its Field.Label uses px-0.5 text-ui text-cms-muted, and the child Input receives data-asset-alt-text, the placeholder `Describe the image for screen readers`, the current image.alt value (or empty string), and an onChange callback to onAltChange. These controls and styles belong to the caller's children, not Caption."
       }
     ],
@@ -58,22 +58,22 @@
   },
   "callerEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "117-141",
       "supports": "ImageCard is the direct Caption caller. It places the pass-through part in Details and supplies either a read-only Alt paragraph, an editable Field/Label/Input composition, or null; showAltText controls whether Caption is present."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "lines": "100-123",
       "supports": "The single-image control supplies showAltText from `field.altText !== false`, passes readOnly and onAltChange to ImageCard, and handles the sibling rejected-file note outside the card."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "lines": "260-292",
       "supports": "Gallery items also render ImageCard and use the same caller-owned caption composition while passing per-item image and reorder/update callbacks."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "6",
       "supports": "AssetTile is re-exported through the editor atoms entry."
     }

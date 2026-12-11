@@ -206,7 +206,7 @@
         "statusMainComponentId": "56:13",
         "status": "Design ahead",
         "sourcePathsTextId": "I170:7393;56:16",
-        "editableSourceProperty": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/redo.mjs · apps/cms/src/components/rich-text/rich-text-editor.tsx (related Redo2)"
+        "editableSourceProperty": "lucide-react 1.43.0 · node_modules/lucide-react/dist/esm/icons/redo.mjs · src/components/rich-text/rich-text-editor.tsx (related Redo2)"
       },
       "sourceAndSizingNoteId": "170:7394",
       "mappedGlyphExample": {
@@ -228,7 +228,7 @@
         "instanceId": "170:7407",
         "mainComponentId": "38:56",
         "textId": "I170:7407;38:57",
-        "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx:10,467-471",
+        "source": "src/components/rich-text/rich-text-editor.tsx:10,467-471",
         "sourceAccuracy": "The editable code includes the exact current icon import line and related Redo2 toolbar JSX. It is explicitly not represented as an Icon/Redo caller.",
         "lines": 7
       },

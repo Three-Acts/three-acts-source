@@ -8,38 +8,38 @@
     "path": "output/figma/.triad-runtime/manifest.json",
     "kind": "component",
     "sourcePaths": [
-      "apps/cms/src/components/editor/field-control.tsx"
+      "src/components/editor/field-control.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
     "scopeNote": "The manifest has no mapped node or key for FieldControl. Do not infer a missing master from the empty mapping; no design target is source evidence."
   },
   "sourceHashes": {
-    "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-    "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-    "apps/cms/src/components/editor/structured-control.tsx": "a9c86a2605ff14da585f7b695e38d90e26ac3aad9bc9a934e846839b7419d095",
-    "apps/cms/src/components/settings/page-settings-view.tsx": "803daace6649c0f88c44432ea7be90e2da70b9dcc1c0f31cbe141f9604b9927c",
-    "apps/cms/src/components/settings/site-settings-view.tsx": "cfddcb0095c2b0555c53ce1c1fce85779da869587bdaee2a701335e6305470a7",
+    "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+    "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+    "src/components/editor/structured-control.tsx": "a9c86a2605ff14da585f7b695e38d90e26ac3aad9bc9a934e846839b7419d095",
+    "src/components/settings/page-settings-view.tsx": "803daace6649c0f88c44432ea7be90e2da70b9dcc1c0f31cbe141f9604b9927c",
+    "src/components/settings/site-settings-view.tsx": "cfddcb0095c2b0555c53ce1c1fce85779da869587bdaee2a701335e6305470a7",
     "apps/cms/src/screens/field-controls-page.tsx": "fcdbca5b96ff542b3384fdbc5c6addef09439d486597734e1afa28a33576e1ac",
     "apps/cms/src/screens/field-controls/fixtures.ts": "2bf5d00a91c29c046bead1f0b31c32f824f78e7c0f09371271edd5d32b041627",
-    "apps/cms/src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
-    "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-    "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+    "src/components/atoms/form-field.tsx": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae",
+    "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+    "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
     "packages/cms-schema/src/types.ts": "779269efd6c8a363bf0753d707937a8f5f2e694fa5d60b728c0e099f06fd848c",
     "packages/cms-schema/src/columns.ts": "df2fcad95f7feb166e3cc1d27ec28aef530cc4b68105347049c3c0a7bfcd59d7"
   },
   "sourceMap": {
-    "apiAndDispatch": "apps/cms/src/components/editor/field-control.tsx:34-60,139-475",
+    "apiAndDispatch": "src/components/editor/field-control.tsx:34-60,139-475",
     "schemaTypes": "packages/cms-schema/src/types.ts:35-54,75-103,105-240",
     "readonlyRule": "packages/cms-schema/src/columns.ts:53-61",
-    "formField": "apps/cms/src/components/atoms/form-field.tsx:5-80",
-    "sharedInputClasses": "apps/cms/src/components/atoms/styles.ts:133-155",
-    "tokens": "apps/cms/src/theme.css:9-25,34-55,58-100",
-    "recordEditorCaller": "apps/cms/src/components/editor/record-editor.tsx:905-943",
-    "recursiveCaller": "apps/cms/src/components/editor/structured-control.tsx:50-85,136-161,200-260",
+    "formField": "src/components/atoms/form-field.tsx:5-80",
+    "sharedInputClasses": "src/components/atoms/styles.ts:133-155",
+    "tokens": "src/theme.css:9-25,34-55,58-100",
+    "recordEditorCaller": "src/components/editor/record-editor.tsx:905-943",
+    "recursiveCaller": "src/components/editor/structured-control.tsx:50-85,136-161,200-260",
     "settingsCallers": [
-      "apps/cms/src/components/settings/site-settings-view.tsx:181-201",
-      "apps/cms/src/components/settings/page-settings-view.tsx:246-271"
+      "src/components/settings/site-settings-view.tsx:181-201",
+      "src/components/settings/page-settings-view.tsx:246-271"
     ],
     "developmentDemo": [
       "apps/cms/src/screens/field-controls-page.tsx:15-21,35-113,115-179",
@@ -53,15 +53,15 @@
         {
           "name": "FieldControl",
           "kind": "function",
-          "path": "apps/cms/src/components/editor/field-control.tsx:139"
+          "path": "src/components/editor/field-control.tsx:139"
         },
         {
           "name": "FieldControlProps",
           "kind": "type",
-          "path": "apps/cms/src/components/editor/field-control.tsx:34"
+          "path": "src/components/editor/field-control.tsx:34"
         }
       ],
-      "editorBarrel": "apps/cms/src/components/editor/index.ts:4 re-exports FieldControl only; FieldControlProps is not re-exported by that barrel. This is an app/editor module API, not a standalone schema-package export.",
+      "editorBarrel": "src/components/editor/index.ts:4 re-exports FieldControl only; FieldControlProps is not re-exported by that barrel. This is an app/editor module API, not a standalone schema-package export.",
       "privateHelpers": [
         "readOnlyDisplay",
         "fieldSize",
@@ -117,7 +117,7 @@
       "External error is not universal across internal render paths; it is intentionally not forwarded by the LinkControl branch in current source."
     ],
     "exactPrimaryCallerJsx": "<MemoFieldControl\n  collectionId={collectionId ?? undefined}\n  error={error}\n  field={field}\n  fields={fields}\n  onAssetUpload={actions.uploadAsset}\n  onGalleryItemUpload={actions.uploadGalleryItem}\n  onGalleryUpload={actions.uploadGallery}\n  onUpdateValue={actions.updateValue}\n  liveValue={liveValue}\n  readOnly={!editable}\n  recordId={recordId}\n  references={references ?? undefined}\n  slugFromTitle={slugFromTitle}\n  uploadingField={uploading}\n  value={value}\n/>",
-    "exactPrimaryCallerPath": "apps/cms/src/components/editor/record-editor.tsx:925-941"
+    "exactPrimaryCallerPath": "src/components/editor/record-editor.tsx:925-941"
   },
   "schemaAndBranchContract": {
     "schemaFieldTypes": [
@@ -257,15 +257,15 @@
       "classes": "Root `mb-4 grid gap-1.5 last:mb-0`; label `flex items-center gap-1 text-ui font-medium text-cms-muted`; description and error `text-ui` with cms-subtle/cms-danger. Root invalid state styles descendant composite frames.",
       "geometry": "Intrinsic/content HUG; 6px stack gap; 16px bottom margin unless last child; width follows caller; no max-width or fixed/min height.",
       "required": "FieldControl passes required to FormField for editable generic field branches; many read-only or semantic branches suppress marker with `fieldReadOnly ? undefined : field.required`.",
-      "source": "apps/cms/src/components/atoms/form-field.tsx:40-78"
+      "source": "src/components/atoms/form-field.tsx:40-78"
     },
     "ordinaryInput": {
       "classes": "min-h-7 w-full rounded-cms border border-cms-line-strong bg-cms-surface px-2 py-1 text-field text-cms-text placeholder:text-cms-subtle shadow-cms-well transition-colors outline-cms-accent/20 outline-hidden; focus border accent with 3px outline; invalid danger border/25% outline; disabled 50% opacity.",
       "geometry": "28px minimum, fills parent width, 8px horizontal/4px vertical padding, 1px border, 4px radius; not fixed height.",
       "typeAndColors": "text-field 11.5px/18px; Inter/Avenir/system sans. Base field bg cms-surface #232323, border cms-line-strong #373736, text cms-text #EFEFEE, placeholder cms-subtle #9A9A98, muted #A8A8A7; accent #2064EC; danger #E4715C.",
       "sources": [
-        "apps/cms/src/components/atoms/styles.ts:133-155",
-        "apps/cms/src/theme.css:10-25,34-43,58-79,98-100"
+        "src/components/atoms/styles.ts:133-155",
+        "src/theme.css:10-25,34-43,58-79,98-100"
       ]
     },
     "branchSpecificMinima": [
@@ -279,19 +279,19 @@
   },
   "realCompositions": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:905-943",
+      "path": "src/components/editor/record-editor.tsx:905-943",
       "fact": "Main production caller derives controlled working/live values, uploads, readOnly, slug-from-title and references from editor state/actions; renders memoized FieldControl."
     },
     {
-      "path": "apps/cms/src/components/editor/structured-control.tsx:200-260",
+      "path": "src/components/editor/structured-control.tsx:200-260",
       "fact": "StructuredControl recursively renders FieldControl for object child fields and repeated primitive values. It overrides child error/update/upload/readOnly/identity/path props and commits values back into parent JSON/list. This is real nested composition, not a FieldControl slot."
     },
     {
-      "path": "apps/cms/src/components/settings/site-settings-view.tsx:181-201",
+      "path": "src/components/settings/site-settings-view.tsx:181-201",
       "fact": "Settings record caller supplies fields, upload callbacks, update callback, live value and draft value; omits `readOnly` where schema determines per-field locks."
     },
     {
-      "path": "apps/cms/src/components/settings/page-settings-view.tsx:246-271",
+      "path": "src/components/settings/page-settings-view.tsx:246-271",
       "fact": "Page settings calls FieldControl for an image field and supplies no-op gallery callbacks; its update adapter only persists string values."
     },
     {

@@ -23,12 +23,12 @@
     "sha256": "886f0146b3ef653d1bf1d43e8f9b8cbc0cc78359e6a581ac34fc326dc15539bd"
   },
   "sourceOfTruth": [
-    "apps/cms/src/components/atoms/confirm-dialog.tsx",
-    "apps/cms/src/components/atoms/button.tsx",
-    "apps/cms/src/components/atoms/styles.ts",
-    "apps/cms/src/theme.css",
-    "apps/cms/src/components/atoms/modal.tsx",
-    "apps/cms/src/components/editor/record-editor.tsx",
+    "src/components/atoms/confirm-dialog.tsx",
+    "src/components/atoms/button.tsx",
+    "src/components/atoms/styles.ts",
+    "src/theme.css",
+    "src/components/atoms/modal.tsx",
+    "src/components/editor/record-editor.tsx",
     "node_modules/@base-ui/react/dialog/popup/DialogPopup.d.ts",
     "node_modules/@base-ui/react/dialog/root/useRenderDialogRoot.js",
     "node_modules/@base-ui/react/dialog/root/useDialogRoot.js"
@@ -179,13 +179,13 @@
     "sync": {
       "instanceId": "70:143",
       "status": "Code ahead",
-      "editableSourcePath": "apps/cms/src/components/atoms/confirm-dialog.tsx",
+      "editableSourcePath": "src/components/atoms/confirm-dialog.tsx",
       "rationale": "Source exposes optional confirmLabel for dynamic button text and caps popup width to viewport minus 48px. The shared Button instance owns the nested label, and Figma cannot model the responsive max-width on the static master. The design shows the source default Delete label at 380px and retains Code ahead for these source-only differences."
     },
     "description": "A controlled Base UI AlertDialog for consequential decisions. The caller owns open state and callbacks; the wrapper has fixed title, description, Cancel and confirm actions.",
     "sourceAssembly": {
       "instanceId": "70:148",
-      "sourceCaller": "apps/cms/src/components/editor/record-editor.tsx",
+      "sourceCaller": "src/components/editor/record-editor.tsx",
       "text": "const dialog = (\n  <ConfirmDialog\n    confirmLabel={active.label}\n    description={active.description}\n    onConfirm={() => active.action?.()}\n    onOpenChange={(open) => {\n      if (open) return;\n      setConfirmation((current) => ({ ...current, open: false }));\n      if (confirmation.kind !== \"delete\") window.setTimeout(ui.restoreFocus, 220);\n    }}\n    open={confirmation.open}\n    title={active.title}\n  />\n);",
       "fidelity": "Exact source-backed caller expression; no invented trigger or child/slot API."
     },
@@ -436,7 +436,7 @@
     "composedViewportBounds": "984 × 420px; bounded geometry exception.",
     "syncProps": {
       "Status": "Code ahead",
-      "Source": "apps/cms/src/components/atoms/confirm-dialog.tsx"
+      "Source": "src/components/atoms/confirm-dialog.tsx"
     },
     "screenRowsVisible": 3,
     "scrimOpacity": 0.7,

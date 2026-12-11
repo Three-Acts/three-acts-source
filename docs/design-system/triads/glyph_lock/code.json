@@ -59,17 +59,17 @@
       "sha256": "47209b8cb05c51b94ec9e008ab2b3eec867b18435c44ed7cb5878ed916f38ecd"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 3, 774-789: Lock import and the read-only SaveButton notice callsite",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "evidence": "lines 2, 335-369, 420-438: Lock import, read-only field hint and reference-locked slug label callsites",
       "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 23-25: caller color token values cms-muted #A8A8A7 and cms-subtle #9A9A98 in the inspected dark source theme",
       "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
     }
@@ -129,21 +129,21 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "3, 784-789",
       "jsx": "<Tooltip content={READ_ONLY_HINT} side=\"left\"><span className=\"inline-flex items-center gap-1.5 text-ui text-cms-muted\"><Lock aria-hidden=\"true\" size={12} />Read-only<span className=\"sr-only\">{READ_ONLY_HINT}</span></span></Tooltip>",
       "behavior": "Decorative glyph preceding the visible Read-only notice. Tooltip and sr-only hint supply explanation; Lock itself is not interactive or named.",
       "inheritedColor": "currentColor from text-cms-muted; dark source value #A8A8A7"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "2, 335-369",
       "jsx": "const HintIcon = isComputedField(field) ? Calculator : Lock;\n\n<Tooltip content={hint} side=\"left\"><span className={cn(\"absolute right-2.5 inline-flex items-center text-cms-subtle\", field.type === \"textarea\" ? \"top-2.5\" : \"top-1/2 -translate-y-1/2\")}><HintIcon aria-hidden=\"true\" size={12} /><span className=\"sr-only\">{hint}</span></span></Tooltip>",
       "behavior": "Decorative trailing hint for a read-only non-computed field. Computed fields use Calculator instead. The tooltip and screen-reader-only text communicate the field hint.",
       "inheritedColor": "currentColor from text-cms-subtle; dark source value #9A9A98"
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "2, 420-438",
       "jsx": "const lockedByReferences = Boolean(references?.length);\nconst slugLabel = lockedByReferences ? <>{field.label}<Lock aria-hidden=\"true\" className=\"text-cms-subtle\" size={12} /></> : field.label;",
       "behavior": "Decorative label marker when a slug is read-only because references exist. The field label and associated explanatory text describe the restriction; Lock has no interaction.",
@@ -168,8 +168,8 @@
     "isUsedByProduct": true,
     "directRenderSites": 3,
     "importingFiles": [
-      "apps/cms/src/components/editor/record-editor.tsx",
-      "apps/cms/src/components/editor/field-control.tsx"
+      "src/components/editor/record-editor.tsx",
+      "src/components/editor/field-control.tsx"
     ],
     "assetStatus": "Used decorative asset, not an unused catalog-only glyph.",
     "mismatchStatus": "No Lock geometry mismatch between installed lucide-react 1.43.0 and scripts/figma/icons.json. The difference is only donor stroke color serialization (#000000 placeholder) versus runtime currentColor. Product callsite sizing (12px) differs from the 16px Figma catalog target.",

@@ -60,7 +60,7 @@
       "evidence": "revision 3: maps Icon/Trash2 to existing icon-family master on the Icons page, records 16x16 masters with 1px stroke and vertical/horizontal Auto Layout catalog rows; design is ahead of source sizing."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "evidence": "lines 140-149: internal Delete part renders Trash2 at size 13 in a danger Button, hides it from assistive tech and derives an optional aria-label from label/object; omits the action when onClick is absent."
     },
     {
@@ -68,35 +68,35 @@
       "evidence": "lines 85, 143-150: DeleteSelected accepts Button props except children and renders Trash2 size 13 beside visible Delete text in a danger Button."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 1044-1048: RecordEditor.Delete renders decorative Trash2 size 13 beside Delete, disables while busy and calls confirm(\"delete\")."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 98-118: Button uses inline-flex, gap-1.5, sm height 24px by default; danger style uses bg-cms-danger-fill, text-cms-accent-ink, hover/active danger-fill variants."
     },
     {
-      "path": "apps/cms/src/components/atoms/button.tsx",
+      "path": "src/components/atoms/button.tsx",
       "evidence": "lines 6-14: Button is a native Base UI button wrapper; default type button, size sm, variant normal; passes DOM props to the button."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "evidence": "lines 393-405: DeleteSelected is only shown with selected records and its onClick prepares the pending bulk-delete confirmation data."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "evidence": "lines 329-337: selection-mode composition passes selected IDs to pending deletion through DeleteSelected onClick."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "evidence": "lines 97 and 190: AssetTile.Delete is passed a descriptive video/file object name and a callback gated by canDelete."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "evidence": "line 156: AssetTile.Delete gets an object name and a deletion callback gated by canDelete."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "evidence": "line 187: AssetTile.Delete receives an object name and onClear callback."
     }
   ],
@@ -175,7 +175,7 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "3, 139-149",
       "jsx": "import { Trash2 } from \"lucide-react\";\n\nfunction Delete({ onClick, label = \"Delete\", object }: { onClick?: () => void; label?: string; object?: string }) {\n  if (!onClick) return null;\n  return (\n    <Button aria-label={object ? `${label} ${object}` : undefined} onClick={onClick} variant=\"danger\">\n      <Trash2 aria-hidden=\"true\" size={13} />\n      {label}\n    </Button>\n  );\n}",
       "compositionBehavior": "AssetTile.Delete is an internal compound part exported as AssetTile.Delete. It is omitted when no onClick is available; otherwise the visible label remains (default Delete), and optional object names the button for assistive technology. Current callers gate deletion by canDelete and provide object names for asset/video/file contexts."
@@ -187,7 +187,7 @@
       "compositionBehavior": "ActionProps passes native Button props except children; the consumer supplies onClick. Selection-mode callers set the pending delete IDs/impact, and the icon inherits the danger button foreground."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "3, 1044-1048",
       "jsx": "import { Trash2 } from \"lucide-react\";\n\nexport function Delete() {\n  const { confirm } = useEditorUi();\n  const busy = useEditor(selectBusy);\n  return <Button className=\"ml-auto\" variant=\"danger\" disabled={busy} onClick={() => confirm(\"delete\")}><Trash2 aria-hidden=\"true\" size={13} />Delete</Button>;\n}",
       "compositionBehavior": "RecordEditor.Delete is one compound editor footer part; it is disabled while busy and delegates its action to the editor confirmation flow. The glyph is explicitly decorative."
@@ -200,7 +200,7 @@
     "nominalRenderedStrokeAt13Px": 1.083333,
     "inheritedColor": "No caller passes color/stroke; the SVG default stroke=currentColor inherits text-cms-accent-ink from Button variant=danger.",
     "buttonContext": {
-      "source": "apps/cms/src/components/atoms/styles.ts:98-118",
+      "source": "src/components/atoms/styles.ts:98-118",
       "defaultSize": "sm = 24px high, px-2; button text uses text-ui; base gap is 1.5.",
       "dangerVariant": [
         "bg-cms-danger-fill",

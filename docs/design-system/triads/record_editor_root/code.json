@@ -7,7 +7,7 @@
   "source": {
     "repo": "/Users/Craig/Developer/Projects/three-acts",
     "primary": {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "34-55, 147-152, 233-242, 244-379, 381-444, 1086-1116",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
       "facts": [
@@ -22,7 +22,7 @@
     },
     "related": [
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "lines": "6-24, 31-47",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c",
         "facts": [
@@ -31,14 +31,14 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "lines": "1-1",
         "facts": [
           "Editor barrel re-exports the source module as namespace RecordEditor."
         ]
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "lines": "7-38",
         "facts": [
           "Main workspace caller uses RecordEditor.Loading when no record is open; otherwise composes Root with Header, Heading, Back, Title, StatusLine, SaveState, LiveState, CompactIssueNavigation, Actions, Status, PublishActions, SaveButton, MoreActions, Alerts, Content, Footer, Duplicate, Discard and Delete.",
@@ -46,14 +46,14 @@
         ]
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "lines": "295-322",
         "facts": [
           "A real alternate caller wraps Root with Provider source={editorSource} and composes a reduced set of parts."
         ]
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "9-25, 58-70",
         "facts": [
           "CMS theme defines --font-sans Inter/Avenir Next/system sans, --color-cms-bg #1A1A19, --color-cms-text #EFEFEE and --text-ui 11.5px/16px.",
@@ -61,7 +61,7 @@
         ]
       },
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "lines": "129, 205-208",
         "facts": [
           "CMS workspace shell applies font-sans text-ui text-cms-text and hosts EditorPane in a bounded flex layout."
@@ -69,8 +69,8 @@
       }
     ],
     "sourceHashes": {
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/editor/record-editor-layout.tsx": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
     }
   },
   "family": {
@@ -173,7 +173,7 @@
     "motion": "200ms ease-out entrance from zero opacity and translate-x-1 (4px)."
   },
   "tokens": {
-    "source": "apps/cms/src/theme.css",
+    "source": "src/theme.css",
     "css": {
       "background": "--color-cms-bg #1A1A19",
       "fontFamily": "--font-sans Inter/Avenir Next/system sans (inherited)",
@@ -185,13 +185,13 @@
   "compositionExamples": [
     {
       "kind": "Full workspace composition",
-      "source": "apps/cms/src/screens/editor-pane.tsx:10-36",
+      "source": "src/screens/editor-pane.tsx:10-36",
       "jsx": "<RecordEditor.Root id=\"record-editor\">\n  <RecordEditor.Header>\n    <RecordEditor.Heading>\n      <RecordEditor.Back />\n      <RecordEditor.Title>\n        <RecordEditor.StatusLine>\n          <RecordEditor.SaveState />\n          <RecordEditor.LiveState />\n          <RecordEditor.CompactIssueNavigation />\n        </RecordEditor.StatusLine>\n      </RecordEditor.Title>\n    </RecordEditor.Heading>\n    <RecordEditor.Actions>\n      <RecordEditor.Status />\n      <RecordEditor.PublishActions />\n      <RecordEditor.SaveButton />\n      <RecordEditor.MoreActions />\n    </RecordEditor.Actions>\n  </RecordEditor.Header>\n  <RecordEditor.Alerts />\n  <RecordEditor.Content />\n  <RecordEditor.Footer>\n    <RecordEditor.Duplicate />\n    <RecordEditor.Discard />\n    <RecordEditor.Delete />\n  </RecordEditor.Footer>\n</RecordEditor.Root>",
       "assembly": "Real EditorPane composition under WorkspaceProvider; Root does not provide this default tree itself."
     },
     {
       "kind": "Alternate source wrapper",
-      "source": "apps/cms/src/components/settings/redirect-settings-view.tsx:298-322",
+      "source": "src/components/settings/redirect-settings-view.tsx:298-322",
       "jsx": "<RecordEditor.Provider source={editorSource}>\n  <RecordEditor.Root>\n    {/* caller-composed editor parts */}\n  </RecordEditor.Root>\n</RecordEditor.Provider>",
       "assembly": "Real supported alternate-session wrapper; Provider details are owned by its sibling task."
     }
@@ -206,34 +206,34 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "34-55, 147-152, 233-242, 244-379, 381-444, 1086-1116",
       "supports": "Family API, session requirement, Root gating/key, RootContent behavior and exact composed frame ref.",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "lines": "6-24, 31-47",
       "supports": "Internal frame classes and Base UI ref composition adapter.",
       "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1",
       "supports": "RecordEditor namespace re-export."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx",
+      "path": "src/screens/editor-pane.tsx",
       "lines": "7-38",
       "supports": "Main caller composition and separate Loading branch."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "295-322",
       "supports": "Alternate Provider caller."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25,58-70",
       "supports": "CMS tokens."
     }
@@ -241,12 +241,12 @@
   "implementationDelta": {
     "files": [
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "381, 432",
         "change": "Destructure consumer ref from RootContent props and pass `[rootRef, consumerRef]` to Layout.Root when present, preventing the prop spread from replacing internal focus tracking."
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "lines": "11-21",
         "change": "Adapt internal Layout.Root to Base UI useRender and accept ref arrays, preserving its same section/classes while composing refs."
       }

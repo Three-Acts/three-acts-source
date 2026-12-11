@@ -12,7 +12,7 @@
     "kind": "public part",
     "figmaKeys": [],
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ]
   },
   "summary": "Documented RecordEditor.Provider as a headless context boundary in the existing RecordEditor family description. Did not create a Provider master, visual specimen, or extra JSX example.",

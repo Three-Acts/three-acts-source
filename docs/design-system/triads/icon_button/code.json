@@ -7,35 +7,35 @@
     {
       "key": "IconButton/Bare",
       "sourceExport": "BareIconButton",
-      "sourcePath": "apps/cms/src/components/atoms/bare-icon-button.tsx"
+      "sourcePath": "src/components/atoms/bare-icon-button.tsx"
     },
     {
       "key": "IconButton/Raised",
       "sourceExport": "IconButton",
-      "sourcePath": "apps/cms/src/components/atoms/icon-button.tsx"
+      "sourcePath": "src/components/atoms/icon-button.tsx"
     }
   ],
   "source": {
     "readOnlyInspection": true,
     "paths": [
       {
-        "path": "apps/cms/src/components/atoms/icon-button.tsx",
+        "path": "src/components/atoms/icon-button.tsx",
         "lines": "1-14"
       },
       {
-        "path": "apps/cms/src/components/atoms/bare-icon-button.tsx",
+        "path": "src/components/atoms/bare-icon-button.tsx",
         "lines": "1-23"
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "14-15, 121-131"
       },
       {
-        "path": "apps/cms/src/components/atoms/index.ts",
+        "path": "src/components/atoms/index.ts",
         "lines": "1-8, 21-47"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "lines": "1-98"
       }
     ],
@@ -43,12 +43,12 @@
       {
         "name": "IconButton",
         "kind": "named function export",
-        "barrel": "apps/cms/src/components/atoms/index.ts:6"
+        "barrel": "src/components/atoms/index.ts:6"
       },
       {
         "name": "BareIconButton",
         "kind": "named function export",
-        "barrel": "apps/cms/src/components/atoms/index.ts:7"
+        "barrel": "src/components/atoms/index.ts:7"
       }
     ],
     "sharedVariantHelper": "iconButtonVariants is exported from the atoms barrel (styles.ts); wrappers hard-code tone and do not expose a tone prop."
@@ -147,35 +147,35 @@
     "sharedIconOwnership": "The button owns the square container and its icon child slot only. Concrete glyph masters belong to the shared icon catalog. Current source callers use Lucide icons at source-declared 13-16px; the global design contract calls for 16px / 1px optical-stroke glyph masters, so do not duplicate or redefine glyph geometry in this component."
   },
   "callerEvidence": {
-    "IconButton": "No <IconButton> usage found under apps/cms/src; it is exported but currently has no in-repo caller. The raised example below is valid API illustration, not a claim of an existing composition.",
+    "IconButton": "No <IconButton> usage found under src; it is exported but currently has no in-repo caller. The raised example below is valid API illustration, not a claim of an existing composition.",
     "BareIconButton": [
       {
-        "path": "apps/cms/src/components/atoms/modal.tsx",
+        "path": "src/components/atoms/modal.tsx",
         "lines": "39-41",
         "composition": "Close action with X size 15 inside a header."
       },
       {
-        "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+        "path": "src/components/workspace/record-list-pane.tsx",
         "lines": "35-40",
         "composition": "Tooltip-wrapped create action with Plus size 15 and aria-label from newLabel."
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "556-559, 829-832, 1064-1067",
         "composition": "Tooltip-wrapped back action with ArrowLeft size 15-16 and dismiss action with X size 14; all have aria-label."
       },
       {
-        "path": "apps/cms/src/components/workspace/publish-review.tsx",
+        "path": "src/components/workspace/publish-review.tsx",
         "lines": "73-77",
         "composition": "Popover header close action with X size 13 and aria-label."
       },
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "173-175, 190-196",
         "composition": "Remove actions use X size 13 and drag handles use GripVertical size 13; drag handles rely on spread handleProps for semantics."
       },
       {
-        "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+        "path": "src/components/editor/multi-reference-control.tsx",
         "lines": "67-69, 91-98",
         "composition": "Drag handle and remove actions; optional text-cms-connection / hover:text-cms-danger caller overrides and disabled reorder state."
       }
@@ -198,8 +198,8 @@
   "callerPaintAudit": {
     "scope": "Exhaustive JSX runtime caller search across the repository (apps/**); non-runtime Figma generator examples are excluded below.",
     "sourceResolution": {
-      "wrapper": "BareIconButton passes cn(iconButtonVariants({tone:\"bare\"}), className) to Base UI Button (apps/cms/src/components/atoms/bare-icon-button.tsx:14-21).",
-      "basePaint": "apps/cms/src/components/atoms/styles.ts:123-127 gives bare text-cms-muted at rest and hover:bg-cms-raised hover:text-cms-text; the wrapper does not inherit parent text color over its own explicit text utility.",
+      "wrapper": "BareIconButton passes cn(iconButtonVariants({tone:\"bare\"}), className) to Base UI Button (src/components/atoms/bare-icon-button.tsx:14-21).",
+      "basePaint": "src/components/atoms/styles.ts:123-127 gives bare text-cms-muted at rest and hover:bg-cms-raised hover:text-cms-text; the wrapper does not inherit parent text color over its own explicit text utility.",
       "overrideOrder": "cn uses tailwind-merge, packages/utils/src/class-names.ts:26-28; caller classes follow the variant classes, so same-state utilities override the base while unmodified hover utilities remain.",
       "interpretationLimit": "“Legacy residue” here means semantically redundant in the current contract. No historical intent is inferred from the source alone."
     },
@@ -215,47 +215,47 @@
         "classId": "bare-default",
         "callSites": [
           {
-            "path": "apps/cms/src/components/atoms/modal.tsx",
+            "path": "src/components/atoms/modal.tsx",
             "lines": "39-41",
             "use": "Close in modal header"
           },
           {
-            "path": "apps/cms/src/components/workspace/record-list-pane.tsx",
+            "path": "src/components/workspace/record-list-pane.tsx",
             "lines": "37-39",
             "use": "Create in list-pane header; Tooltip.Trigger child"
           },
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "lines": "557-559",
             "use": "Back to table; Tooltip.Trigger child"
           },
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "lines": "829-831",
             "use": "Dismiss status issue; Tooltip.Trigger child"
           },
           {
-            "path": "apps/cms/src/components/editor/record-editor.tsx",
+            "path": "src/components/editor/record-editor.tsx",
             "lines": "1064-1066",
             "use": "Back to table in loading/error/editor header; Tooltip.Trigger child"
           },
           {
-            "path": "apps/cms/src/components/workspace/publish-review.tsx",
+            "path": "src/components/workspace/publish-review.tsx",
             "lines": "75-77",
             "use": "Close publication options in popover header"
           },
           {
-            "path": "apps/cms/src/components/editor/structured-control.tsx",
+            "path": "src/components/editor/structured-control.tsx",
             "lines": "173-175",
             "use": "Remove structured item; disabled prop is driven by control state"
           },
           {
-            "path": "apps/cms/src/components/editor/structured-control.tsx",
+            "path": "src/components/editor/structured-control.tsx",
             "lines": "190",
             "use": "Object-list drag handle (conditionally present)"
           },
           {
-            "path": "apps/cms/src/components/editor/structured-control.tsx",
+            "path": "src/components/editor/structured-control.tsx",
             "lines": "196",
             "use": "Multiple scalar-list drag handle (conditionally present)"
           }
@@ -274,7 +274,7 @@
         "classId": "bare-connection-reorder",
         "callSites": [
           {
-            "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+            "path": "src/components/editor/multi-reference-control.tsx",
             "lines": "66-69",
             "use": "Drag handle inside connection-surface row"
           }
@@ -288,7 +288,7 @@
         },
         "classIntent": {
           "genuinePaintOverride": "text-cms-connection: preserve the reference-control connection context on the reorder handle at rest.",
-          "nonPaintRedundancy": "touch-none duplicates handleProps.style.touchAction=\"none\" supplied by SortableList at apps/cms/src/components/atoms/sortable-list.tsx:60-66; preserve pointer behavior, but it adds no paint."
+          "nonPaintRedundancy": "touch-none duplicates handleProps.style.touchAction=\"none\" supplied by SortableList at src/components/atoms/sortable-list.tsx:60-66; preserve pointer behavior, but it adds no paint."
         },
         "figmaMapping": "Represent only as a contextual instance of IconButton/Bare with the shared glyph instance stroke overridden to the connection color token; do not add a new tone variant or edit the shared icon master. Keep the source-default bare hover treatment."
       },
@@ -296,7 +296,7 @@
         "classId": "bare-danger-remove",
         "callSites": [
           {
-            "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+            "path": "src/components/editor/multi-reference-control.tsx",
             "lines": "91-98",
             "use": "Remove one reference item"
           }
@@ -316,12 +316,12 @@
     ],
     "allCallsiteStateProps": [
       {
-        "path": "apps/cms/src/components/editor/structured-control.tsx",
+        "path": "src/components/editor/structured-control.tsx",
         "lines": "190,196",
         "facts": "Spread handleProps from SortableList: aria-label, aria-description, data-sort-handle, disabled, inline touchAction:none, cursor:grab when enabled, and drag/keyboard handlers (SortableList lines 60-101). No caller className or foreground override."
       },
       {
-        "path": "apps/cms/src/components/editor/multi-reference-control.tsx",
+        "path": "src/components/editor/multi-reference-control.tsx",
         "lines": "67-69",
         "facts": "Also spreads SortableList handleProps, then explicitly supplies an aria-label, className and disabled; className does not replace handle style/events."
       }

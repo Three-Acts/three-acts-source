@@ -166,7 +166,7 @@
       "instanceId": "133:3047",
       "mainComponentId": "38:56",
       "componentProperty": "Code#38:5",
-      "source": "apps/cms/src/components/atoms/image-card.tsx:117-121",
+      "source": "src/components/atoms/image-card.tsx:117-121",
       "value": "<div className=\"min-w-0 px-0.5\">\n  <AssetTile.Title>{fileName}</AssetTile.Title>\n  {detailLabel ? <AssetTile.Meta>{detailLabel}</AssetTile.Meta> : null}\n</div>"
     },
     "sharedCodeExampleMasterReused": "38:56",

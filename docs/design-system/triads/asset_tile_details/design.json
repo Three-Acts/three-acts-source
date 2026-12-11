@@ -127,7 +127,7 @@
   "sourceParity": {
     "matched": true,
     "masterId": "62:3317",
-    "sourcePath": "apps/cms/src/components/atoms/asset-tile.tsx",
+    "sourcePath": "src/components/atoms/asset-tile.tsx",
     "sourceLines": "76-78, 188-200",
     "mapping": {
       "display:grid": "VERTICAL Auto Layout approximates the single implicit column and vertical child flow.",
@@ -171,7 +171,7 @@
       "renderedChildrenSlot": "I133:4243;62:3318",
       "titleMetaWrapper": "I133:4243;62:3318;133:4249"
     },
-    "description": "Public member of the AssetTile compound export; required prop: children: ReactNode. Details is a transparent, stateless div with no className or DOM-prop forwarding, role, typography, or color. It stacks caller-supplied children at a 6px gap and min-width zero; callers own child order. Common content is a Title/Meta group, optional Caption or OpenLink, then optional Actions. Source: apps/cms/src/components/atoms/asset-tile.tsx:76–78.",
+    "description": "Public member of the AssetTile compound export; required prop: children: ReactNode. Details is a transparent, stateless div with no className or DOM-prop forwarding, role, typography, or color. It stacks caller-supplied children at a 6px gap and min-width zero; callers own child order. Common content is a Title/Meta group, optional Caption or OpenLink, then optional Actions. Source: src/components/atoms/asset-tile.tsx:76–78.",
     "codeExample": "function Details({ children }: { children: ReactNode }) {\n  return <div className=\"grid min-w-0 content-start gap-1.5\">{children}</div>;\n}",
     "specimen": {
       "instanceId": "133:4243",

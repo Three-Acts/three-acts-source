@@ -28,10 +28,10 @@
   "source": {
     "componentPath": "apps/cms/src/components/atoms/panel-header.tsx",
     "relatedPaths": [
-      "apps/cms/src/components/atoms/styles.ts",
-      "apps/cms/src/components/workspace/record-list-pane.tsx",
+      "src/components/atoms/styles.ts",
+      "src/components/workspace/record-list-pane.tsx",
       "apps/cms/src/components/workspace/records-toolbar.tsx",
-      "apps/cms/src/screens/cms-workspace.tsx"
+      "src/screens/cms-workspace.tsx"
     ],
     "contract": "One named PanelHeader visual layout primitive. Semantic header by default, native header props/ref, className, optional children, and optional Base UI render element. No variants, compound parts, title/action props, background, root typography, state, or owned interaction."
   },
@@ -95,7 +95,7 @@
           "I133:4080;132:3859;133:4090"
         ],
         "codeExampleId": "133:4092",
-        "sourcePath": "apps/cms/src/components/workspace/record-list-pane.tsx:33-42",
+        "sourcePath": "src/components/workspace/record-list-pane.tsx:33-42",
         "jsx": "<PanelHeader className=\"justify-between\">\n  <h1 className=\"min-w-0 flex-1 truncate text-title font-semibold text-cms-text\">{collection.label}</h1>\n  {canCreate(collection) ? (\n    <Tooltip content={newLabel}>\n      <BareIconButton aria-label={newLabel} onClick={onCreate}>\n        <Plus size={15} />\n      </BareIconButton>\n    </Tooltip>\n  ) : null}\n</PanelHeader>",
         "textStyle": {
           "name": "CMS/Title",
@@ -116,7 +116,7 @@
         "specimenName": "RecordsToolbar.Root · minimal source-valid sample",
         "specimenMainComponentId": "12:89",
         "codeExampleId": "133:4113",
-        "sourcePath": "apps/cms/src/components/workspace/records-toolbar.tsx:29-38,65-83,172-178; apps/cms/src/screens/cms-workspace.tsx:385-463",
+        "sourcePath": "apps/cms/src/components/workspace/records-toolbar.tsx:29-38,65-83,172-178; src/screens/cms-workspace.tsx:385-463",
         "jsx": "<RecordsToolbar.Root title={collection.label}>\n  <RecordsToolbar.Title />\n  <RecordsToolbar.Actions>\n    <RecordsToolbar.Search onChange={list.setSearch} value={search} />\n    <RecordsToolbar.Create label={singularize(collection.label)} onClick={createRecord} />\n  </RecordsToolbar.Actions>\n</RecordsToolbar.Root>",
         "scopeNote": "This source-valid one-line Articles specimen matches its visible Search + labeled primary New Article action. Source uses Root gap 8, Actions gap 6, and a 220px Search. The specimen instance matches these values. RecordsToolbar.Create uses Button variant=primary and Plus size 13; this instance uses the linked Button/Primary small-default master and 16px catalog Plus. The workspace may also add StartSelection, ExportView and optional Import. The narrow wrapped state is not shown."
       }

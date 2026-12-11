@@ -14,10 +14,10 @@
     "sourceContract": "/tmp/three-acts-figma-triads/records_toolbar_separator/code.json",
     "sourcePaths": [
       "apps/cms/src/components/workspace/records-toolbar.tsx",
-      "apps/cms/src/components/workspace/index.ts",
-      "apps/cms/src/screens/cms-workspace.tsx",
-      "apps/cms/src/components/settings/redirect-settings-view.tsx",
-      "apps/cms/src/theme.css"
+      "src/components/workspace/index.ts",
+      "src/screens/cms-workspace.tsx",
+      "src/components/settings/redirect-settings-view.tsx",
+      "src/theme.css"
     ],
     "nativeContext": {
       "categoryPage": {

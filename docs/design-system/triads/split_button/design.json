@@ -353,7 +353,7 @@
     }
   },
   "sourceParity": {
-    "sourcePath": "apps/cms/src/components/atoms/split-button.tsx",
+    "sourcePath": "src/components/atoms/split-button.tsx",
     "apiMatchesCodeArtifactRevision": 2,
     "twoSeparateControls": true,
     "primaryVariant": "Button/Primary, default sm: 24px height; coarse-pointer 40px minimum height and primary minimum width.",

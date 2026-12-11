@@ -324,7 +324,7 @@
     },
     "sync": {
       "nodeId": "67:868",
-      "source": "apps/cms/src/components/atoms/link-control.tsx",
+      "source": "src/components/atoms/link-control.tsx",
       "status": "Code ahead",
       "sourcePathLayer": {
         "id": "I67:868;56:20",

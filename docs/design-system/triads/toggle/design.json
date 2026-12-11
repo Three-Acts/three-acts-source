@@ -233,7 +233,7 @@
       ],
       "layout": "VERTICAL",
       "verticalSizing": "HUG",
-      "sourcePath": "apps/cms/src/components/atoms/toggle.tsx",
+      "sourcePath": "src/components/atoms/toggle.tsx",
       "syncStatus": "Synced",
       "codeExample": "<FormField className=\"mb-0\" label=\"Read-only mode\">\\n  <Toggle checked={readOnly} onChange={setReadOnly} />\\n</FormField>",
       "exampleSizings": {
@@ -313,7 +313,7 @@
     },
     "documentation": {
       "id": "61:186",
-      "source": "apps/cms/src/components/atoms/toggle.tsx",
+      "source": "src/components/atoms/toggle.tsx",
       "status": "Synced",
       "heightPx": 488,
       "verticalSizing": "HUG"

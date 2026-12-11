@@ -206,7 +206,7 @@
       1622
     ],
     "layout": "Vertical Auto Layout; HUG height; no GRID",
-    "source": "apps/cms/src/components/atoms/scroll-area.tsx",
+    "source": "src/components/atoms/scroll-area.tsx",
     "status": "Synced",
     "sourceSyncInstance": "105:3464",
     "implementationCodeInstance": "105:3473",
@@ -316,7 +316,7 @@
       "ScrollArea": {
         "id": "105:3461",
         "pageId": "6:271",
-        "source": "apps/cms/src/components/atoms/scroll-area.tsx",
+        "source": "src/components/atoms/scroll-area.tsx",
         "status": "Synced",
         "codeInstance": "105:3473",
         "callerCodeInstance": "105:3509",

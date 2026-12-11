@@ -19,7 +19,7 @@
     "primarySourceSha256": "a7304d1ea9bd0d49dec62fdc4556f17a39ae6b38639a4e9ebdb877dbb81eee0b",
     "callerSourceHashes": {
       "apps/cms/src/components/editor/markdown-control.tsx": "23c2fad3e01effa9507ae5d87c8315d720347e1a477bc601393890df50810f46",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
     }
   },
   "manifestBefore": {

@@ -12,7 +12,7 @@
     "entry": "tooltip_provider",
     "kind": "component",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/tooltip.tsx"
+      "src/components/atoms/tooltip.tsx"
     ],
     "figmaKeys": []
   },
@@ -55,7 +55,7 @@
   },
   "documentationPatch": {
     "title": "TooltipProvider",
-    "sourcePathLabel": "apps/cms/src/components/atoms/tooltip.tsx",
+    "sourcePathLabel": "src/components/atoms/tooltip.tsx",
     "syncState": "Code ahead",
     "syncRationale": "The public API exists in source, but TooltipProvider has no visual counterpart or Figma master; Code ahead accurately marks that source-only gap.",
     "providerApiText": "API — required children: ReactNode only; the CMS wrapper passes them to Base UI with delay={400}. Base UI owns the grouped-delay context and its timeout defaults to 400ms; this wrapper does not set closeDelay or timeout. It renders no CMS DOM node or styling.",
@@ -63,8 +63,8 @@
     "appCompositionIntro": "Production App nests TooltipProvider inside ToastProvider around the loading, workspace, and login branches:",
     "appComposition": "<ToastProvider>\n  <TooltipProvider>\n    {status === \"initializing\" ? (\n      <div className=\"grid min-h-screen place-items-center bg-cms-bg text-cms-muted\" role=\"status\">\n        Loading…\n      </div>\n    ) : user ? (\n      <CmsWorkspace onSignOut={signOut} user={user} />\n    ) : (\n      <LoginScreen error={error} isLoading={isLoading} onSignIn={signIn} />\n    )}\n  </TooltipProvider>\n</ToastProvider>",
     "sourceReferences": [
-      "apps/cms/src/components/atoms/tooltip.tsx:14-16",
-      "apps/cms/src/app.tsx:6-24"
+      "src/components/atoms/tooltip.tsx:14-16",
+      "src/app.tsx:6-24"
     ]
   },
   "sourceParity": {
@@ -94,7 +94,7 @@
     "screenshotResult": "The provider API text, source-status row, provider-only example, and separate App root example are readable and fully visible. No Tooltip popup or other provider visual is present.",
     "checks": [
       "Figma write returned the section's title, API text, sync instance, two CodeExample instances, and measured bounds.",
-      "The sync instance reports Status=Code ahead and displays the full source label apps/cms/src/components/atoms/tooltip.tsx; the text override expanded to 241px and the sync row to 327px within the 984px title row.",
+      "The sync instance reports Status=Code ahead and displays the full source label src/components/atoms/tooltip.tsx; the text override expanded to 241px and the sync row to 327px within the 984px title row.",
       "The new documentation frame is at x=2240, y=1882 beside the existing Tooltip section and does not overlap the inspected Core-page sections.",
       "The duplicate Tooltip instance created by copying the documentation pattern was removed before completing the write; the final structure contains only documentation text and Doc utility instances.",
       "One post-composition screenshot was captured and inspected; all JSX lines are visible.",

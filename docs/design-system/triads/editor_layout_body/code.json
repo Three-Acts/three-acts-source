@@ -9,23 +9,23 @@
     "gitHead": "1adbc1cf0e037800ee05dce7bfb4d53afb2e7a03",
     "files": [
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
       },
       {
-        "path": "apps/cms/src/components/atoms/scroll-area.tsx",
+        "path": "src/components/atoms/scroll-area.tsx",
         "sha256": "8bb40f59243f25bd1d9fb1dde03c3bcc5b19b04ece873a0290a603f8cec7dd60"
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
       }
     ]
@@ -36,7 +36,7 @@
     "title": "EditorLayout.Body",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor-layout.tsx"
+      "src/components/editor/record-editor-layout.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -47,8 +47,8 @@
     "implementation": "Body",
     "export": {
       "kind": "named module export",
-      "source": "apps/cms/src/components/editor/record-editor-layout.tsx:64",
-      "barrel": "Not re-exported by apps/cms/src/components/editor/index.ts. That barrel exports the RecordEditor namespace and other standalone editor components, but no EditorLayout namespace or Body symbol.",
+      "source": "src/components/editor/record-editor-layout.tsx:64",
+      "barrel": "Not re-exported by src/components/editor/index.ts. That barrel exports the RecordEditor namespace and other standalone editor components, but no EditorLayout namespace or Body symbol.",
       "consumerSurface": "record-editor.tsx imports the module internally as `* as Layout` and invokes `Layout.Body` inside the consumer-facing RecordEditor.Content. Do not label this as RecordEditor.Body or as an editor-barrel export."
     },
     "exactImplementation": "type BodyProps = ComponentPropsWithRef<typeof ScrollArea> & { contentClassName?: string };\n\nexport function Body({ children, className, contentClassName, viewportClassName, ...props }: BodyProps) {\n  const content = useRef<HTMLDivElement>(null);\n  // Base UI decides whether the viewport overflows (and so whether it is a Tab\n  // stop) when the viewport itself resizes or scrolls — not when its content\n  // grows, e.g. a lazy-loaded preview after a tab switch. Re-measure then.\n  useEffect(() => {\n    const element = content.current;\n    const viewport = element?.parentElement;\n    if (!element || !viewport || typeof ResizeObserver === \"undefined\") return;\n    const observer = new ResizeObserver(() => {\n      const overflows = viewport.scrollHeight > viewport.clientHeight || viewport.scrollWidth > viewport.clientWidth;\n      if (overflows !== (viewport.tabIndex === 0)) viewport.dispatchEvent(new Event(\"scroll\"));\n    });\n    observer.observe(element);\n    return () => observer.disconnect();\n  }, []);\n  return (\n    <ScrollArea\n      {...props}\n      className={cn(\"min-h-0 flex-1\", className)}\n      viewportClassName={cn(\"[overflow-anchor:none] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-cms-accent max-lg:[#record-editor_&]:overflow-visible!\", viewportClassName)}\n    >\n      <div className={cn(\"relative w-full\", contentClassName)} ref={content}>{children}</div>\n    </ScrollArea>\n  );\n}"
@@ -126,12 +126,12 @@
         "class": "outline-cms-accent",
         "themeToken": "--color-cms-accent",
         "value": "#2064EC",
-        "source": "apps/cms/src/theme.css:35"
+        "source": "src/theme.css:35"
       },
       {
         "class": "size-full",
         "value": "width:100%; height:100%",
-        "source": "Tailwind utility; applied by ScrollArea at apps/cms/src/components/atoms/scroll-area.tsx:20"
+        "source": "Tailwind utility; applied by ScrollArea at src/components/atoms/scroll-area.tsx:20"
       },
       {
         "class": "min-h-0",
@@ -156,19 +156,19 @@
       {
         "class": "bg-cms-track / rounded-cms / w-2 / h-2",
         "value": "Internal scrollbar thumb token #525252, 4px track radius and 8px horizontal/vertical bar thickness; not Body-level styling.",
-        "source": "apps/cms/src/components/atoms/scroll-area.tsx:12-25 and apps/cms/src/theme.css:14-20,77-79"
+        "source": "src/components/atoms/scroll-area.tsx:12-25 and src/theme.css:14-20,77-79"
       }
     ],
     "spacing": "No Body padding or gap. ScrollArea scrollbar details are internal and are not exposed as Body props."
   },
   "callerCompositions": [
     {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:999-1021",
+      "source": "src/components/editor/record-editor.tsx:999-1021",
       "consumerFacingPart": "RecordEditor.Content; it uses Layout.Body internally.",
       "exactJsx": "const body = children ?? (\n  <>\n    <Fields />\n    <Relations />\n    <Details />\n  </>\n);\n\nif (!hasPreview) return <Layout.Body>{body}</Layout.Body>;\n\nreturn (\n  <Tabs.Root className=\"flex min-h-0 flex-1 flex-col\" onValueChange={(value) => setView(String(value))} value={view}>\n    <Tabs.List aria-label=\"Editor view\" className=\"flex min-h-10 shrink-0 items-center gap-1 border-b border-cms-line px-3 py-1\">\n      <Tabs.Tab className={tabClass} value=\"write\"><PenLine aria-hidden=\"true\" size={13} />Write</Tabs.Tab>\n      <Tabs.Tab className={tabClass} value=\"preview\"><Eye aria-hidden=\"true\" size={13} />Preview</Tabs.Tab>\n    </Tabs.List>\n    <Tabs.Panel className={tabPanelClass} value=\"write\"><Layout.Body>{body}</Layout.Body></Tabs.Panel>\n    <Tabs.Panel className={tabPanelClass} tabIndex={-1} value=\"preview\"><Layout.Body><Preview /></Layout.Body></Tabs.Panel>\n  </Tabs.Root>\n);"
     },
     {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:1010,1018-1019",
+      "source": "src/components/editor/record-editor.tsx:1010,1018-1019",
       "consumerFacingPart": "The three call sites are one no-preview body, one Write tab panel and one Preview tab panel. None overrides Body's className, contentClassName or viewportClassName."
     }
   ],
@@ -186,32 +186,32 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "lines": "51-91",
       "supports": "Body JSDoc, props, overflow observer, classes, responsive rule and actual content wrapper."
     },
     {
-      "path": "apps/cms/src/components/atoms/scroll-area.tsx",
+      "path": "src/components/atoms/scroll-area.tsx",
       "lines": "1-29",
       "supports": "Inherited ScrollArea API, Root/Viewport forwarding, default viewport sizing and internal scrollbars."
     },
     {
-      "path": "apps/cms/src/components/atoms/index.ts",
+      "path": "src/components/atoms/index.ts",
       "lines": "14",
       "supports": "ScrollArea import is barrel-exported from atoms."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "999-1021",
       "supports": "Consumer-facing Content composition and all three Layout.Body call sites."
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1-4",
       "supports": "No Layout/Body editor-barrel export."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "14-20,35,77-79",
       "supports": "Accent focus color and internal ScrollArea track/radius values."
     }

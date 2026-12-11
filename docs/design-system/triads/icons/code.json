@@ -9,7 +9,7 @@
       "evidence": "lines 1-5, 25-29, 59-60; installed release and package entry/peer metadata"
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "evidence": "lines 1-5, 121-130; no icon export/wrapper; shared icon-button boxes are 24px bare and 28px raised (40px pointer-coarse)"
     },
     {
@@ -75,12 +75,12 @@
       },
       "rangeEvidence": [
         {
-          "path": "apps/cms/src/components/atoms/number-input.tsx",
+          "path": "src/components/atoms/number-input.tsx",
           "line": 38,
           "jsx": "<ChevronUp size={11} />"
         },
         {
-          "path": "apps/cms/src/components/atoms/media-controls.tsx",
+          "path": "src/components/atoms/media-controls.tsx",
           "line": 162,
           "jsx": "<FileText aria-hidden=\"true\" className=\"text-cms-muted\" size={22} />"
         }
@@ -94,7 +94,7 @@
     "status": "Design ahead of source/callsite sizing. The CMS has no icon wrapper or shared icon rule in styles.ts. A 16px, 1px optical catalog master is not a literal rendering of the common size={13} callsite; preserving exact source geometry/stroke would require an explicit rendering-size/stroke reconciliation."
   },
   "stylesContext": {
-    "file": "apps/cms/src/components/atoms/styles.ts",
+    "file": "src/components/atoms/styles.ts",
     "iconSpecificExports": "none",
     "sharedContainers": [
       {
@@ -492,7 +492,7 @@
       "catalogKey": "Icon/Search"
     },
     {
-      "path": "apps/cms/src/components/editor/reference-control.tsx",
+      "path": "src/components/editor/reference-control.tsx",
       "lines": "2, 60",
       "importLine": "import { Link2 } from \"lucide-react\";",
       "jsx": "<Link2 aria-hidden=\"true\" className=\"shrink-0 text-cms-connection\" size={13} />",

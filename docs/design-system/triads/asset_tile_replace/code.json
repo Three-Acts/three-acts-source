@@ -18,29 +18,29 @@
   },
   "source": {
     "primary": {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "96-137 (props and implementation); 181-203 (exported compound object)"
     },
     "styleDependencies": [
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "lines": "83-110 and 98-104",
         "used": "buttonVariants({ variant: 'normal' }) defaults to size 'sm'; fileLabelFocusRing"
       }
     ],
     "callerEvidence": [
       {
-        "path": "apps/cms/src/components/atoms/image-card.tsx",
+        "path": "src/components/atoms/image-card.tsx",
         "lines": "143-158",
         "usage": "ImageCard conditionally includes Replace in Actions only when onReplace and replaceInputId are present and the card is not read-only; passes image object name, accept, rejected-note id, and upload/rejection callbacks."
       },
       {
-        "path": "apps/cms/src/components/atoms/media-controls.tsx",
+        "path": "src/components/atoms/media-controls.tsx",
         "lines": "81-102 and 174-195",
         "usage": "Populated VideoControl and FileControl render Replace in Actions when not read-only. Empty values use FileDropZone instead. Each caller owns rejection state, clears it on accepted file, and displays RejectedNote below the tile."
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-field.tsx",
+        "path": "src/components/atoms/asset-field.tsx",
         "lines": "72-101 and 116-193",
         "usage": "AssetControl uses FileDropZone while empty and the composed preview tile once populated. In the populated editable state, Replace is in Actions; read-only omits actions. Caller owns rejection state and routes accepted files through acceptFile."
       }

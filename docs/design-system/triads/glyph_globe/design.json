@@ -195,7 +195,7 @@
       "catalogTarget": "16x16 master with 1px optical stroke",
       "actualSourceDefault": "24x24 viewBox, default size 24 and strokeWidth 2",
       "inspectedCaller": {
-        "path": "apps/cms/src/components/settings/page-settings/previews.tsx",
+        "path": "src/components/settings/page-settings/previews.tsx",
         "size": "12x12",
         "effectiveStroke": "Nominally 1px at the 12px rendered size with Lucide default strokeWidth 2"
       },
@@ -244,7 +244,7 @@
     "sourceStatus": "Design ahead",
     "sourceStatusRationale": "The shared catalog master is 16x16 while the sole source caller requests size={12}. The doc row uses the linked 16x16 catalog master; the editable source code and sizing note preserve the true 12px callsite.",
     "visualContract": "Section title uses 20/28. Behavior and sizing notes use 12/16. Code instance uses 11.5/18. The composed row uses an 11.5/16 site label and 10/14 breadcrumb.",
-    "sourceComposition": "The Figma code instance uses the actual SearchResultPreview function from apps/cms/src/components/settings/page-settings/previews.tsx, including failedFavicon state, conditional favicon image, onError, <Globe aria-hidden=\"true\" className=\"text-cms-subtle\" size={12} />, site/URL and the preview title/description.",
+    "sourceComposition": "The Figma code instance uses the actual SearchResultPreview function from src/components/settings/page-settings/previews.tsx, including failedFavicon state, conditional favicon image, onError, <Globe aria-hidden=\"true\" className=\"text-cms-subtle\" size={12} />, site/URL and the preview title/description.",
     "previousAttemptRecovery": "A pre-mutation DesktopBridge read searched the Icons page root and board for the exact unique names from an earlier failed official call; both match sets were empty. No cleanup or deletion was needed."
   },
   "screenshots": {

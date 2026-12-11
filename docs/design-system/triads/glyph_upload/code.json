@@ -46,7 +46,7 @@
       "evidence": "line 2; canonical catalog conversion resizes existing icon geometry to 16x16 / 1px optical stroke and records design-ahead sizing note"
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "evidence": "lines 3 and 118-120; Upload is a decorative 12px glyph inside the Browse files Button"
     },
     {
@@ -109,7 +109,7 @@
     "sizeProp": "size sets SVG width and height; explicit width/height override it independently. strokeWidth is expressed in viewBox units unless absoluteStrokeWidth/nonScalingStroke behavior is requested.",
     "currentUploadCallsites": [
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "lines": "119-120",
         "jsx": "<Upload aria-hidden=\"true\" size={12} />",
         "sizePx": 12,
@@ -153,7 +153,7 @@
   "callerComposition": {
     "primary": {
       "export": "FileDropZone",
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "props": "FileDropZoneProps: accept?, multiple?, inputId (required), disabled?, isUploading?, uploadingLabel?, title (required), subtitle?, icon?: ReactNode, onFiles: (files: File[]) => void (required), onRejected?, describedBy?, browseButtonRef?, className?. The Upload glyph is internal composition and is not exposed as a separate FileDropZone prop.",
       "behavior": "The Browse files Button calls the hidden input's click handler. The Upload SVG is decorative; visible Browse files text labels the button. Upload icon does not itself handle file selection or upload state.",
       "exactSourceShapedAssembly": "import { Upload } from \"lucide-react\";\nimport { Button } from \"./button\";\n\n<Button aria-describedby={describedBy} className=\"mt-1\" disabled={disabled} onClick={() => inputRef.current?.click()} ref={browseButtonRef}>\n  <Upload aria-hidden=\"true\" size={12} />\n  Browse files\n</Button>"
@@ -174,7 +174,7 @@
     "semanticBoundary": "The icon’s meaning and geometry are Upload, but browse/import/select behavior, accessible label, focus and disabled states belong to the containing control."
   },
   "truthfulExample": {
-    "source": "apps/cms/src/components/atoms/file-drop-zone.tsx:118-121",
+    "source": "src/components/atoms/file-drop-zone.tsx:118-121",
     "jsx": "import { Upload } from \"lucide-react\";\nimport { Button } from \"./button\";\n\n<Button aria-describedby={describedBy} className=\"mt-1\" disabled={disabled} onClick={() => inputRef.current?.click()} ref={browseButtonRef}>\n  <Upload aria-hidden=\"true\" size={12} />\n  Browse files\n</Button>"
   },
   "acceptanceChecksForDesignAndVerify": [

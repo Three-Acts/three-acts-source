@@ -136,7 +136,7 @@
       "exampleInstanceId": "134:3258",
       "mainComponentId": "38:56",
       "editableProperty": "Code#38:5",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:81-99",
+      "source": "src/components/atoms/media-controls.tsx:81-99",
       "code": "<AssetTile.Delete object={assetObjectName(field.label, \"video\")} onClick={canDelete ? onClear : undefined} />"
     },
     "familyRenderedExample": {

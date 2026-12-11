@@ -7,19 +7,19 @@
   "authority": "Read-only, source-backed contract for ImageCard and its real AssetTile assembly/callers. Captured native specimen geometry is listed separately from product-source sizing rules.",
   "sourceIntegrity": {
     "primarySource": {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "sha256": "824cc9f373a549df70f9ca936dd3a8b87d809b66f7526d1e87e6c79055a9ec2e",
       "lines": "1-162"
     },
     "supportingSourceSha256": {
-      "apps/cms/src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
-      "apps/cms/src/components/atoms/image-controls.tsx": "704ccb0333624e76ea4a911713553731062c00ba9d25f7510adb45109902bad4",
-      "apps/cms/src/components/atoms/input.tsx": "b43c7b11aec4048e9e9517b1ab244df659d74990fe9e10b046eec1d9b1448cf5",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
-      "apps/cms/src/components/atoms/file-utils.ts": "10e2bc7dfc05e18f09e3dd60cd140fe478ceac0f23165afcef7dfd8512ac1b99",
+      "src/components/atoms/asset-tile.tsx": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
+      "src/components/atoms/image-controls.tsx": "704ccb0333624e76ea4a911713553731062c00ba9d25f7510adb45109902bad4",
+      "src/components/atoms/input.tsx": "b43c7b11aec4048e9e9517b1ab244df659d74990fe9e10b046eec1d9b1448cf5",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/components/atoms/file-utils.ts": "10e2bc7dfc05e18f09e3dd60cd140fe478ceac0f23165afcef7dfd8512ac1b99",
       "packages/cms-schema/src/images.ts": "ac1867857d29fcbc43a824aec8de32446429f553316000315382715b52654d87",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
-      "apps/cms/src/components/atoms/button.tsx": "33a1f294644cdea906c86a568d3f44ec7616609312d3830a32d3620df868dbaf"
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+      "src/components/atoms/button.tsx": "33a1f294644cdea906c86a568d3f44ec7616609312d3830a32d3620df868dbaf"
     },
     "hashMethod": "SHA-256 via shasum -a 256 on current workspace files, 2026-11-08."
   },
@@ -28,7 +28,7 @@
     "taskId": "image_card",
     "kind": "composition",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/image-card.tsx"
+      "src/components/atoms/image-card.tsx"
     ],
     "figmaNodes": {
       "ImageCard": "10:418",
@@ -45,13 +45,13 @@
     "publicName": "ImageCard",
     "kind": "single named React export; internal assembly uses AssetTile compound members",
     "source": {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "implementationLines": "10-162",
       "exportLine": 48,
       "export": "export function ImageCard(props: ImageCardProps)",
       "callers": [
-        "apps/cms/src/components/atoms/image-controls.tsx:102-125 (ImageControl)",
-        "apps/cms/src/components/atoms/image-controls.tsx:268-295 (ImageGalleryControl)"
+        "src/components/atoms/image-controls.tsx:102-125 (ImageControl)",
+        "src/components/atoms/image-controls.tsx:268-295 (ImageGalleryControl)"
       ],
       "publicBoundary": "ImageCardProps and implementation anatomy are module-private. ImageCard has no children prop, named slot prop, className/style/ref escape hatch, width prop, size prop, or variant prop. Its AssetTile child assembly is not exported as ImageCard subcomponents."
     }
@@ -219,12 +219,12 @@
       "jsx": "<ImageCard image={{ src: \"/media/harbour.jpg\", fileName: \"harbour.jpg\", width: 1600, height: 1000, alt: \"Harbour at sunset\" }} onAltChange={setAlt} />"
     },
     "realSingleImageControlCaller": {
-      "source": "apps/cms/src/components/atoms/image-controls.tsx:100-125",
+      "source": "src/components/atoms/image-controls.tsx:100-125",
       "facts": "Actual ImageControl wraps ImageCard in a div className=grid gap-1.5, passes field accept/showAltText, image, uploading/object/alt/delete/rejected/replace/readOnly/id props, and renders RejectedNote next to the card.",
       "jsx": "return (\n  <div className=\"grid gap-1.5\" ref={setRootRef}>\n    <ImageCard\n      accept={field.accept}\n      image={image}\n      showAltText={field.altText !== false}\n      isUploading={isUploading}\n      object={assetObjectName(field.label, \"image\")}\n      onAltChange={onAltChange}\n      onDelete={() => { rememberFocus(\"browse\"); onClear(); }}\n      onRejected={() => setHasRejectedFile(true)}\n      onReplace={(file) => { setHasRejectedFile(false); rememberFocus(\"alt\"); onFile(file); }}\n      readOnly={readOnly}\n      rejectedNoteId={hasRejectedFile ? rejectedNoteId(inputId) : undefined}\n      replaceInputId={inputId}\n    />\n    <AssetTile.RejectedNote id={rejectedNoteId(inputId)} visible={hasRejectedFile} />\n  </div>\n);"
     },
     "realGalleryCaller": {
-      "source": "apps/cms/src/components/atoms/image-controls.tsx:260-300",
+      "source": "src/components/atoms/image-controls.tsx:260-300",
       "facts": "Gallery puts each card in role=listitem, names it Image N of M, sets object image N of M, and wires native drag/keyboard reorder callbacks. It omits per-item replace/delete callbacks when upload conditions disallow them. Dropzone and RejectedNote are external to cards."
     }
   },
@@ -282,37 +282,37 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "10-162",
       "sha256": "824cc9f373a549df70f9ca936dd3a8b87d809b66f7526d1e87e6c79055a9ec2e",
       "supports": "Props/defaults, ratio/natural image state, AssetTile child composition, alt behavior, action conditionals and drag forwarding."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "9-201",
       "sha256": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b",
       "supports": "Root responsive stack, Preview sizing, Details/content/actions flow, Replace/Delete and exact icon callsites."
     },
     {
-      "path": "apps/cms/src/components/atoms/image-controls.tsx",
+      "path": "src/components/atoms/image-controls.tsx",
       "lines": "100-125, 260-300",
       "sha256": "704ccb0333624e76ea4a911713553731062c00ba9d25f7510adb45109902bad4",
       "supports": "Actual single ImageControl and gallery caller compositions, list naming and external RejectedNote boundary."
     },
     {
-      "path": "apps/cms/src/components/atoms/input.tsx",
+      "path": "src/components/atoms/input.tsx",
       "lines": "6-14",
       "sha256": "b43c7b11aec4048e9e9517b1ab244df659d74990fe9e10b046eec1d9b1448cf5",
       "supports": "Shared Input wrapper used for Alt text."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "98-119, 133-155",
       "sha256": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
       "supports": "Shared Button and Input dimensions/typography."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-utils.ts",
+      "path": "src/components/atoms/file-utils.ts",
       "lines": "42-76",
       "sha256": "10e2bc7dfc05e18f09e3dd60cd140fe478ceac0f23165afcef7dfd8512ac1b99",
       "supports": "Filename fallback and file size formatting."
@@ -324,7 +324,7 @@
       "supports": "ImageValue data contract."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25, 58-79",
       "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
       "supports": "Font family, source color values, type scale and radius tokens."

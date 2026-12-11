@@ -10,10 +10,8 @@ coverage
 .playwright-mcp
 .astro
 
-# CMS file data store (apps/api/api/_lib/cms/file-store.ts): local dev/test
-# state only, never committed content.
-apps/api/data/*
-!apps/api/data/.gitkeep
+# Side-by-side API checkout used by CI.
+.integration-api/
 
 # Ephemeral browser automation sessions (curated evidence is in output/playwright).
 .playwright-cli/
@@ -24,3 +22,6 @@ output/figma/.triad-runtime/
 
 # Browser suite output (npm run test:browser): screenshots and failure frames.
 output/browser-suite/
+
+# Verified SDK release assets, populated by scripts/install-platform.mjs.
+/.platform/releases/

@@ -11,21 +11,21 @@
     "sourceFilesHashCheckPath": "/Users/Craig/Developer/Projects/three-acts/output/figma/.triad-runtime/tooltip/source-hash-check.json",
     "sourceFilesHashCheck": "PASS",
     "sourceSnapshot": {
-      "apps/cms/src/components/atoms/tooltip.tsx": "4d514fd65a3ab8fb37b70436d40f0b4d51ac9398a47bcb3bdc9969c88b1e85f6",
-      "apps/cms/src/components/atoms/index.ts": "983eb5a8dd3d95b8b7a163e5556098a31e7866ccfd03404590540349c5132898",
-      "apps/cms/src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
+      "src/components/atoms/tooltip.tsx": "4d514fd65a3ab8fb37b70436d40f0b4d51ac9398a47bcb3bdc9969c88b1e85f6",
+      "src/components/atoms/index.ts": "983eb5a8dd3d95b8b7a163e5556098a31e7866ccfd03404590540349c5132898",
+      "src/components/atoms/styles.ts": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782",
       "packages/utils/src/class-names.ts": "d43b669ef881ebcf5c51379f9d86cf65d940f729eb8181e39f5550722fb5926d",
-      "apps/cms/src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
-      "apps/cms/src/styles.css": "f03eecd21d4cb2e2199cdc282c29f5bb5de6528aa926db3b48329ce5fa4bf6af",
-      "apps/cms/src/app.tsx": "18cc46c4ed4c7d078eca5af8029aec9558a26fe63ea15ea0a0685fbf070126af",
-      "apps/cms/src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
-      "apps/cms/src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
-      "apps/cms/src/components/workspace/record-list-pane.tsx": "5a30fc341d4fc801795860a5ee23ecfad10227ae7d10881d7b19602ed418143e",
-      "apps/cms/src/components/settings/page-settings/page-list.tsx": "65aa9c1639aa5586f1ebb1d41884834444bb6cd05263c7caba923ed85bdbfbef",
-      "apps/cms/src/components/atoms/status.tsx": "f7cdf47be24d139403cbda1b220dfb401f64029289028d03140215983a784559",
-      "apps/cms/src/components/workspace/record-table.tsx": "aaa2268d9eebd78d584b8e5b26e52a3f864090e16fa66e63b75f6c3dc30cd86a",
-      "apps/cms/src/components/editor/reference-control.tsx": "42c09cf1826c8d7c73af33e5549fd1e6996f8fe014b223746a422a38e51cad6c",
+      "src/theme.css": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf",
+      "src/styles.css": "f03eecd21d4cb2e2199cdc282c29f5bb5de6528aa926db3b48329ce5fa4bf6af",
+      "src/app.tsx": "18cc46c4ed4c7d078eca5af8029aec9558a26fe63ea15ea0a0685fbf070126af",
+      "src/components/editor/record-editor.tsx": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b",
+      "src/components/rich-text/rich-text-editor.tsx": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0",
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
+      "src/components/workspace/record-list-pane.tsx": "5a30fc341d4fc801795860a5ee23ecfad10227ae7d10881d7b19602ed418143e",
+      "src/components/settings/page-settings/page-list.tsx": "65aa9c1639aa5586f1ebb1d41884834444bb6cd05263c7caba923ed85bdbfbef",
+      "src/components/atoms/status.tsx": "f7cdf47be24d139403cbda1b220dfb401f64029289028d03140215983a784559",
+      "src/components/workspace/record-table.tsx": "aaa2268d9eebd78d584b8e5b26e52a3f864090e16fa66e63b75f6c3dc30cd86a",
+      "src/components/editor/reference-control.tsx": "42c09cf1826c8d7c73af33e5549fd1e6996f8fe014b223746a422a38e51cad6c",
       "docs/design-system/rebuild-contract.md": "0edec7ae481a92a5d85c8dd744a807f6bce1ce941c81d753b02b0dda85031859"
     }
   },
@@ -117,11 +117,11 @@
     },
     "motionSource": "cms-popup-motion: 150ms ease-out opacity/scale; global reduced-motion override. Static Figma render does not exercise animation or interaction.",
     "callerExample": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:553-561",
+      "source": "src/components/editor/record-editor.tsx:553-561",
       "jsx": "<Tooltip content=\"Back to table\"><BareIconButton aria-label=\"Back to table\" onClick={actions.back}><ArrowLeft size={16} /></BareIconButton></Tooltip>"
     },
     "richContentExample": {
-      "source": "apps/cms/src/components/rich-text/rich-text-editor.tsx:130-132",
+      "source": "src/components/rich-text/rich-text-editor.tsx:130-132",
       "jsx": "<Tooltip content={<span>{label} <span className=\"text-cms-subtle\">{shortcut}</span></span>} side=\"top\">{children}</Tooltip>"
     }
   },
@@ -200,7 +200,7 @@
       "titleRowId": "45:209",
       "summaryId": "45:215",
       "codeSyncInstanceId": "57:120",
-      "codeSyncSource": "apps/cms/src/components/atoms/tooltip.tsx",
+      "codeSyncSource": "src/components/atoms/tooltip.tsx",
       "codeSyncStatus": "Synced",
       "sections": [
         {
@@ -421,12 +421,12 @@
       {
         "id": "170:8654",
         "heightPx": 24,
-        "reason": "BareIconButton source comment declares a 24px icon-only action (apps/cms/src/components/atoms/bare-icon-button.tsx:12-13); this is caller-owned trigger geometry, not Tooltip popup sizing."
+        "reason": "BareIconButton source comment declares a 24px icon-only action (src/components/atoms/bare-icon-button.tsx:12-13); this is caller-owned trigger geometry, not Tooltip popup sizing."
       },
       {
         "id": "I170:8654;99:1545;17:30",
         "heightPx": 16,
-        "reason": "Verified caller explicitly uses ArrowLeft size={16} (apps/cms/src/components/editor/record-editor.tsx:553-561); intrinsic glyph frame belongs to the caller-owned trigger."
+        "reason": "Verified caller explicitly uses ArrowLeft size={16} (src/components/editor/record-editor.tsx:553-561); intrinsic glyph frame belongs to the caller-owned trigger."
       }
     ],
     "tooltipMasterFixedHeight": false,

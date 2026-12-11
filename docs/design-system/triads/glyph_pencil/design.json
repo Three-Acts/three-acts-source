@@ -176,7 +176,7 @@
     "actualPencilCallsites": [],
     "relatedButDistinctGlyph": {
       "name": "PencilLine",
-      "source": "apps/cms/src/components/atoms/status-meta.ts:33-37",
+      "source": "src/components/atoms/status-meta.ts:33-37",
       "difference": "PencilLine adds M13 21h8 and is the draft-status glyph; Icon/Pencil is not."
     },
     "appComposition": "None. No Pencil caller exists, so no invented edit-button or status composition was added. The size-16 Pencil JSX snippet remains an API-only illustration in the source contract, not a live app example.",

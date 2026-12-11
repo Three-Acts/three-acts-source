@@ -4,12 +4,12 @@
   "component": {
     "name": "AssetTile.Title",
     "kind": "public part of a compound export",
-    "sourcePath": "apps/cms/src/components/atoms/asset-tile.tsx",
+    "sourcePath": "src/components/atoms/asset-tile.tsx",
     "sourceLines": "2, 80-82, 188-201",
     "implementationSymbol": "function Title({ children }: { children: ReactNode })",
     "publicMember": "AssetTile.Title",
     "publicExport": "export const AssetTile = { Root, Preview, Icon, Details, Title, Meta, Caption, Actions, Replace, Delete, OpenLink, RejectedNote }",
-    "exportBoundary": "Title and its inline props type are module-private. The supported public entry is the Title property on the exported AssetTile object, re-exported from apps/cms/src/components/atoms/editor.ts:6. Do not invent a standalone named Title export or a separate exported TitleProps type."
+    "exportBoundary": "Title and its inline props type are module-private. The supported public entry is the Title property on the exported AssetTile object, re-exported from src/components/atoms/editor.ts:6. Do not invent a standalone named Title export or a separate exported TitleProps type."
   },
   "publicContract": {
     "props": [
@@ -41,7 +41,7 @@
       "class": "text-ui",
       "variable": "--text-ui / --text-ui--line-height",
       "value": "11.5px / 16px",
-      "evidence": "apps/cms/src/theme.css:63-64"
+      "evidence": "src/theme.css:63-64"
     },
     "fontWeight": {
       "class": "font-medium",
@@ -51,9 +51,9 @@
       "class": "text-cms-text",
       "variable": "--color-cms-text",
       "currentValue": "#EFEFEE",
-      "evidence": "apps/cms/src/theme.css:23"
+      "evidence": "src/theme.css:23"
     },
-    "fontFamily": "Inherited from the CMS root sans stack: Inter, Avenir Next, ui-sans-serif, system-ui, sans-serif (apps/cms/src/theme.css:10; apps/cms/src/styles.css:7). Title does not set its own font family.",
+    "fontFamily": "Inherited from the CMS root sans stack: Inter, Avenir Next, ui-sans-serif, system-ui, sans-serif (src/theme.css:10; src/styles.css:7). Title does not set its own font family.",
     "noOtherTokens": "No border, background, radius, icon, state, or interaction token is applied by Title."
   },
   "interactionAndAccessibility": {
@@ -67,22 +67,22 @@
   },
   "callerEvidence": [
     {
-      "path": "apps/cms/src/components/atoms/image-card.tsx",
+      "path": "src/components/atoms/image-card.tsx",
       "lines": "117-121",
       "supports": "Image card uses Title with fileName inside a caller-owned min-w-0 px-0.5 wrapper in Details."
     },
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "73-77, 166-170",
       "supports": "Video and file tiles use the same Title/fileName composition and wrapper."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-field.tsx",
+      "path": "src/components/atoms/asset-field.tsx",
       "lines": "170-174",
       "supports": "Populated AssetField uses Title with fileName in the same caller-owned wrapper."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "5-8",
       "supports": "AssetTile is re-exported through the editor-only atoms entry alongside image/media control callers."
     }

@@ -231,9 +231,9 @@
       "mapping": "statusGlyphs.queued_to_publish = Clock; toneGlyphs.pending = Clock",
       "sourceLayoutAndColor": "statusTextVariants maps queued_to_publish to text-cms-pending; toneTextVariants maps pending to text-cms-pending. StatusBadge includes a 13px aria-hidden Clock and caller/status label.",
       "sourceEvidence": [
-        "apps/cms/src/components/atoms/status-meta.ts:33-38, 57-66",
-        "apps/cms/src/components/atoms/styles.ts:157-181",
-        "apps/cms/src/components/atoms/status.tsx:61-99"
+        "src/components/atoms/status-meta.ts:33-38, 57-66",
+        "src/components/atoms/styles.ts:157-181",
+        "src/components/atoms/status.tsx:61-99"
       ],
       "statusColorToken": {
         "name": "Theme/color/pending",

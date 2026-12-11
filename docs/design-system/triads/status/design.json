@@ -8,10 +8,10 @@
   "sessionId": "e025212e-331e-42eb-b799-b1bce12fb252",
   "sourceArtifact": "/tmp/three-acts-figma-triads/status/code.json",
   "sourcePaths": [
-    "apps/cms/src/components/atoms/status.tsx",
-    "apps/cms/src/components/atoms/status-meta.ts",
-    "apps/cms/src/components/atoms/styles.ts",
-    "apps/cms/src/components/atoms/index.ts"
+    "src/components/atoms/status.tsx",
+    "src/components/atoms/status-meta.ts",
+    "src/components/atoms/styles.ts",
+    "src/components/atoms/index.ts"
   ],
   "inspectedNodeIds": [
     "73:332",
@@ -232,7 +232,7 @@
     "boardId": "45:158",
     "pageId": "6:271",
     "title": "StatusBadge / StatusGlyph",
-    "sourcePath": "apps/cms/src/components/atoms/status.tsx · apps/cms/src/components/atoms/status-meta.ts",
+    "sourcePath": "src/components/atoms/status.tsx · src/components/atoms/status-meta.ts",
     "sync": "Synced",
     "editableCodeInstanceId": "45:166",
     "sourceSyncInstanceId": "57:100",
@@ -257,7 +257,7 @@
     "introNodeId": "45:165",
     "syncedProperty": {
       "status": "Synced",
-      "source": "apps/cms/src/components/atoms/status.tsx · apps/cms/src/components/atoms/status-meta.ts",
+      "source": "src/components/atoms/status.tsx · src/components/atoms/status-meta.ts",
       "codeId": "45:166",
       "sourceSyncId": "57:100"
     },

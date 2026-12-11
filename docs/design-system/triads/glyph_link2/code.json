@@ -48,27 +48,27 @@
       "evidence": "revision 3 state patch maps Icon/Link2 to 17:51; family artifact reports preserved icon node IDs and the 16x16/1px catalog target. This is prior artifact evidence, not a substitute for live inspection."
     },
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx",
+      "path": "src/components/atoms/link-control.tsx",
       "evidence": "lines 2, 11-19, 188-193: Link2 is the URL-type icon at 13px and a decorative resolved-href indicator at 12px"
     },
     {
-      "path": "apps/cms/src/components/editor/reference-control.tsx",
+      "path": "src/components/editor/reference-control.tsx",
       "evidence": "lines 2, 54-61, 129-143: decorative 13px relationship option icon and 12px popup-heading icon"
     },
     {
-      "path": "apps/cms/src/components/editor/record-relations.tsx",
+      "path": "src/components/editor/record-relations.tsx",
       "evidence": "lines 2, 18-23: decorative relationship icon in incoming-reference note"
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "evidence": "lines 10, 325-340: decorative Link2 glyph at 15px inside the accessible, interactive rich-text toolbar button"
     },
     {
-      "path": "apps/cms/src/components/atoms/select.tsx",
+      "path": "src/components/atoms/select.tsx",
       "evidence": "lines 7-17, 66-83, 95-120: SelectOption.icon is caller-provided ReactNode, shown in the selected trigger and popup item; its surrounding Select owns selection interaction"
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "evidence": "lines 14-25: CMS dark theme color variables, including text #EFEFEE, subtle #9A9A98, and connection #C5A5EF"
     }
   ],
@@ -136,35 +136,35 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx",
+      "path": "src/components/atoms/link-control.tsx",
       "lines": "11-19",
       "purpose": "The URL option icon in the LinkControl type Select. The shared iconProps mark it decorative and size it 13px.",
       "jsx": "const iconProps = { \"aria-hidden\": true, size: 13 } as const;\nconst typeOptions: Array<SelectOption & { value: LinkType }> = [\n  { value: \"url\", label: \"URL\", icon: <Link2 {...iconProps} /> },\n  // Other link-type options omitted here.\n];",
-      "compositionBehavior": "SelectOption.icon accepts ReactNode. apps/cms/src/components/atoms/select.tsx renders that icon beside the chosen option label in both the trigger and open option row. Link2 remains decorative; Select owns selection behavior."
+      "compositionBehavior": "SelectOption.icon accepts ReactNode. src/components/atoms/select.tsx renders that icon beside the chosen option label in both the trigger and open option row. Link2 remains decorative; Select owns selection behavior."
     },
     {
-      "path": "apps/cms/src/components/atoms/link-control.tsx",
+      "path": "src/components/atoms/link-control.tsx",
       "lines": "188-193",
       "purpose": "When resolved.href exists and validation passes, a 12px decorative icon marks the wrapped URL summary.",
       "jsx": "{resolved.href && !validation ? (\n  <div className=\"flex min-w-0 items-start gap-1.5 border-t border-cms-line-strong pt-2 text-cms-subtle\">\n    <Link2 aria-hidden=\"true\" className=\"mt-0.5 shrink-0\" size={12} />\n    <span className=\"min-w-0 wrap-anywhere font-mono text-micro\">{resolved.href}</span>\n  </div>\n) : null}",
       "compositionBehavior": "The caller conditionally shows the URL row. The parent supplies the subtle currentColor and layout; the SVG is decorative and the URL text carries the actual content."
     },
     {
-      "path": "apps/cms/src/components/editor/reference-control.tsx",
+      "path": "src/components/editor/reference-control.tsx",
       "lines": "54-61, 129-143",
       "purpose": "A Link2 connection marker in reference options and the popup header.",
       "jsx": "icon: <Link2 aria-hidden=\"true\" className=\"shrink-0 text-cms-connection\" size={13} />",
       "compositionBehavior": "The 13px option marker inherits connection color; a separate 12px popup-header glyph is also decorative and inherits the header's text-cms-connection class. ReferenceControl and Select own picker state/behavior."
     },
     {
-      "path": "apps/cms/src/components/editor/record-relations.tsx",
+      "path": "src/components/editor/record-relations.tsx",
       "lines": "18-23",
       "purpose": "A 13px decorative icon identifying incoming record relations beside the ‘Used by …’ note.",
       "jsx": "<p className=\"m-0 flex items-start gap-2\">\n  <Link2 aria-hidden=\"true\" className=\"mt-0.5 shrink-0 text-cms-connection\" size={13} />\n  <span className=\"min-w-0\">Used by {describeReferenceCount([...uses])}.</span>\n</p>",
       "compositionBehavior": "The glyph inherits the connection color from its class; optional buttons for opening individual items are siblings below and own their interaction."
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "lines": "327-340",
       "purpose": "The decorative 15px icon inside the rich-text Link/Edit link toolbar action.",
       "jsx": "<Toolbar.Button\n  aria-keyshortcuts={ariaShortcut(\"mod\", \"k\")}\n  aria-label={active ? \"Edit link\" : \"Link\"}\n  aria-pressed={active}\n  disabled={disabled}\n  onMouseDown={keepSelection}\n  render={<Popover.Trigger />}\n>\n  <Link2 aria-hidden=\"true\" size={15} />\n</Toolbar.Button>",

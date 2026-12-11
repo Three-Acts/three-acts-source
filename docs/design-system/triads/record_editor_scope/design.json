@@ -12,7 +12,7 @@
     "kind": "public part",
     "figmaKeys": [],
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor.tsx"
+      "src/components/editor/record-editor.tsx"
     ]
   },
   "summary": "Documented RecordEditor.Scope as a headless public context host in the existing RecordEditor family docs. Preserved the previously verified Provider/family description, added a separate Scope API paragraph with the full shortcut contract, and added the real settings-actions usage as an editable Doc / Code example instance. Created no Scope visual master or specimen; the Root composition and existing specimens are intact.",

@@ -8,35 +8,35 @@
     "gitHead": "1adbc1cf0e037800ee05dce7bfb4d53afb2e7a03",
     "files": [
       {
-        "path": "apps/cms/src/components/atoms/media-controls.tsx",
+        "path": "src/components/atoms/media-controls.tsx",
         "sha256": "dbbdab639e6c0319fd243e76ad96c059fac8b03b23146553f72997b2d05b8b13"
       },
       {
-        "path": "apps/cms/src/components/editor/field-control.tsx",
+        "path": "src/components/editor/field-control.tsx",
         "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
       },
       {
-        "path": "apps/cms/src/components/atoms/editor.ts",
+        "path": "src/components/atoms/editor.ts",
         "sha256": "f97bfb6101a522ebe190ac00b1d4f25751c513bae4dfdf434ed95243761decb9"
       },
       {
-        "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+        "path": "src/components/atoms/file-drop-zone.tsx",
         "sha256": "8bf494e058230add0fb65758d8f60b386aa65e8fbaf4305cd84abb1ff9610195"
       },
       {
-        "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+        "path": "src/components/atoms/asset-tile.tsx",
         "sha256": "898f0fa73980d48517f5ab0f70d2de965abc0f149a3c4c220310eb449d55538b"
       },
       {
-        "path": "apps/cms/src/components/atoms/file-utils.ts",
+        "path": "src/components/atoms/file-utils.ts",
         "sha256": "10e2bc7dfc05e18f09e3dd60cd140fe478ceac0f23165afcef7dfd8512ac1b99"
       },
       {
-        "path": "apps/cms/src/components/atoms/form-field.tsx",
+        "path": "src/components/atoms/form-field.tsx",
         "sha256": "a430b03a01429f6ca590e5c2c1a5295c25fcfada0f4139ad12c2ea35359601ae"
       },
       {
-        "path": "apps/cms/src/components/atoms/styles.ts",
+        "path": "src/components/atoms/styles.ts",
         "sha256": "10f42238b018b7e5ea5a7212c8e177922ab9115cb6ae457758751a03b1808782"
       },
       {
@@ -48,7 +48,7 @@
         "sha256": "e25a446cd72080d15cc18029c6e4529eabd8fb2f605271d95fcf113e8a779496"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
       }
     ]
@@ -58,7 +58,7 @@
     "id": "video_control",
     "kind": "component",
     "sourcePaths": [
-      "apps/cms/src/components/atoms/media-controls.tsx"
+      "src/components/atoms/media-controls.tsx"
     ],
     "figmaKeys": [
       "VideoCard"
@@ -72,9 +72,9 @@
     "kind": "Single-video CMS field composition with empty, populated, and read-only branches",
     "export": {
       "name": "VideoControl",
-      "source": "apps/cms/src/components/atoms/media-controls.tsx:14-105",
-      "barrel": "apps/cms/src/components/atoms/editor.ts:10",
-      "barrelFact": "Re-exported from the editor-only barrel, not apps/cms/src/components/atoms/index.ts. FileControl is a separate export in the same module, not a VideoControl variant or child.",
+      "source": "src/components/atoms/media-controls.tsx:14-105",
+      "barrel": "src/components/atoms/editor.ts:10",
+      "barrelFact": "Re-exported from the editor-only barrel, not src/components/atoms/index.ts. FileControl is a separate export in the same module, not a VideoControl variant or child.",
       "childrenOrSlots": "No children, slots, compound API, or separately exported internal parts. VideoControl composes FileDropZone or AssetTile members and a sibling AssetTile.RejectedNote. Those shared child APIs belong to their own source/design owners.",
       "rootRef": "No public root ref."
     },
@@ -137,7 +137,7 @@
     "responsive": "No breakpoint or max-width is added by VideoControl. Empty zone grows from its minimum. Populated tile remains a 96px preview plus flexible details; action controls may wrap. No stackOnNarrow prop is supplied."
   },
   "callerComposition": {
-    "source": "apps/cms/src/components/editor/field-control.tsx:218-255",
+    "source": "src/components/editor/field-control.tsx:218-255",
     "fact": "FieldControl branches video/file before generic read-only output because media controls supply their own read-only state. FormField owns label, description, required marker and error. VideoControl owns only media content. Caller passes normalized string value, field, upload id, uploading state, onFile upload callback, onClear update to empty string and readOnly.",
     "siblingAlternative": "FileControl is the video branch's sibling alternative, not a child, part or variant of VideoControl."
   },
@@ -154,42 +154,42 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/atoms/media-controls.tsx",
+      "path": "src/components/atoms/media-controls.tsx",
       "lines": "1-105",
       "supports": "VideoControl public export, props, state, exact JSX, local state and callback behavior."
     },
     {
-      "path": "apps/cms/src/components/atoms/editor.ts",
+      "path": "src/components/atoms/editor.ts",
       "lines": "1-13",
       "supports": "Editor-only barrel exports; VideoControl is not in the general atoms barrel."
     },
     {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "lines": "218-255",
       "supports": "Real FormField caller boundary, read-only wiring, and update/upload callbacks."
     },
     {
-      "path": "apps/cms/src/components/atoms/form-field.tsx",
+      "path": "src/components/atoms/form-field.tsx",
       "lines": "35-79",
       "supports": "Caller-owned label, help, error, required state and field spacing."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-drop-zone.tsx",
+      "path": "src/components/atoms/file-drop-zone.tsx",
       "lines": "8-142",
       "supports": "Empty-state child behavior, visual states, geometry and native input."
     },
     {
-      "path": "apps/cms/src/components/atoms/asset-tile.tsx",
+      "path": "src/components/atoms/asset-tile.tsx",
       "lines": "9-201",
       "supports": "Populated child layout, preview/details members, actions, link and rejection note."
     },
     {
-      "path": "apps/cms/src/components/atoms/file-utils.ts",
+      "path": "src/components/atoms/file-utils.ts",
       "lines": "7-92",
       "supports": "File filtering, size formatting, filename derivation and object naming."
     },
     {
-      "path": "apps/cms/src/components/atoms/styles.ts",
+      "path": "src/components/atoms/styles.ts",
       "lines": "98-119",
       "supports": "Shared button dimensions, type, spacing and small default variant."
     },
@@ -204,7 +204,7 @@
       "supports": "VideoValue data shape, parser and serializer behavior."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25,58-79",
       "supports": "CMS font, semantic colors, text-ui scale and radius."
     }

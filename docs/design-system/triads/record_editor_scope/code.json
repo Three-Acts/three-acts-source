@@ -3,10 +3,10 @@
   "title": "RecordEditor.Scope",
   "revision": 1,
   "sourceOfTruth": {
-    "file": "apps/cms/src/components/editor/record-editor.tsx",
+    "file": "src/components/editor/record-editor.tsx",
     "export": "export function Scope(...)",
     "lines": "448-482",
-    "publicAccess": "Named export from record-editor.tsx; exposed to callers as RecordEditor.Scope through apps/cms/src/components/editor/index.ts:1 (export * as RecordEditor from './record-editor').",
+    "publicAccess": "Named export from record-editor.tsx; exposed to callers as RecordEditor.Scope through src/components/editor/index.ts:1 (export * as RecordEditor from './record-editor').",
     "kind": "Headless context/behavior host for RecordEditor parts. It is not an editor frame and has no standalone visual design."
   },
   "api": {
@@ -74,19 +74,19 @@
     {
       "file": "apps/cms/src/components/editor/settings-actions.tsx",
       "lines": "77-145",
-      "frequency": "Only direct Scope JSX caller found in apps/cms/src.",
+      "frequency": "Only direct Scope JSX caller found in src.",
       "composition": "The settings actions component creates an EditorSource via RecordEditor.useLocalSource from settings draft state and action callbacks, computes compact with useCompactEditor(), returns null without a draft, then wraps settings header content in <RecordEditor.Provider source={source}><RecordEditor.Scope compact={compact} saveShortcut>…</RecordEditor.Scope></RecordEditor.Provider>.",
       "children": "If title exists: a flex header row with title + RecordEditor.StatusLine (SaveState and optional blocked action or LiveState) and an actions group (Status, PublishActions, SaveButton). Without title: status line and actions aligned to the end.",
       "sourceShape": "<RecordEditor.Provider source={source}><RecordEditor.Scope compact={compact} saveShortcut>{title ? <div>{title}{statusLine}{actions}</div> : <div>{statusLine}{actions}</div>}</RecordEditor.Scope></RecordEditor.Provider>",
       "note": "The real caller relies on Scope for shared editor-part context, confirmation handling, compact behavior and Cmd/Ctrl+S. The actual header JSX/layout belongs to settings-actions, not Scope."
     },
     {
-      "file": "apps/cms/src/screens/editor-pane.tsx",
+      "file": "src/screens/editor-pane.tsx",
       "lines": "7-37",
       "relationship": "The workspace's main record composition uses RecordEditor.Root and parts, not Scope; include only as contrast, not as a Scope use case."
     },
     {
-      "file": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "file": "src/components/settings/redirect-settings-view.tsx",
       "lines": "270-323",
       "relationship": "Another local-source record composition, but it uses Provider + Root, not Scope."
     }
@@ -104,32 +104,32 @@
   ],
   "evidence": [
     {
-      "file": "apps/cms/src/components/editor/record-editor.tsx",
+      "file": "src/components/editor/record-editor.tsx",
       "lines": "94-99",
       "fact": "Explicit source provider context."
     },
     {
-      "file": "apps/cms/src/components/editor/record-editor.tsx",
+      "file": "src/components/editor/record-editor.tsx",
       "lines": "147-152",
       "fact": "Source precedence and missing-provider error."
     },
     {
-      "file": "apps/cms/src/components/editor/record-editor.tsx",
+      "file": "src/components/editor/record-editor.tsx",
       "lines": "169-177",
       "fact": "Compact breakpoint subscription and SSR snapshot."
     },
     {
-      "file": "apps/cms/src/components/editor/record-editor.tsx",
+      "file": "src/components/editor/record-editor.tsx",
       "lines": "257-379",
       "fact": "Shared UI state, focus helpers and confirmation dialog."
     },
     {
-      "file": "apps/cms/src/components/editor/record-editor.tsx",
+      "file": "src/components/editor/record-editor.tsx",
       "lines": "381-445",
       "fact": "Root behavior for explicit contrast."
     },
     {
-      "file": "apps/cms/src/components/editor/record-editor.tsx",
+      "file": "src/components/editor/record-editor.tsx",
       "lines": "448-482",
       "fact": "Scope API, keyboard listener, wrapper and dialog placement."
     },
@@ -139,7 +139,7 @@
       "fact": "Only direct Scope caller; source, compact state and actual children."
     },
     {
-      "file": "apps/cms/src/components/editor/index.ts",
+      "file": "src/components/editor/index.ts",
       "lines": "1",
       "fact": "Namespace export used by callers."
     }

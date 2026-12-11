@@ -8,35 +8,35 @@
     "gitHead": "1adbc1cf0e037800ee05dce7bfb4d53afb2e7a03",
     "files": [
       {
-        "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+        "path": "src/components/editor/record-editor-layout.tsx",
         "sha256": "5a71375aacb5ba365a39e2795f34b9c58b1cb9064e9a4fbd151d9fdc67277e9c"
       },
       {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
       },
       {
-        "path": "apps/cms/src/components/editor/index.ts",
+        "path": "src/components/editor/index.ts",
         "sha256": "903a357cfbd115eed84432b866b29d5f56568b2ff128619549ab43e7fd9e88c8"
       },
       {
-        "path": "apps/cms/src/screens/editor-pane.tsx",
+        "path": "src/screens/editor-pane.tsx",
         "sha256": "cf9a49bd7d4268507b7592e9d00957a4980943a72152a429874e3fd582aa325d"
       },
       {
-        "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+        "path": "src/components/settings/redirect-settings-view.tsx",
         "sha256": "f0c992f638c2d7842c6224810bc9f5dcb1277bba1c65742a64f08f4d8bef7a56"
       },
       {
-        "path": "apps/cms/src/screens/cms-workspace.tsx",
+        "path": "src/screens/cms-workspace.tsx",
         "sha256": "6087378edd477872ec06e79acddfb9a7897686a95d23993fc1e69ebbbca47161"
       },
       {
-        "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+        "path": "src/components/rich-text/rich-text-editor.tsx",
         "sha256": "22fa1cd86b025e75eaac69847934ca1e9936eeef8816a9f7dead5862da98b4b0"
       },
       {
-        "path": "apps/cms/src/theme.css",
+        "path": "src/theme.css",
         "sha256": "ceda49af6d5f46563cc5f84f16656cac364e7d6a6207452eca2d003b1ba32acf"
       }
     ]
@@ -45,7 +45,7 @@
     "path": "/Users/Craig/Developer/Projects/three-acts/output/figma/.triad-runtime/manifest.json",
     "kind": "public part",
     "sourcePaths": [
-      "apps/cms/src/components/editor/record-editor-layout.tsx"
+      "src/components/editor/record-editor-layout.tsx"
     ],
     "figmaKeys": [],
     "figmaNodes": {},
@@ -63,7 +63,7 @@
     "title": "EditorLayout.Header",
     "kind": "semantic flex header wrapper / source export",
     "implementation": {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "lines": "23-49",
       "export": "export function Header({ className, ref, ...props }: ComponentPropsWithRef<\"header\">)",
       "rendering": "Uses Base UI useRender with defaultTagName=\"header\". Its declared React header props do not expose Base UI's polymorphic render prop, so callers use a semantic header. The supplied native HTMLElement ref is composed with the internal HTMLElement measurement ref.",
@@ -71,8 +71,8 @@
     },
     "consumerAdapter": {
       "export": "RecordEditor.Header",
-      "path": "apps/cms/src/components/editor/record-editor.tsx:489-492",
-      "barrel": "apps/cms/src/components/editor/index.ts:1 exports the RecordEditor namespace from ./record-editor.",
+      "path": "src/components/editor/record-editor.tsx:489-492",
+      "barrel": "src/components/editor/index.ts:1 exports the RecordEditor namespace from ./record-editor.",
       "behavior": "Reads compact from editor UI context and delegates to Layout.Header. In compact mode adds sticky top-0 z-20, bg-cms-bg, gap-x-2 and gap-y-1; sets data-compact to an empty string. Otherwise data-compact is absent. Caller className is forwarded.",
       "context": "RecordEditor.Header must be inside RecordEditor.Root or RecordEditor.Scope because it calls useEditorUi(). The internal Layout.Header itself does not read record-editor context."
     }
@@ -109,7 +109,7 @@
       "workspaceBreakpoint": "The primary workspace scroll-away behavior is max-width 1023px (cms-workspace.tsx:39-46). Short viewports below 700px also activate compact editor context."
     },
     "tokensAndInheritance": {
-      "border": "border-cms-line maps to --color-cms-line (#2A2929) in apps/cms/src/theme.css:17.",
+      "border": "border-cms-line maps to --color-cms-line (#2A2929) in src/theme.css:17.",
       "compactBackground": "bg-cms-bg maps to --color-cms-bg (#1A1A19) and is applied by RecordEditor.Header only when compact.",
       "baseBackground": "EditorLayout.Header has no background class; it inherits the surface behind it.",
       "typography": "Header sets no font, size, line-height, or text color. Ambient caller typography may be inherited; do not attribute it to Header.",
@@ -125,25 +125,25 @@
   },
   "callerCompositions": [
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx:10-36",
+      "path": "src/screens/editor-pane.tsx:10-36",
       "kind": "primary workspace caller",
       "fact": "Inside RecordEditor.Root id=record-editor, Heading contains Back and Title with StatusLine (SaveState, LiveState, CompactIssueNavigation); Actions contains Status, PublishActions, SaveButton, MoreActions.",
       "headerJsx": "<RecordEditor.Header>\n  <RecordEditor.Heading>\n    <RecordEditor.Back />\n    <RecordEditor.Title>\n      <RecordEditor.StatusLine>\n        <RecordEditor.SaveState />\n        <RecordEditor.LiveState />\n        <RecordEditor.CompactIssueNavigation />\n      </RecordEditor.StatusLine>\n    </RecordEditor.Title>\n  </RecordEditor.Heading>\n  <RecordEditor.Actions>\n    <RecordEditor.Status />\n    <RecordEditor.PublishActions />\n    <RecordEditor.SaveButton />\n    <RecordEditor.MoreActions />\n  </RecordEditor.Actions>\n</RecordEditor.Header>"
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx:297-319",
+      "path": "src/components/settings/redirect-settings-view.tsx:297-319",
       "kind": "settings-owned record caller",
       "fact": "Inside RecordEditor.Provider and RecordEditor.Root, Heading contains Back and Title/StatusLine/SaveState; Actions contains SaveButton and MoreActions.",
       "headerJsx": "<RecordEditor.Header>\n  <RecordEditor.Heading>\n    <RecordEditor.Back />\n    <RecordEditor.Title>\n      <RecordEditor.StatusLine>\n        <RecordEditor.SaveState />\n      </RecordEditor.StatusLine>\n    </RecordEditor.Title>\n  </RecordEditor.Heading>\n  <RecordEditor.Actions>\n    <RecordEditor.SaveButton />\n    <RecordEditor.MoreActions />\n  </RecordEditor.Actions>\n</RecordEditor.Header>"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx:1086-1115",
+      "path": "src/components/editor/record-editor.tsx:1086-1115",
       "kind": "source-defined default arrangement",
       "fact": "DefaultLayout composes Heading with Back and Title containing StatusLine (SaveState, LiveState, CompactIssueNavigation), then Actions with Status, PublishActions, SaveButton, MoreActions."
     }
   ],
   "exactFullCallerContext": {
-    "path": "apps/cms/src/screens/editor-pane.tsx:10-36",
+    "path": "src/screens/editor-pane.tsx:10-36",
     "jsx": "<RecordEditor.Root id=\"record-editor\">\n  <RecordEditor.Header>\n    <RecordEditor.Heading>\n      <RecordEditor.Back />\n      <RecordEditor.Title>\n        <RecordEditor.StatusLine>\n          <RecordEditor.SaveState />\n          <RecordEditor.LiveState />\n          <RecordEditor.CompactIssueNavigation />\n        </RecordEditor.StatusLine>\n      </RecordEditor.Title>\n    </RecordEditor.Heading>\n    <RecordEditor.Actions>\n      <RecordEditor.Status />\n      <RecordEditor.PublishActions />\n      <RecordEditor.SaveButton />\n      <RecordEditor.MoreActions />\n    </RecordEditor.Actions>\n  </RecordEditor.Header>\n  <RecordEditor.Alerts />\n  <RecordEditor.Content />\n  <RecordEditor.Footer>\n    <RecordEditor.Duplicate />\n    <RecordEditor.Discard />\n    <RecordEditor.Delete />\n  </RecordEditor.Footer>\n</RecordEditor.Root>",
     "useNote": "This is exact caller context for API checking. The family-root documentation owns the shared family intro and full composed example; Header documentation should focus on its own unique content and part example rather than duplicating that intro."
   },
@@ -158,42 +158,42 @@
   ],
   "evidence": [
     {
-      "path": "apps/cms/src/components/editor/record-editor-layout.tsx",
+      "path": "src/components/editor/record-editor-layout.tsx",
       "lines": "23-49",
       "supports": "Header source export, native props/ref, semantic rendering, base classes, height publication and observer cleanup."
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "32, 41-54, 164-176, 195-199, 381-444, 448-457, 484-492, 501-512, 564-585, 1086-1117",
       "supports": "Layout import, public compound API, compact source/query and Scope override, adapter classes/context, sibling part APIs and exact default arrangement."
     },
     {
-      "path": "apps/cms/src/components/editor/index.ts",
+      "path": "src/components/editor/index.ts",
       "lines": "1",
       "supports": "RecordEditor namespace barrel export; direct Layout module is not re-exported."
     },
     {
-      "path": "apps/cms/src/screens/editor-pane.tsx",
+      "path": "src/screens/editor-pane.tsx",
       "lines": "7-38",
       "supports": "Primary EditorPane header content and outer root context."
     },
     {
-      "path": "apps/cms/src/components/settings/redirect-settings-view.tsx",
+      "path": "src/components/settings/redirect-settings-view.tsx",
       "lines": "297-322",
       "supports": "Alternate caller under Provider and Root with compact header action content."
     },
     {
-      "path": "apps/cms/src/screens/cms-workspace.tsx",
+      "path": "src/screens/cms-workspace.tsx",
       "lines": "38-47",
       "supports": "Workspace narrow breakpoint max-width 1023px."
     },
     {
-      "path": "apps/cms/src/components/rich-text/rich-text-editor.tsx",
+      "path": "src/components/rich-text/rich-text-editor.tsx",
       "lines": "397-406",
       "supports": "Formatting toolbar consumption of --cms-editor-header-h."
     },
     {
-      "path": "apps/cms/src/theme.css",
+      "path": "src/theme.css",
       "lines": "9-25, 58-79",
       "supports": "CMS semantic color aliases, font stack and dense text scale; Header itself does not declare typography."
     },

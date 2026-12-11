@@ -143,7 +143,7 @@
     "editableSource": "Source#38:4 is an editable TEXT component property. The exact source path is displayed in the title instance, and sample instances keep the same editable property with an explicit placeholder value.",
     "editableStatus": "Status is an editable VARIANT property with exactly the four contract labels.",
     "manualClaim": "Statuses are reviewer-entered claims. The design does not imply automatic Figma/GitHub synchronization or native Code Connect; Code Connect remains unavailable on the current plan.",
-    "buttonLoading": "No Button loading prop/state was added or shown. Button Loading remains caller-level composition (disabled plus conditional children) per apps/cms/src/screens/login-screen.tsx:68-70.",
+    "buttonLoading": "No Button loading prop/state was added or shown. Button Loading remains caller-level composition (disabled plus conditional children) per src/screens/login-screen.tsx:68-70.",
     "examples": "The four status rows are explanatory examples, not live claims; their source paths are placeholders. The title-row Not in code status correctly describes this Figma-only documentation component."
   },
   "checks": {

@@ -86,7 +86,7 @@
       "sha256": "b84c7766a7244a62c37c739c0f2bb5be3db0037a601b7254454896abb46c393a"
     },
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "evidence": "lines 3 and 515-544; imports EllipsisVertical and uses size={15} with aria-hidden=true in MoreActions menu trigger; trigger owns its accessible name and disabled state; menu/actions behavior belongs to the caller",
       "sha256": "168ba6585da2f73a3daef7159111825d8e232c2788b43e59f6cfab18073b0c9b"
     },
@@ -187,7 +187,7 @@
   },
   "sourceCallsites": [
     {
-      "path": "apps/cms/src/components/editor/record-editor.tsx",
+      "path": "src/components/editor/record-editor.tsx",
       "lines": "3, 515-544",
       "jsx": "import { EllipsisVertical } from \"lucide-react\";\n\nexport function MoreActions() {\n  // State and visibility are owned by the parent editor.\n  if (!compact || !collection) return null;\n  const items = [\n    ...(editable && canCreate(collection) ? [{ label: \"Duplicate\", onSelect: () => actions.duplicate() }] : []),\n    ...(editable && !autosaves && isDirty && actions.discard ? [{ label: \"Discard changes\", onSelect: () => confirm(\"discard\") }] : []),\n    { label: \"Delete\", onSelect: () => confirm(\"delete\") }\n  ];\n  return (\n    <Menu.Root>\n      <Menu.Trigger aria-label=\"More actions\" disabled={busy}>\n        <EllipsisVertical aria-hidden=\"true\" size={15} />\n      </Menu.Trigger>\n      {/* Popup positioning, actions, and confirmation handlers belong to MoreActions. */}\n    </Menu.Root>\n  );\n}",
       "sourceExactness": "The snippet condenses the source only to expose the caller contract; JSX surrounding the exact icon call at lines 534-537 is <Menu.Trigger aria-label=\"More actions\" className={cn(buttonVariants({ variant: \"normal\" }), \"px-1.5\")} disabled={busy}><EllipsisVertical aria-hidden=\"true\" size={15} /></Menu.Trigger>.",

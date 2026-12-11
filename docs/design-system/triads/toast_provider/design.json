@@ -13,7 +13,7 @@
     "kind": "component",
     "figmaKeys": [],
     "sourcePaths": [
-      "apps/cms/src/components/atoms/toast.tsx"
+      "src/components/atoms/toast.tsx"
     ]
   },
   "summary": "Updated the existing Toast documentation board rather than inventing a visual provider component. The public provider/hook contract and a real useToast consumer now appear in the editable Doc / Code example. The existing internal Toast specimen remains linked to its Toast master. The sync badge is Code ahead while that specimen still differs from source.",
@@ -46,7 +46,7 @@
     "codeTextNodeId": "I70:233;38:57",
     "codeBefore": "<ToastProvider>\n  <App />\n</ToastProvider>\n\n// inside a descendant:\nconst toast = useToast();\nconst id = toast.push({ tone: \"success\", title: \"Saved\", duration: 3000 });",
     "codeAfter": "<ToastProvider>{children}</ToastProvider>\n\n// NoticeToasts excerpt (cms-workspace.tsx)\nconst toast = useToast();\nconst message = notice;\nwindow.setTimeout(() => {\n  toast.push({ tone: \"success\", title: message, duration: 4000 });\n}, 0);",
-    "sourceEvidence": "Provider setup reflects apps/cms/src/components/atoms/toast.tsx:54-65. Consumer excerpt is a source-backed portion of NoticeToasts in apps/cms/src/screens/cms-workspace.tsx:251-265; it shows useToast and the actual success push/duration."
+    "sourceEvidence": "Provider setup reflects src/components/atoms/toast.tsx:54-65. Consumer excerpt is a source-backed portion of NoticeToasts in src/screens/cms-workspace.tsx:251-265; it shows useToast and the actual success push/duration."
   },
   "syncStatus": {
     "instanceId": "70:228",

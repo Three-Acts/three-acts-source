@@ -90,14 +90,14 @@
         }
       ],
       "currentCaller": {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "3, 747-753",
         "jsx": "<MoreHorizontal aria-hidden=\"true\" size={15} />",
         "nominalStrokeAtCallerSizePx": 1.25,
         "context": "Decorative glyph inside the Menu.Trigger named More publish options; the trigger owns the accessible name and menu behavior."
       },
       "distinctVerticalSibling": {
-        "path": "apps/cms/src/components/editor/record-editor.tsx",
+        "path": "src/components/editor/record-editor.tsx",
         "lines": "534-537",
         "jsx": "<EllipsisVertical aria-hidden=\"true\" size={15} />",
         "context": "Separate MoreActions menu glyph; it is not the horizontal Ellipsis master."
@@ -265,7 +265,7 @@
     "publicComponent": "Named import Ellipsis from lucide-react; React forwardRef SVG component targeting SVGSVGElement. MoreHorizontal is a public alias of the same implementation and is the source caller in this codebase.",
     "glyphBehavior": "Decorative, static SVG with no curated child slot, variants, state, or interaction. The parent menu trigger owns the accessible name and behavior.",
     "truthfulCallerEvidence": {
-      "source": "apps/cms/src/components/editor/record-editor.tsx:3, 750-769",
+      "source": "src/components/editor/record-editor.tsx:3, 750-769",
       "jsx": "import { MoreHorizontal } from \"lucide-react\";\nimport { Menu } from \"@base-ui/react/menu\";\n\n<Menu.Root>\n  <Menu.Trigger aria-label=\"More publish options\" className={cn(buttonVariants({ variant: \"normal\" }), \"px-1.5\")} disabled={disabled}>\n    <MoreHorizontal aria-hidden=\"true\" size={15} />\n  </Menu.Trigger>\n  <Menu.Portal>\n    <Menu.Positioner align=\"end\" className=\"z-60 outline-none\" sideOffset={4}>\n      <Menu.Popup className={cn(popupClass, \"min-w-46 p-1 text-ui\")}>\n        {options.map((option) => (\n          <Menu.Item className=\"flex cursor-default items-center rounded-cms-sm px-2 py-1.5 outline-none data-highlighted:bg-cms-raised\" key={option.label} onClick={option.onSelect}>\n            {option.label}\n          </Menu.Item>\n        ))}\n      </Menu.Popup>\n    </Menu.Positioner>\n  </Menu.Portal>\n</Menu.Root>\n",
       "representation": "Recorded as source composition evidence in this artifact only; the assigned ownership was node 17:144, so no shared-board/documentation changes were made."
     }

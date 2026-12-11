@@ -42,7 +42,7 @@
       "evidence": "line 1 JSON property Pencil: static 24x24 SVG donor with two paths; black stroke is a donor placeholder, not a product color"
     },
     {
-      "path": "apps/cms/src/components/atoms/status-meta.ts",
+      "path": "src/components/atoms/status-meta.ts",
       "evidence": "lines 1, 29-37: the product draft status maps to PencilLine, not Pencil"
     },
     {
@@ -50,7 +50,7 @@
       "evidence": "lines 10-28: PencilLine shares the Pencil body and adds the distinct bottom rule `M13 21h8`"
     },
     {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "evidence": "lines 35-39: StatusGlyph renders the status-selected glyph at 13px with status color and aria-hidden=true; the draft mapping resolves to PencilLine"
     }
   ],
@@ -90,7 +90,7 @@
     },
     "sizing": "size sets both SVG width and height. Explicit width and height each override size independently; the viewBox remains 0 0 24 24. strokeWidth is measured in viewBox units, so its default of 2 renders at 2*renderedSize/24 CSS px for a square SVG unless absoluteStrokeWidth or nonScalingStroke is enabled. At the 16px icon-catalog size, that default is about 1.33px.",
     "accessibility": "Decorative usage should pass aria-hidden=true. Lucide also defaults to aria-hidden when no accessibility prop is supplied; the parent control or status component owns its accessible name.",
-    "stateAndInteraction": "The standalone SVG has no state, variants or interaction. Source scan found no Pencil imports or JSX renderings under apps/cms/src or packages. The nearby product draft-status glyph is PencilLine, a separate vector with an extra bottom rule; do not claim that Icon/Pencil is used for draft status."
+    "stateAndInteraction": "The standalone SVG has no state, variants or interaction. Source scan found no Pencil imports or JSX renderings under src or packages. The nearby product draft-status glyph is PencilLine, a separate vector with an extra bottom rule; do not claim that Icon/Pencil is used for draft status."
   },
   "geometry": {
     "viewBox": "0 0 24 24",
@@ -113,12 +113,12 @@
   },
   "sourceCallsites": {
     "pencil": [],
-    "scanEvidence": "Search of apps/cms/src and packages for Pencil returned only the status-meta import/mapping for PencilLine. No product caller renders the Pencil export itself.",
+    "scanEvidence": "Search of src and packages for Pencil returned only the status-meta import/mapping for PencilLine. No product caller renders the Pencil export itself.",
     "relatedRealCaller": {
-      "path": "apps/cms/src/components/atoms/status.tsx",
+      "path": "src/components/atoms/status.tsx",
       "lines": "35-39",
       "jsx": "export function StatusGlyph({ status, size = 13 }: { status: PublishStatus; size?: number }) {\n  const Glyph = statusGlyphs[status];\n  return (\n    <span className={cn(statusTextVariants({ status }), \"gap-0\")}>\n      <Glyph aria-hidden=\"true\" className=\"shrink-0\" size={size} />\n    </span>\n  );\n}",
-      "mapping": "apps/cms/src/components/atoms/status-meta.ts:33-37 maps draft to PencilLine. This caller demonstrates the related, source-backed shape but is not a Pencil use. PencilLine includes an extra bottom horizontal rule."
+      "mapping": "src/components/atoms/status-meta.ts:33-37 maps draft to PencilLine. This caller demonstrates the related, source-backed shape but is not a Pencil use. PencilLine includes an extra bottom horizontal rule."
     },
     "apiIllustrationOnly": {
       "jsx": "import { Pencil } from \"lucide-react\";\n\n<Pencil aria-hidden=\"true\" size={16} />",

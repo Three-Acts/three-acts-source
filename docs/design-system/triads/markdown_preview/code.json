@@ -116,8 +116,8 @@
       "cmsRadiusSmall": "3px on pre"
     },
     "cssCascadeSources": [
-      "apps/cms/src/theme.css:9-25, 58-79",
-      "apps/cms/src/styles.css:1-27 (root theme and global code mono/tabular rule)",
+      "src/theme.css:9-25, 58-79",
+      "src/styles.css:1-27 (root theme and global code mono/tabular rule)",
       "node_modules/tailwindcss/preflight.css (global margins/borders, h1-h6 inheritance, list reset, anchor defaults, table/code/image defaults)"
     ],
     "relevantPreflightDefaults": [
@@ -147,7 +147,7 @@
     "readOnly": "FormField and MarkdownPreview remain; Source section/textarea and both headings disappear. MarkdownPreview receives no readOnly prop and renders identically for the same source.",
     "outerField": "FormField supplies label, help text, required marker when !readOnly && field.required, and error message; none are MarkdownPreview props.",
     "fieldControl": {
-      "path": "apps/cms/src/components/editor/field-control.tsx",
+      "path": "src/components/editor/field-control.tsx",
       "sha256": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322",
       "lines": "1-27, 139-153",
       "lazy": "MarkdownControl is lazy-loaded with RichTextSkeleton as the FieldControl Suspense fallback; this is caller loading UI, not a MarkdownPreview state.",
@@ -184,7 +184,7 @@
     "primarySourceSha256": "a7304d1ea9bd0d49dec62fdc4556f17a39ae6b38639a4e9ebdb877dbb81eee0b",
     "callerSourceHashes": {
       "apps/cms/src/components/editor/markdown-control.tsx": "23c2fad3e01effa9507ae5d87c8315d720347e1a477bc601393890df50810f46",
-      "apps/cms/src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
+      "src/components/editor/field-control.tsx": "9766bd50c2d52e30094a9e4315d46623ce49d03445b2a91c99ba9e9c06ed8322"
     }
   },
   "geometry": {
@@ -260,8 +260,8 @@
       }
     },
     "evidence": [
-      "apps/cms/src/theme.css:9-25,58-79",
-      "apps/cms/src/styles.css:1-27"
+      "src/theme.css:9-25,58-79",
+      "src/styles.css:1-27"
     ]
   }
 }
