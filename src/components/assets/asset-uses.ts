@@ -9,6 +9,7 @@ export type AssetUse = {
   recordTitle: string;
   fieldPath: string;
   fieldLabel: string;
+  snapshot: "working" | "published" | "staging";
 };
 
 /** Field types that can hold a file's address. Rich-text links can refer to files too. */
@@ -16,7 +17,7 @@ const FILE_FIELD_TYPES = new Set(["image", "image-gallery", "asset", "file", "vi
 
 function canUseAsset(field: CmsField): boolean {
   if (field.type === "object") return field.fields.some(canUseAsset);
-  return FILE_FIELD_TYPES.has(field.type) || (field.type === "textarea" && field.format === "rich-text");
+  return FILE_FIELD_TYPES.has(field.type) || field.type === "textarea" || (field.type === "text" && /url$/i.test(field.key));
 }
 
 /** Collections whose records can point at an asset (the library itself excluded). */
@@ -54,10 +55,19 @@ function collectFieldUses(
         // Retain any recognizable file address in a malformed legacy value.
       }
     }
-    if (typeof value !== "string") continue;
+    if (typeof value !== "string" || !value.includes("/")) continue;
+    const text = value.replace(/\\+\//g, "/");
     for (const assetUrl of urls) {
-      if (value.includes(assetUrl)) {
+      const url = assetUrl.replace(/[?#].*$/, "");
+      if (!url) continue;
+      let from = 0;
+      while (from < text.length) {
+        const index = text.indexOf(url, from);
+        if (index === -1) break;
+        from = index + url.length;
+        if (from < text.length && !/[\s?#"'<>\\)\]},]/.test(text[from])) continue;
         uses.set(`${fieldPath}\0${assetUrl}`, { assetUrl, fieldPath, fieldLabel });
+        break;
       }
     }
   }
@@ -70,9 +80,12 @@ export function findAssetUses(collection: CmsCollection, records: readonly CmsRe
   return records.flatMap((record) => {
     const title = collection.titleField ? record.values[collection.titleField] : undefined;
     const fields = new Map<string, AssetFieldUse>();
-    collectFieldUses(collection.fields, record.values, wanted, fields);
-    if (record.liveValues) collectFieldUses(collection.fields, record.liveValues, wanted, fields);
-    return [...fields.values()].map((field) => ({
+    const candidates = collection.id === "form-submissions" ? collection.fields.filter(field => field.key === "attachment") : collection.fields;
+    collectFieldUses(candidates, record.values, wanted, fields);
+    const working = new Set(fields.keys());
+    if (record.liveValues) collectFieldUses(candidates, record.liveValues, wanted, fields);
+    return [...fields].map(([key, field]): AssetUse => ({
+      snapshot: working.has(key) ? "working" : "published",
       ...field,
       collectionId: collection.id,
       collectionLabel: collection.label,
@@ -82,7 +95,7 @@ export function findAssetUses(collection: CmsCollection, records: readonly CmsRe
   });
 }
 
-export type AssetUseLookup = { uses: AssetUse[]; complete: boolean };
+export type AssetUseLookup = { uses: AssetUse[]; complete: boolean; problem?: string };
 
 export async function loadAssetUses(
   data: Pick<CmsDataAdapter, "listRecords">,
@@ -90,7 +103,8 @@ export async function loadAssetUses(
   urls: readonly string[]
 ): Promise<AssetUseLookup> {
   const groups = await Promise.allSettled(assetUseSources(registry).map(async (collection) => {
-    const { records } = await data.listRecords(collection.id);
+    const { records, total } = await data.listRecords(collection.id);
+    if (records.length !== total) throw new Error("Incomplete asset lookup");
     return findAssetUses(collection, records, urls);
   }));
   return {

@@ -253,12 +253,7 @@ export function AssetsView({ collection }: { collection: CmsCollectionSummary })
     }
   }
 
-  /**
-   * A new file for an existing asset: the library entry takes the new file and
-   * its facts. Fields point at a file by its address, so places that use the
-   * asset keep the old file until someone picks this one again.
-   */
-  async function replace(asset: Asset, file: File, usedIn: number) {
+  async function replace(asset: Asset, file: File) {
     if (!isAcceptedAssetFile(file)) {
       toast.push({ tone: "warning", emphasis: "tinted", title: "That file type isn’t accepted here.", description: `${file.name} wasn’t uploaded. Use ${ACCEPTED_ASSET_SUMMARY}.`, duration: 8000 });
       return;
@@ -286,11 +281,10 @@ export function AssetsView({ collection }: { collection: CmsCollectionSummary })
       toast.update(toastId, {
         tone: "success",
         title: `Replaced with ${file.name}`,
-        description: usedIn > 0 ? `The ${plural(usedIn, "place")} that ${usedIn === 1 ? "uses" : "use"} the old file keep it until you pick this one.` : undefined,
-        duration: usedIn > 0 ? 8000 : 4000
+        duration: 4000
       });
     } catch (error) {
-      toast.update(toastId, { tone: "error", emphasis: "tinted", title: `${asset.name} wasn’t replaced`, description: describeUploadError(error), actions: [{ label: "Try again", onClick: () => void replace(asset, file, usedIn) }] });
+      toast.update(toastId, { tone: "error", emphasis: "tinted", title: `${asset.name} wasn’t replaced`, description: describeUploadError(error), actions: [{ label: "Try again", onClick: () => void replace(asset, file) }] });
     }
   }
 
@@ -304,7 +298,12 @@ export function AssetsView({ collection }: { collection: CmsCollectionSummary })
   }
 
   async function confirmDelete(targets: Asset[]) {
-    const results = await Promise.allSettled(targets.map((asset) => data.deleteRecord(collection.id, asset.id)));
+    // Each delete rechecks the site's references. Bound concurrent scans on large selections.
+    const results: PromiseSettledResult<void>[] = [];
+    for (let index = 0; index < targets.length; index += 4) {
+      const batch = targets.slice(index, index + 4);
+      results.push(...await Promise.allSettled(batch.map(asset => data.deleteRecord(collection.id, asset.id))));
+    }
     const deleted = new Set(targets.filter((_, index) => results[index].status === "fulfilled").map(({ id }) => id));
     setRecords((current) => current?.filter(({ id }) => !deleted.has(id)) ?? current);
     if (openId && deleted.has(openId)) setOpenId(null);
@@ -445,7 +444,7 @@ export function AssetsView({ collection }: { collection: CmsCollectionSummary })
       </section>
 
       {open && !selected ? (
-        <AssetDetails asset={open} key={open.id} onClose={() => setOpenId(null)} onDelete={() => setDeleting([open])} onReplace={(file, usedIn) => void replace(open, file, usedIn)} onSave={(values) => void save(open, values)} />
+        <AssetDetails asset={open} key={open.id} onClose={() => setOpenId(null)} onDelete={() => setDeleting([open])} onReplace={file => void replace(open, file)} onSave={(values) => void save(open, values)} />
       ) : null}
 
       {deleting ? (
@@ -568,11 +567,12 @@ const licenseOptions = [
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-function AssetDetails({ asset, onClose, onDelete, onReplace, onSave }: { asset: Asset; onClose: () => void; onDelete: () => void; onReplace: (file: File, usedIn: number) => void; onSave: (values: Partial<CmsRecord["values"]>) => void }) {
+function AssetDetails({ asset, onClose, onDelete, onReplace, onSave }: { asset: Asset; onClose: () => void; onDelete: () => void; onReplace: (file: File) => void; onSave: (values: Partial<CmsRecord["values"]>) => void }) {
   const toast = useToast();
   const replaceInput = useRef<HTMLInputElement>(null);
   const [alt, setAlt] = useState(asset.alt);
-  const lookup = useAssetUses(asset.url ? [asset.url] : []);
+  const lookup = useAssetUses([asset]);
+  const locked = !lookup?.complete || lookup.uses.length > 0;
   const uses = lookup?.uses ?? [];
   const facts: Array<[string, string]> = [
     ["Type", typeLabel(asset)],
@@ -657,35 +657,44 @@ function AssetDetails({ asset, onClose, onDelete, onReplace, onSave }: { asset: 
           {uses.length > 0 ? (
             <ul className="m-0 grid list-none gap-2 p-0 text-ui">
               {uses.map((use) => (
-                <li className="flex min-w-0 items-center gap-2" key={`${use.collectionId}/${use.recordId}/${use.fieldPath}`}>
+                <li className="flex min-w-0 items-center gap-2" key={`${use.collectionId}/${use.recordId}/${use.fieldPath}/${use.snapshot}`}>
                   <LinkSimpleIcon aria-hidden="true" className="shrink-0 text-cms-subtle" size={12} />
                   <span className="shrink-0 text-cms-muted">{use.collectionLabel}</span>
-                  <span className="truncate text-cms-text">{use.recordTitle} · {use.fieldLabel}</span>
+                  <span className="min-w-0 break-words text-cms-text">
+                    {use.recordTitle} · {use.fieldLabel}
+                    {use.snapshot !== "working" && <span className="text-cms-muted"> · {use.snapshot === "published" ? "Live" : "Staging"}</span>}
+                  </span>
                 </li>
               ))}
             </ul>
           ) : null}
+          {uses.length > 0 ? (
+            <p className="mb-0 mt-2 text-ui leading-5 text-cms-muted" role="status">
+              To delete or replace this file, remove the references above and publish the changes to any sites that use it.
+            </p>
+          ) : null}
           {lookup === null ? <p className="m-0 text-ui text-cms-subtle">Checking pages and records…</p> : null}
-          {lookup && !lookup.complete ? <p className="m-0 text-ui text-cms-subtle" role="status">Some asset uses couldn’t be checked.</p> : null}
+          {lookup && !lookup.complete ? <p className="m-0 text-ui text-cms-subtle" role="status">{lookup.problem ?? "Couldn’t verify every use. Reopen the asset to try again."}</p> : null}
         </Section>
         <Bar
           className="-mx-3 mt-3"
           edge="top"
-          end={<Toolbar.DeleteSelected onClick={onDelete} />}
+          end={<Toolbar.DeleteSelected disabled={locked} onClick={onDelete} />}
           render={<footer />}
           start={
             <div className="flex items-center gap-1.5">
-              <Button onClick={() => replaceInput.current?.click()}>
+              <Button disabled={locked} onClick={() => replaceInput.current?.click()}>
                 <ArrowsClockwiseIcon aria-hidden="true" size={13} />
                 Replace
               </Button>
               <input
                 accept={ACCEPTED_ASSET_TYPES}
+                disabled={locked}
                 hidden
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  if (file) onReplace(file, uses.length);
+                  if (!locked && file) onReplace(file);
                 }}
                 ref={replaceInput}
                 tabIndex={-1}
@@ -704,29 +713,30 @@ function AssetDetails({ asset, onClose, onDelete, onReplace, onSave }: { asset: 
 }
 
 function DeleteAssets({ assets, onClose, onConfirm }: { assets: Asset[]; onClose: () => void; onConfirm: () => void }) {
-  const lookup = useAssetUses(assets.map(({ url }) => url));
+  const lookup = useAssetUses(assets);
   const uses = lookup?.uses ?? [];
   const many = assets.length > 1;
-  const them = many ? "them" : "it";
-  const stored = many ? "the stored files are" : "the stored file is";
-  const users = new Set(uses.map(({ collectionId, recordId }) => `${collectionId}/${recordId}`)).size;
-  // The assets leave the library at once; their stored files go once the next publish is live.
-  const usageStatus = lookup === null
-    ? "Still checking where the files are used. "
-    : lookup.complete ? "" : "Some uses could not be checked. ";
-  const what = users > 0
-    ? `${describeUses(uses)} ${users === 1 ? "uses" : "use"} ${them}. The live site keeps showing ${them} until the next publish; after that ${users === 1 ? `the ${describeUses(uses).replace(/^One /, "").toLowerCase()} shows` : "those pages show"} a missing file and ${stored} deleted. `
-    : `${stored.charAt(0).toUpperCase()}${stored.slice(1)} deleted at the next publish. `;
+  const blocked = !lookup?.complete || uses.length > 0;
+  const used = new Set(uses.map(use => use.assetUrl));
+  const affected = assets.filter(asset => used.has(asset.url));
+  const count = new Set(uses.map(use => use.collectionId + "/" + use.recordId)).size;
+  const description = lookup === null
+    ? "Checking for references in content and on staging…"
+    : uses.length
+      ? `${describeUses(uses)} still ${count === 1 ? "references" : "reference"} ${affected[0]?.name ?? "a selected asset"}${affected.length > 1 ? ` and ${affected.length - 1} more` : ""}. Remove these references and publish the changes before deleting. No files will be deleted.`
+      : !lookup.complete ? lookup.problem ?? "Couldn’t verify every use. Cancel and try again." :
+        `The stored ${many ? "files are" : "file is"} removed at the next publish. This can’t be undone.`;
   return (
     <ConfirmDialog
+      confirmDisabled={blocked}
       confirmLabel={many ? `Delete ${plural(assets.length, "asset")}` : "Delete asset"}
-      description={`${usageStatus}${what}This can’t be undone.`}
+      description={description}
       onConfirm={onConfirm}
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose();
       }}
       open
-      title={many ? `Delete ${plural(assets.length, "asset")}?` : `Delete ${assets[0].name}?`}
+      title={uses.length ? "Files still in use" : many ? `Delete ${plural(assets.length, "asset")}?` : `Delete ${assets[0].name}?`}
     />
   );
 }

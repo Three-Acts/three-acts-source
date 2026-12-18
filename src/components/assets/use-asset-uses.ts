@@ -1,31 +1,53 @@
 import { useEffect, useState } from "react";
-import { useCmsBackend } from "../../cms/backend-context";
+import { ApiRequestError } from "@three-acts/sdk";
+import { useCmsConnection } from "../../cms/backend-context";
 import { useCollections, type CollectionsView } from "../../workspace";
 import { loadAssetUses, type AssetUseLookup } from "./asset-uses";
+import type { Asset } from "./asset-files";
 
 const selectCollections = (view: CollectionsView) => view.items;
 
-/**
- * Looks for asset uses in the collections already loaded for the selected site.
- * Null means the lookup is pending. Incomplete lookups still show confirmed uses.
- */
-export function useAssetUses(urls: string[]): AssetUseLookup | null {
-  const { data } = useCmsBackend();
+/** The service rechecks at write time. Pending or incomplete results never enable destructive actions. */
+export function useAssetUses(assets: Asset[]): AssetUseLookup | null {
+  const { apiFetch, backend } = useCmsConnection();
   const collections = useCollections(selectCollections);
-  const key = [...new Set(urls.filter(Boolean))].sort().join("\n");
+  const key = JSON.stringify(assets.map(({ id, url }) => [id, url]));
   const [result, setResult] = useState<{ key: string; collections: typeof collections; lookup: AssetUseLookup } | null>(null);
 
   useEffect(() => {
-    if (!key) return;
     let active = true;
-    void loadAssetUses(data, collections, key.split("\n")).then((lookup) => {
+    const controller = new AbortController();
+    async function check(): Promise<AssetUseLookup> {
+      const entries: [string, string][] = JSON.parse(key);
+      if (backend.name === "mock") {
+        const urls = entries.map(([, url]) => url);
+        const { mockStageUses } = await import("../../cms/mock-asset-uses");
+        const { uses, complete } = await loadAssetUses(backend.data, collections, urls);
+        return { uses: [...uses, ...mockStageUses(urls)], complete };
+      }
+      const uses: AssetUseLookup["uses"] = [];
+      for (let index = 0; index < entries.length; index += 100) {
+        const ids = entries.slice(index, index + 100).map(([id]) => id);
+        const page = await apiFetch<AssetUseLookup>("/cms/media/uses", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids }), signal: controller.signal
+        });
+        uses.push(...page.uses);
+        if (!page.complete) return { uses, complete: false };
+      }
+      return { uses, complete: true };
+    }
+    void check().catch((error: unknown): AssetUseLookup => ({
+      uses: [], complete: false,
+      problem: error instanceof ApiRequestError && error.kind === "api" ? error.message : undefined
+    })).then(lookup => {
       if (active) setResult({ key, collections, lookup });
     });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [collections, data, key]);
+  }, [apiFetch, backend, collections, key]);
 
-  if (!key) return { uses: [], complete: true };
   return result?.key === key && result.collections === collections ? result.lookup : null;
 }

@@ -138,3 +138,18 @@ describe("asset uses", () => {
     assert.deepEqual(result.uses.map(({ recordTitle }) => recordTitle), ["Workshop"]);
   });
 });
+
+it("checks JSON-LD cache variants without confusing similarly named assets", () => {
+  const collection = collectionRegistry.find(item => item.id === "site-settings")!;
+  const url = "https://cdn.example/uploads/hero.jpg";
+  const page = record("settings", { schemaMarkup: JSON.stringify({ image: url + ".old" }) });
+  page.liveValues = { schemaMarkup: JSON.stringify({ image: url + "?v=2" }) };
+  const uses = findAssetUses(collection, [page], [url + "#full"]);
+  assert.deepEqual(uses.map(use => [use.fieldPath, use.snapshot]), [["schemaMarkup", "published"]]);
+});
+
+it("marks partial lookup results incomplete even when the server returns a successful first page", async () => {
+  const partial = { async listRecords() { return { records: [], total: 2 }; } };
+  const lookup = await loadAssetUses(partial, collectionRegistry, ["/demo.jpg"]);
+  assert.equal(lookup.complete, false);
+});

@@ -21,6 +21,7 @@ import { normalizeDateTime } from "../lib/format";
 import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { createMockPeople } from "./mock-people";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
+import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
 import { withMockFailures } from "./mock-faults";
 
 function matchesAccept(file: File, accept?: string): boolean {
@@ -82,14 +83,18 @@ const storedFiles = new Set<string>();
 /** When each file's asset was deleted, and when the first publish after that started. */
 const fileDeletions = new Map<string, { requestedAt: number; publishedAt?: number }>();
 
+function mockFileUrl(value: CmsRecordValue | undefined) {
+  return typeof value === "string" ? value.replace(/[?#].*$/, "") : "";
+}
+
 function libraryUses(url: string): boolean {
-  return (records["media-library"] ?? []).some(({ values }) => values.file === url);
+  return (records["media-library"] ?? []).some(({ values }) => mockFileUrl(values.file) === url);
 }
 
 /** A file queued again moves to the new time and waits for the next publish: it was in use until then. */
 function queueAssetFile(asset: CmsRecord | undefined) {
-  const url = asset?.values.file;
-  if (typeof url !== "string" || !url.startsWith(MOCK_STORAGE) || libraryUses(url)) return;
+  const url = mockFileUrl(asset?.values.file);
+  if (!url.startsWith(MOCK_STORAGE) || libraryUses(url)) return;
   fileDeletions.set(url, { requestedAt: Date.now() });
 }
 
@@ -101,8 +106,32 @@ function markFileDeletionsPublished(publishedAt: number) {
 function collectDeletedFiles(liveSince: number) {
   for (const [url, { publishedAt }] of fileDeletions) {
     if (publishedAt === undefined || publishedAt > liveSince) continue;
-    if (!libraryUses(url)) storedFiles.delete(url);
+    if (!libraryUses(url) && !mockFileInUse(records, url)) storedFiles.delete(url);
     fileDeletions.delete(url);
+  }
+}
+
+function mockFileLinks(values: CmsRecord["values"]) {
+  const links = new Set<string>();
+  for (const value of Object.values(values)) {
+    if (typeof value !== "string") continue;
+    for (const [url] of value.replace(/\\+\//g, "/").matchAll(/\/mock-storage\/[^\s"'<>\\)\]},?#]+/g)) links.add(url);
+  }
+  return links;
+}
+
+function requireAvailableMockFiles(values: CmsRecord["values"], previous?: CmsRecord["values"]) {
+  const links = mockFileLinks(values);
+  if (previous && links.size) for (const url of mockFileLinks(previous)) links.delete(url);
+  for (const url of links) {
+    if (fileDeletions.has(url)) throw new CmsError("validation", "This file is queued for deletion. Upload it again or choose another file.");
+  }
+  return links;
+}
+
+export function assertRestorableMockAssets(values: CmsRecord["values"], previous?: CmsRecord["values"]) {
+  for (const url of requireAvailableMockFiles(values, previous)) {
+    if (!storedFiles.has(url)) throw new CmsError("validation", "A file used by this version is missing. Choose another version or upload the file again.");
   }
 }
 
@@ -208,8 +237,15 @@ const backend = {
 
       validateUniqueFieldValues(collection, [nextRecord], collectionRecords);
       await assertReferencesKept(collection, stored.values, values, (referencing) => records[referencing.id] ?? []);
-      collectionRecords[index] = nextRecord;
-      records[collectionId] = collectionRecords;
+      // A restore, edit or delete can win the race while validation is pending.
+      const current = records[collectionId];
+      const position = current.indexOf(stored);
+      if (position < 0) throw new CmsError("conflict", "This record changed during validation.");
+      requireAvailableMockFiles(values, stored.values);
+      const replacing = collectionId === "media-library" && stored.values.file !== values.file;
+      if (replacing) requireUnusedMockAsset(records, stored);
+      current[position] = nextRecord;
+      if (replacing) queueAssetFile(stored);
       return delay(cloneRecord(nextRecord), 220);
     },
 
@@ -229,6 +265,7 @@ const backend = {
       await assertValidFormats(collection, record.values);
 
       validateUniqueFieldValues(collection, [record], records[collectionId] ?? []);
+      requireAvailableMockFiles(record.values);
       records[collectionId] = [record, ...(records[collectionId] ?? [])];
       return delay(cloneRecord(record), 160);
     },
@@ -238,6 +275,7 @@ const backend = {
       // Intentionally does NOT call assertWritable: readonly collections still
       // allow delete ("view, export, delete only" — see CollectionMode in types.ts).
       const deleted = (records[collectionId] ?? []).find((item) => item.id === recordId);
+      if (collectionId === "media-library" && deleted) requireUnusedMockAsset(records, deleted);
       records[collectionId] = (records[collectionId] ?? []).filter((item) => item.id !== recordId);
       // An asset leaves the library at once; its file waits for the next live publish.
       if (collectionId === "media-library") queueAssetFile(deleted);
@@ -296,6 +334,7 @@ const backend = {
       const kept = options?.onExisting === "skip" ? withoutExistingUniqueValues(collection, imported, records[collectionId] ?? []).kept : imported;
       assertSingletonCapacity(collection, kept.length);
       validateUniqueFieldValues(collection, kept, records[collectionId] ?? []);
+      for (const row of kept) requireAvailableMockFiles(row.values);
       if (options?.downloadImages) {
         // The mock can't fetch, so the "downloaded" copy is the link itself, added to Assets like an upload.
         const keptIndexes = new Set(kept.map((record) => imported.indexOf(record)));
@@ -413,6 +452,7 @@ const backend = {
       const current = planned();
       if (current.length !== queued.length || current.some(({ row }) => !normalized.has(row))) throw stale();
       if (target === "staging") {
+        captureMockStage(overlay, records["redirect-rules"]);
         return delay({ published: queued.length }, 200);
       }
       const published = queued.length;
@@ -512,9 +552,9 @@ const backend = {
 
       const bucket = (field as { bucket: string }).bucket;
       const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      const path = `${bucket}/${collection.tableName}/${fieldKey}/${crypto.randomUUID()}-${safeName}`;
       const result: AssetUploadResult = {
-        path: `${bucket}/${collection.tableName}/${fieldKey}/${Date.now()}-${safeName}`,
-        url: `${MOCK_STORAGE}${bucket}/${collection.tableName}/${fieldKey}/${safeName}`,
+        path, url: `${MOCK_STORAGE}${path}`,
         fileName: file.name,
         size: file.size
       };

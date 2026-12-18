@@ -7,6 +7,7 @@ type ConfirmDialogProps = {
   /** The way back out, e.g. "Keep editing". */
   cancelLabel?: string;
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   /** `primary` for a confirmation that isn't destructive, e.g. changing an address. */
   confirmVariant?: "danger" | "primary";
   description: string;
@@ -25,7 +26,7 @@ type ConfirmDialogProps = {
  * weight belongs at the point of no return. A confirmation that loses nothing
  * (changing an address) passes `confirmVariant="primary"`.
  */
-export function ConfirmDialog({ cancelLabel = "Cancel", confirmLabel = "Delete", confirmVariant = "danger", description, onConfirm, onOpenChange, open, title }: ConfirmDialogProps) {
+export function ConfirmDialog({ cancelLabel = "Cancel", confirmLabel = "Delete", confirmDisabled, confirmVariant = "danger", description, onConfirm, onOpenChange, open, title }: ConfirmDialogProps) {
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
@@ -41,6 +42,7 @@ export function ConfirmDialog({ cancelLabel = "Cancel", confirmLabel = "Delete",
           <div className="flex justify-end gap-1.5">
             <AlertDialog.Close render={<Button />}>{cancelLabel}</AlertDialog.Close>
             <Button
+              disabled={confirmDisabled}
               onClick={() => {
                 onConfirm();
                 onOpenChange(false);
