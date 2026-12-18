@@ -1,28 +1,25 @@
 import { useId, type ReactNode } from "react";
-import { CaretDownIcon, CheckIcon, DotsThreeIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import { Menu } from "@base-ui/react/menu";
+import { CaretDownIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { Popover } from "@base-ui/react/popover";
 import type { AuthUser } from "@three-acts/sdk/auth";
 import { cn } from "../../lib/class-names";
-import { Bar, Button, focusRing, IconButton, Logo, menuItemClass, MenuPopup, SegmentedControl, SegmentedControlItem, segmentActiveClass, segmentItemClass, Tooltip } from "../atoms";
+import { Bar, Button, focusRing, IconButton, Logo, Tooltip } from "../atoms";
 import { useCmsConnection } from "../../cms/backend-context";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { DashboardIcon } from "../dashboard/dashboard-icon";
 import { DashboardAccountMenu } from "../dashboard/dashboard-account-menu";
 import { PublishReview, type PublishDestination } from "../workspace/publish-review";
 import { SiteSwitcher, type SiteSwitcherProps } from "./site-switcher";
-import { PREVIEW_DEVICES, OTHER_PREVIEW_WIDTHS, type PreviewWidth } from "./preview-widths";
 
 type SiteTopBarProps = {
   onSignOut: () => Promise<void>;
   onOpenRecord: (collectionId: string, recordId: string) => void;
   /** The brand mark goes back to the workspace's sites. */
   onOpenWorkspace?: () => void;
-  /** Null in edit mode; the width the site preview shows otherwise. */
-  preview: PreviewWidth | null;
+  deviceControls?: ReactNode;
   preparingPreview: boolean;
   pageControls?: ReactNode;
-  onPreviewChange: (preview: PreviewWidth | null) => void;
+  onTogglePreview?: () => void;
   switcher?: Omit<SiteSwitcherProps, "site" | "workspaceName" | "disabled">;
   user: AuthUser;
 };
@@ -44,13 +41,14 @@ function publishDestinations({ info, infoState }: Pick<ReturnType<typeof useSite
  * The top bar of a site. Edit: the workspace / site switcher on the left.
  * Preview: the device widths instead. Right: Preview, Publish and the account.
  */
-export function SiteTopBar({ onOpenRecord, onOpenWorkspace, onPreviewChange, onSignOut, pageControls, preparingPreview, preview, switcher, user }: SiteTopBarProps) {
+export function SiteTopBar({ onOpenRecord, onOpenWorkspace, onTogglePreview, onSignOut, pageControls, preparingPreview, deviceControls, switcher, user }: SiteTopBarProps) {
   const { site, workspace } = useCmsConnection();
   const { closeReview, info, infoState, openReview, publish, rebuild, review, running } = useSitePublishing();
   const destinations = publishDestinations({ info, infoState });
   const publishTriggerId = useId();
   const isPublishing = running !== null;
 
+  const preview = Boolean(deviceControls);
   const brand = <Logo alt="" />;
 
   return (
@@ -75,9 +73,7 @@ export function SiteTopBar({ onOpenRecord, onOpenWorkspace, onPreviewChange, onS
         }
         render={<header />}
         start={
-          preview ? (
-            <DeviceWidths onChange={onPreviewChange} value={preview} />
-          ) : site && workspace && switcher ? (
+          preview ? deviceControls : site && workspace && switcher ? (
             <SiteSwitcher {...switcher} disabled={running !== null} site={site} workspaceName={workspace.name} />
           ) : site ? (
             <span className="truncate px-2 font-medium text-cms-text">{site.name}</span>
@@ -85,13 +81,13 @@ export function SiteTopBar({ onOpenRecord, onOpenWorkspace, onPreviewChange, onS
         }
         end={
           <>
-            <Tooltip content={preview ? "Back to editing" : preparingPreview ? "Saving edits…" : "Preview the site"}>
+            <Tooltip content={preview ? "Back to editing" : preparingPreview ? "Saving edits…" : onTogglePreview ? "Preview the site" : "Loading the selected item…"}>
               <IconButton
                 aria-label={preview ? "Back to editing" : preparingPreview ? "Saving edits for preview" : "Preview"}
-                aria-pressed={preview !== null}
+                aria-pressed={preview}
                 className={cn(!preview && "bg-transparent shadow-none hover:bg-cms-surface")}
-                disabled={preparingPreview}
-                onClick={() => onPreviewChange(preview ? null : PREVIEW_DEVICES[0])}
+                disabled={preparingPreview || !onTogglePreview}
+                onClick={onTogglePreview}
               >
                 {preparingPreview ? <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={13} /> : <DashboardIcon name="play" />}
               </IconButton>
@@ -130,37 +126,5 @@ export function SiteTopBar({ onOpenRecord, onOpenWorkspace, onPreviewChange, onS
         open={review.open}
       />
     </Popover.Root>
-  );
-}
-
-/** Desktop, tablet and mobile widths, "…" for another, and the width in use. */
-function DeviceWidths({ onChange, value }: { onChange: (width: PreviewWidth) => void; value: PreviewWidth }) {
-  const device = PREVIEW_DEVICES.find((option) => option.width === value.width);
-  return (
-    <div className="flex items-center gap-3">
-      <SegmentedControl aria-label="Preview width" onValueChange={(id) => onChange(PREVIEW_DEVICES.find((option) => option.id === id) ?? PREVIEW_DEVICES[0])} value={device?.id ?? null}>
-        {PREVIEW_DEVICES.map((option) => (
-          <SegmentedControlItem icon={<DashboardIcon name={option.icon} />} key={option.id} label={`${option.label}, ${option.width} px`} value={option.id} />
-        ))}
-        <Menu.Root>
-          <Tooltip content="Other widths">
-            <Menu.Trigger aria-label="Other widths" className={cn(segmentItemClass, !device && segmentActiveClass, "data-popup-open:text-cms-text")}>
-              <DotsThreeIcon aria-hidden="true" size={14} />
-            </Menu.Trigger>
-          </Tooltip>
-          <MenuPopup align="start" className="min-w-36" sideOffset={6}>
-            <Menu.RadioGroup onValueChange={(width: number) => onChange({ id: "other", width })} value={value.width}>
-              {OTHER_PREVIEW_WIDTHS.map((width) => (
-                <Menu.RadioItem className={cn(menuItemClass, "justify-between gap-3")} closeOnClick key={width} value={width}>
-                  {width} px
-                  <Menu.RadioItemIndicator className="text-cms-accent"><CheckIcon aria-hidden="true" size={13} /></Menu.RadioItemIndicator>
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioGroup>
-          </MenuPopup>
-        </Menu.Root>
-      </SegmentedControl>
-      <span className="tabular-nums text-cms-subtle">{value.width} px</span>
-    </div>
   );
 }

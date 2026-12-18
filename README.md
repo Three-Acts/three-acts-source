@@ -58,6 +58,8 @@ Click the play icon while editing a record. Source waits for pending record save
 
 The page picker in the middle of the top bar uses **Page name** from Pages or the CMS record title. The meta title remains separate for search results and browser tabs. Purple identifies a CMS item. The pencil marks a draft, the clock a queued change, the check a published item and the slashed eye an unpublished item. Use the refresh button beside the picker to reload saved changes.
 
+Preview keeps the current page visible while the next one loads. Drag either side handle or edit the pixel width. Desktop runs from 1024 px to the available width. Drag to the edge to follow the window. Tablet spans 768–1023 px and mobile spans 320–767 px. Each remembers its width while Preview stays open. The **Other devices** menu offers rotatable foldable, flip and dual-screen dimensions. These presets scale to fit and simulate the CSS viewport only. They do not emulate a physical hinge or device sensors.
+
 ## Publish changes
 
 In **Settings → Publishing**, each environment has its own Vercel project, GitHub branch and primary domain. Either project can be absent. A connected project can publish on its verified `vercel.app` address without a custom domain.

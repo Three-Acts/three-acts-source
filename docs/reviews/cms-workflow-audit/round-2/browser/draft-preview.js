@@ -16,7 +16,9 @@ async page => {
     if (request.url().endsWith('/api/cms/publish')) requests.push('publish');
   });
   const button = name => p.getByRole('button', { name, exact: true });
-  const frame = p.frameLocator('iframe');
+  const active = 'iframe:not([aria-hidden=true])';
+  const frame = p.frameLocator(active);
+  const ready = () => p.locator('main[aria-label="Site preview"][aria-busy=false]').waitFor({ timeout: 25000 });
   const articles = env.api + '/api/cms/collections/articles/records';
   let headers;
   try {
@@ -31,13 +33,15 @@ async page => {
     await field('Title').fill(title);
     const response = p.waitForResponse(res => res.url().endsWith('/api/cms/preview'), { timeout: 25000 });
     await button('Preview').click();
+    const pickerElement = await p.getByRole('combobox', { name: 'Preview page' }).elementHandle();
+    const refreshElement = await button('Refresh preview').elementHandle();
     const first = await response;
     if (!first.ok()) throw new Error('Preview returned ' + first.status() + ' ' + (await first.json()).error?.code);
     const data = (await first.json()).data;
     check(data.path === '/blog/' + slug, 'opens the newly saved article on its own Web route');
     await frame.locator('h1').filter({ hasText: title }).waitFor({ timeout: 7000 });
     check(await frame.locator('style').count() > 0, 'renders website styles and the latest title');
-    check(await p.locator('iframe').getAttribute('sandbox') === 'allow-scripts' &&
+    check(await p.locator(active).getAttribute('sandbox') === 'allow-scripts' &&
       await frame.locator('iframe,script[src]').count() === 0 &&
       await frame.locator('script').evaluateAll(nodes => nodes.every(node => node.nonce.length === 32)) &&
       !await frame.locator('html').evaluate(el => el.inert), 'only trusted runtime scripts run in an opaque interactive sandbox');
@@ -49,21 +53,49 @@ async page => {
     const picker = header.getByRole('combobox', { name: 'Preview page' });
     const refresh = header.getByRole('button', { name: 'Refresh preview' });
     const checkBar = async () => {
-      const [bar, select, icon, canvas] = await Promise.all([header, picker, refresh, p.locator('iframe')].map(item => item.boundingBox()));
+      const [bar, select, icon, canvas] = await Promise.all([header, picker, refresh, p.locator(active)].map(item => item.boundingBox()));
       check(bar.height === 40 && canvas.y === bar.y + bar.height, 'preview starts immediately below the 40px top bar');
       check(Math.abs((select.x + icon.x + icon.width) / 2 - bar.width / 2) < 1 && select.y === icon.y, 'page picker and refresh share the centre of the top bar');
     };
     await checkBar();
     await p.screenshot({ path: env.out + '/draft-desktop.png' });
+    const resize = async (side, x, width) => {
+      const grip = p.getByRole('slider', { name: 'Resize preview from ' + side });
+      const box = await grip.boundingBox();
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(x, box.y + box.height / 2, { steps: 5 });
+      await p.mouse.up();
+      await p.locator(`iframe[title$="${width} px"]`).waitFor({ timeout: 3000 });
+      check(await p.locator(active).evaluate(el => el.clientWidth) === width, 'dragging the ' + side + ' edge sets the viewport to ' + width);
+    };
+    await resize('right', 800, 1024);
+    await resize('left', 0, 1440);
+    await p.setViewportSize({ width: 1500, height: 950 });
+    await p.locator('iframe[title$="1500 px"]').waitFor({ timeout: 3000 });
+    check(true, 'desktop at the edge follows the available space');
+    await p.setViewportSize({ width: 1440, height: 950 });
     await p.getByLabel('Tablet, 768 px', { exact: true }).first().click();
     await p.locator('iframe[title$="768 px"]').waitFor();
     await checkBar();
     await p.screenshot({ path: env.out + '/draft-tablet.png' });
+    await resize('right', 1330, 1023);
+    await resize('left', 510, 768);
     await p.getByLabel('Mobile, 390 px', { exact: true }).first().click({ timeout: 4000 });
     await p.locator('iframe[title$="390 px"]').waitFor();
     check(requests.length === 1, 'resizes without rebuilding the preview');
     await checkBar();
     await p.screenshot({ path: env.out + '/draft-mobile.png' });
+    await resize('right', 800, 320);
+    await resize('right', 1240, 767);
+    await button('Other devices').click();
+    await p.getByRole('menuitemradio', { name: /Foldable · Open/ }).click();
+    const size = () => p.locator(active).evaluate(el => [el.clientWidth, el.clientHeight].join('x'));
+    check(await size() === '884x1104', 'foldable dimensions use CSS pixels even when scaled down');
+    await button('Rotate device').click();
+    check(await size() === '1104x884', 'rotate swaps the viewport dimensions');
+    await p.getByLabel('Mobile, 767 px', { exact: true }).first().click();
+    check(await size() === '767x910' && requests.length === 1, 'device switches remember the resized width without rebuilding');
     await p.setViewportSize({ width: 1024, height: 800 });
     await checkBar();
     check((await picker.innerText()).trim() === title, 'picker shows the working record title instead of the route');
@@ -90,6 +122,7 @@ async page => {
     check(!(await p.getByRole('option').allTextContents()).some(label => label.trim().startsWith('/')), 'no raw paths in the page list');
     await p.screenshot({ path: env.out + '/draft-menu.png', animations: 'disabled' });
     await p.getByRole('option').filter({ hasText: /^Journal$/ }).click({ timeout: 5000 });
+    await ready();
     await frame.locator('body').filter({ hasText: title }).waitFor({ timeout: 25000 });
     check(requests.at(-1).path === '/blog' && requests.at(-1).target?.recordId === requests[0].target.recordId,
       'the page picker shows the same unpublished article on the journal index');
@@ -98,7 +131,13 @@ async page => {
     check(requests.length === 3 && requests.at(-1).path === '/blog/' + slug &&
       requests.at(-1).target?.recordId === requests[0].target.recordId && (await picker.innerText()).trim() === title,
       'a website link opens the private article and keeps the picker and draft target in sync');
+    const previous = await p.locator(active).elementHandle();
     await button('Refresh preview').click();
+    check(await previous.isVisible() && await pickerElement.isVisible() && await refreshElement.isVisible(),
+      'refresh retains the rendered website and the original page controls');
+    await ready();
+    check(await pickerElement.isVisible() && await refreshElement.isVisible() && !await previous.isVisible(),
+      'only the website is replaced after the new page is ready');
     await frame.locator('body').filter({ hasText: title }).waitFor({ timeout: 25000 });
     check(requests.length === 4, 'refresh requests a fresh snapshot');
     await button('Back to editing').click();
@@ -120,6 +159,7 @@ async page => {
       runtime: { modules: { [entry]: btoa(moduleText) }, scripts: [] }
     } } }), { times: 1 });
     await button('Refresh preview').click();
+    await ready();
     await frame.locator('summary').click();
     await frame.getByRole('slider').press('ArrowRight');
     check(await frame.locator('output').innerText() === '41', 'custom page modules bind to parsed controls inside a working accordion');
