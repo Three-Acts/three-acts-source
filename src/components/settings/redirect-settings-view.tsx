@@ -12,6 +12,7 @@ import { fieldsOfError } from "../../workspace/record-session";
 import { ImportScreen } from "../import";
 import { redirectImport } from "../import/area-imports";
 import * as Toolbar from "../workspace/toolbar";
+import { RecordListPane } from "../workspace/record-list-pane";
 import { RecordTable } from "../workspace/record-table";
 import type { SettingsViewProps } from "./index";
 
@@ -344,24 +345,38 @@ export function CollectionSettingsView({ collection, downloadName, newLabel, onD
   return (
     <>
       {draft ? (
-        <RecordEditor.Provider source={editorSource}>
-          <RecordEditor.Root>
-            <RecordEditor.Header>
-              <RecordEditor.Heading>
-                <RecordEditor.Back />
-                <RecordEditor.Title />
-              </RecordEditor.Heading>
-              <RecordEditor.Actions>
-                <RecordEditor.StatusLine>
-                  <RecordEditor.SaveState />
-                </RecordEditor.StatusLine>
-                <RecordEditor.SaveButton />
-              </RecordEditor.Actions>
-            </RecordEditor.Header>
-            <RecordEditor.IssueToasts />
-            <RecordEditor.Content />
-          </RecordEditor.Root>
-        </RecordEditor.Provider>
+        <>
+          <aside aria-label="Redirects" className="hidden w-72 shrink-0 flex-col border-r border-cms-line-strong xl:flex">
+            <RecordListPane
+              collection={collection}
+              onCreate={() => { if (!isSaving && !uploadingField) guardAction(() => void createRecord()); }}
+              onSelectRecord={(id) => {
+                if (id !== draft.id && !isSaving && !uploadingField) guardAction(() => selectRecord(id));
+              }}
+              records={filteredRecords.some(row => row.id === draft.id) ? filteredRecords : [saved ?? draft, ...filteredRecords]}
+              selectedRecordId={draft.id}
+              title={title}
+            />
+          </aside>
+          <RecordEditor.Provider source={editorSource}>
+            <RecordEditor.Root>
+              <RecordEditor.Header>
+                <RecordEditor.Heading>
+                  <RecordEditor.Back />
+                  <RecordEditor.Title />
+                </RecordEditor.Heading>
+                <RecordEditor.Actions>
+                  <RecordEditor.StatusLine>
+                    <RecordEditor.SaveState />
+                  </RecordEditor.StatusLine>
+                  <RecordEditor.SaveButton />
+                </RecordEditor.Actions>
+              </RecordEditor.Header>
+              <RecordEditor.IssueToasts />
+              <RecordEditor.Content />
+            </RecordEditor.Root>
+          </RecordEditor.Provider>
+        </>
       ) : isImportOpen ? (
         <ImportScreen
           checkExisting={redirectImport.checkExisting}

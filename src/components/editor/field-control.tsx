@@ -31,6 +31,8 @@ const READ_ONLY_FIELD_HINT = "Set by the site";
 
 /** The site URL a slug is published under, e.g. "threeacts.dev/examples/". */
 function slugUrlPrefix(field: SlugField, siteOrigin: string | undefined) {
+  // Older schemas supply a URL prefix even for a retired redirect path.
+  if (field.key === "sourcePath") return undefined;
   return field.urlPrefix && siteOrigin !== undefined
     ? `${siteOrigin}${field.urlPrefix.replace(/^(?:https?:\/\/)?[^/]+/i, "") || "/"}`
     : field.urlPrefix;
