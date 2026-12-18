@@ -31,15 +31,16 @@ const RECORD_PAGES: Record<"general" | "analytics", FieldGroup[]> = {
     { title: "Brand", keys: ["favicon"] }
   ],
   analytics: [
-    { title: "Analytics", keys: ["analyticsProvider", "analyticsId", "analyticsConsent"] },
+    { title: "Analytics & consent", keys: ["analyticsProvider", "analyticsId", "analyticsPaused", "analyticsConsent"] },
     { title: "Search engines", keys: ["defaultMetaDescription", "allowIndexing"] },
+    { title: "AI crawlers & discovery", keys: ["blockAiSearch", "blockAiTraining", "hideLlmsTxt"] },
     { title: "Social", keys: ["defaultOgImage", "twitterHandle"] }
   ]
 };
 
 const SCHEMA_KEY = "schemaMarkup";
 const HIDDEN_KEYS = new Set(["titleTemplate"]);
-const ANALYTICS_KEYS = { provider: "analyticsProvider", id: "analyticsId", consent: "analyticsConsent" } as const;
+const ANALYTICS_KEYS = { provider: "analyticsProvider", id: "analyticsId", consent: "analyticsConsent", paused: "analyticsPaused" } as const;
 const ignoreDirtyChange = () => {};
 
 /** The ID field's words follow the provider: each names it differently. */
@@ -242,9 +243,16 @@ export function SiteSettingsView({
   /** The field as this page shows it: the analytics ID renamed for its provider, and hidden (with consent) when there's no provider. */
   function presentedField(field: CmsField): CmsField | null {
     if (!analyticsEnabled && field.key === ANALYTICS_KEYS.provider) return null;
-    if (field.key === ANALYTICS_KEYS.id || field.key === ANALYTICS_KEYS.consent) {
+    if (field.key === ANALYTICS_KEYS.id || field.key === ANALYTICS_KEYS.consent || field.key === ANALYTICS_KEYS.paused) {
       if (!analyticsIdCopy) return null;
       if (field.key === ANALYTICS_KEYS.id) return { ...field, label: analyticsIdCopy.label, helpText: analyticsIdCopy.helpText, required: true };
+      if (field.key === ANALYTICS_KEYS.consent) return {
+        ...field, label: "Open consent preferences on first visit",
+        helpText: "Show the footer choices expanded until a visitor decides. Tracking always requires permission. Visitors can withdraw it in the footer."
+      };
+    }
+    if (field.key === "allowIndexing") {
+      return { ...field, helpText: "Turn off to add noindex to every page and omit the sitemap and llms.txt. Crawlers can still read the noindex instruction." };
     }
     return field;
   }

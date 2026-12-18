@@ -46,6 +46,15 @@ function matchesAccept(file: File, accept?: string): boolean {
  */
 const records: Record<string, CmsRecord[]> = cloneSeedCollections();
 
+// Older seed archives predate these switches. Treat absent flags like the
+// database's false values, including when comparing a draft to its live copy.
+for (const settings of records["site-settings"] ?? []) {
+  for (const values of [settings.values, settings.liveValues]) {
+    if (!values) continue;
+    for (const key of ["analyticsPaused", "blockAiSearch", "blockAiTraining", "hideLlmsTxt"]) values[key] ??= false;
+  }
+}
+
 /** Project the latest saved mock values just as the authenticated API does.
  * Keep private operational collections, analytics and live snapshots out. */
 export function mockPreviewSnapshot(target?: { collectionId: string; recordId: string }, features: readonly string[] = ["commerce"]) {
