@@ -46,6 +46,12 @@ npm run dev
 
 Use the platform API origin for REST mode. Source's environment contains public settings only. Keep database, storage, mail and deployment credentials in the API environment.
 
+## Organize sites
+
+In the workspace overview, **Create new** offers **New site** and **New project**. Drag a site card or list row into a project, or open its **••• → Move site** menu. To move a site out, choose **No project**. A project’s **•••** menu lets you rename it, create a site there, move an existing site in or delete the project. Deleting a project returns its sites to the workspace with their content and settings intact.
+
+Site managers can move sites within one workspace. The site keeps its address, CMS data and deployment settings. A site that supplies shared content or participates in a shared shop must be unlinked from that service before it can move. A site whose slug is already a registered project key can move between projects but cannot take that same key as a standalone site.
+
 ## Preview a draft
 
 Click the play icon while editing a record. Source waits for pending record saves. Save page or site settings first. The preview opens the selected record on the website, using the latest saved editorial data. Internal links open the corresponding draft and update the page picker. In-page links and native controls work locally. A renderer with the optional client runtime also enables compiled website components, such as a product quantity stepper. Changing the device width reuses the render. Click the play icon again to resume editing.

@@ -6,6 +6,9 @@ import { buttonVariants, type ButtonSize, type ButtonVariant } from "./styles";
 import { MenuItems, MenuPopup } from "./menu";
 import { Button } from "./button";
 
+const splitDown = new URL("../../assets/icons/split-down.svg", import.meta.url).href;
+const splitUp = new URL("../../assets/icons/split-up.svg", import.meta.url).href;
+
 export type SplitButtonOption = {
   disabled?: boolean;
   label: string;
@@ -19,13 +22,37 @@ type SplitButtonProps = {
   /** Disables the whole control (both the primary action and the dropdown), e.g. while a request is in flight. */
   disabled?: boolean;
   label: string;
-  onClick: () => void;
+  /** Omit when the label and chevron both open the same choice of actions. */
+  onClick?: () => void;
   options: SplitButtonOption[];
   /** Disables just the primary action (e.g. the record is already in that state) — the dropdown stays usable. */
   primaryDisabled?: boolean;
 };
 
 export function SplitButton({ disabled, label, onClick, options, primaryDisabled }: SplitButtonProps) {
+  const chevron = (
+    <>
+      <img alt="" className="group-data-popup-open:hidden" src={splitDown} />
+      <img alt="" className="hidden group-data-popup-open:block" src={splitUp} />
+    </>
+  );
+  const popup = <MenuPopup className="min-w-46"><MenuItems items={options} /></MenuPopup>;
+  if (!onClick) {
+    return (
+      <Menu.Root>
+        <Menu.Trigger
+          className={cn(buttonVariants({ variant: "primary" }), "group gap-0 overflow-hidden p-0 aria-expanded:bg-cms-accent")}
+          disabled={disabled}
+        >
+          <span className="px-2">{label}</span>
+          <span className="grid h-full w-8 place-items-center border-l border-cms-accent-press group-data-popup-open:bg-cms-accent-press pointer-coarse:w-10">
+            {chevron}
+          </span>
+        </Menu.Trigger>
+        {popup}
+      </Menu.Root>
+    );
+  }
   return (
     <div className="inline-flex">
       <Button className="rounded-r-none" disabled={disabled || primaryDisabled} onClick={onClick} variant="primary">
@@ -33,15 +60,13 @@ export function SplitButton({ disabled, label, onClick, options, primaryDisabled
       </Button>
       <Menu.Root>
         <Menu.Trigger
-          aria-label="More publish options"
-          className={cn(buttonVariants({ variant: "primary" }), "w-8 pointer-coarse:w-10 rounded-l-none border-l border-cms-accent-press px-1 pointer-coarse:min-h-10")}
+          aria-label={`More options for ${label}`}
+          className={cn(buttonVariants({ variant: "primary" }), "group w-8 pointer-coarse:w-10 rounded-l-none border-l border-cms-accent-press px-1 pointer-coarse:min-h-10")}
           disabled={disabled}
         >
-          <CaretDownIcon aria-hidden="true" size={12} />
+          {chevron}
         </Menu.Trigger>
-        <MenuPopup className="min-w-46">
-          <MenuItems items={options} />
-        </MenuPopup>
+        {popup}
       </Menu.Root>
     </div>
   );

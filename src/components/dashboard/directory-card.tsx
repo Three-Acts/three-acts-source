@@ -1,4 +1,4 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import type { DragEventHandler, MouseEventHandler, ReactNode } from "react";
 import { GlobeIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { websiteHost } from "../../lib/format";
@@ -9,6 +9,7 @@ import type { DirectoryView } from "./page-header";
 type DirectoryCardProps = {
   /** The ⋯ menu. */
   menu?: ReactNode;
+  drag?: { onDragStart: DragEventHandler<HTMLLIElement>; onDragEnd: () => void };
   detail: string;
   href: string;
   /** Keeps a plain click inside the dashboard; omit for a full page load (opening the editor). */
@@ -30,6 +31,7 @@ const cardClass = cn(
 /** A client workspace or a site on the dashboard, as a grid card or a list row. */
 export function DirectoryCard(props: DirectoryCardProps) {
   const { detail, href, menu, name, onOpen, view } = props;
+  const drag = props.drag && { draggable: true, ...props.drag };
   const visit = props.kind === "site" && props.siteUrl ? props.siteUrl : undefined;
   const mark = props.kind === "workspace"
     ? <Avatar name={name} shape="workspace" size={view === "grid" ? "md" : "lg"} src={props.logoUrl} />
@@ -39,7 +41,7 @@ export function DirectoryCard(props: DirectoryCardProps) {
 
   const text = (
     <div className="flex min-w-0 flex-1 flex-col">
-      <a className="truncate text-ui-lg font-semibold text-cms-text outline-none after:absolute after:inset-0 after:content-['']" data-card-link="" href={href} onClick={onOpen}>
+      <a className="truncate text-ui-lg font-semibold text-cms-text outline-none after:absolute after:inset-0 after:content-['']" data-card-link="" draggable={drag ? false : undefined} href={href} onClick={onOpen}>
         {name}
       </a>
       <span className="truncate text-ui text-cms-subtle">{detail}</span>
@@ -61,7 +63,7 @@ export function DirectoryCard(props: DirectoryCardProps) {
 
   if (view === "list") {
     return (
-      <li className={cn(cardClass, "h-14.5 items-center gap-3 pl-2 pr-3")}>
+      <li {...drag} className={cn(cardClass, "h-14.5 items-center gap-3 pl-2 pr-3")}>
         {mark}
         {text}
         {actions}
@@ -70,7 +72,7 @@ export function DirectoryCard(props: DirectoryCardProps) {
   }
 
   return (
-    <li className={cn(cardClass, "flex-col")}>
+    <li {...drag} className={cn(cardClass, "flex-col")}>
       {props.kind === "workspace" ? (
         <div className="grid aspect-[336/212] grid-cols-2 content-start gap-1 border-b border-cms-line-strong bg-cms-raised p-1">
           {props.tiles.slice(0, 4).map((image, index) => (
