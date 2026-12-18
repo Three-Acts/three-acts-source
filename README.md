@@ -60,6 +60,24 @@ The preview picker in the middle of the top bar lists static pages first, then g
 
 Preview keeps the current page visible while the next one loads. Drag either side handle or edit the pixel width. Desktop runs from 1024 px to the available width. Drag to the edge to follow the window. Tablet spans 768–1023 px and mobile spans 320–767 px. Each remembers its width while Preview stays open. The **Other devices** menu offers rotatable foldable, flip and dual-screen dimensions. These presets scale to fit and simulate the CSS viewport only. They do not emulate a physical hinge or device sensors.
 
+The preview runs in an isolated iframe. It cannot use the editor's session or local storage. External navigation, live form submissions, sign-in and payments stay disabled. Changing pages or refreshing resets temporary component state. Older renderers without a runtime can still preview internal links and native controls.
+
+In REST mode, preview uses the authenticated API and a private renderer running the website's Web checkout. A missing renderer shows a setup message. The **Visit** action on a website card still opens the live address. For mock mode, install dependencies in the adjacent `../three-acts-web` checkout and open the Vite development server on localhost or 127.0.0.1. Source starts the local website renderer on demand. Only the current tab’s saved editorial data is sent to the local renderer. Follow links to explore that build, or refresh the preview to pick up code and data changes. Reloading the Source tab resets the mock data. The bridge is unavailable in production builds.
+
+Configure a unique server secret on the API and renderer, then run `npm run preview:drafts` from the website checkout. The Source application needs only its usual API connection. [Renderer setup](https://github.com/Three-Acts/three-acts-web/blob/main/docs/draft-preview.md) · [API settings](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/saved-preview.md)
+
+## Review and restore changes
+
+Open **More actions → Version history** on a collection item, page, product, category, discount, site setting or redirect. Compare a saved version with the current values, then confirm **Restore version**. Save or discard pending edits first. An editorial restore creates a working copy and leaves the live site alone until publication. Discounts and manual redirect settings take effect in the CMS immediately. Changes to redirect settings reach the website on its next build.
+
+History starts with the first edit after setup. Restoring a previous version saves the values it replaces. Deleting a record removes its history. History excludes media files, payment and order state, stock and redemption counters, account credentials and form submissions. **People** shows recent changes to account access. Use the account controls to enable or disable access.
+
+In **Assets**, remove or replace references before deleting or replacing a file. Check drafts and publish updated references to production and any staging snapshot that still uses the file. A failed reference check blocks deletion. A previous version that depends on a missing managed file cannot be restored.
+
+## Redirect a renamed page
+
+When you change the slug of a published article, author, category or product, wait for the edit to save and select **Create 301 redirect** beneath the slug. You can skip this step. The rule appears in **Settings → Redirects** immediately and takes effect on each destination when the new URL is published there. If you edit the slug again before publishing, select **Update 301 redirect** to confirm the new target. Remove the rule in Redirects to cancel it. Static page routes are managed in the website code.
+
 ## Publish changes
 
 In **Settings → Publishing**, each environment has its own Vercel project, GitHub branch and primary domain. Either project can be absent. A connected project can publish on its verified `vercel.app` address without a custom domain.
@@ -69,15 +87,25 @@ In **Settings → Publishing**, each environment has its own Vercel project, Git
 - Source reads the current settings when you open Publishing or return to the tab. Use the refresh button to check again. Site administrators can change these settings.
 - Mock mode simulates both projects and resets on reload. Wait five seconds before checking a new domain. Keep the example DNS values out of your DNS provider.
 
-Open **Publish** to review the branch and URL for each destination. Staging is checked by default when available. Expand **Queued changes** to open an item in its editor. Uncheck both destinations to disable the Publish button.
+### Choose what goes live
 
-A staging build includes the reviewed queue and keeps it available for production. Draft-only edits remain in Preview. Selecting both waits for staging to succeed before publishing the same reviewed queue to production. Use the API’s separate staging project configuration and site migration to enable this flow. Source disables unavailable destinations on older backends.
+- For one saved draft or queued change, open **More actions → Publish this page…** or **Publish this item…**. You can skip the queue. Changes to site settings have their own **Publish site settings…** action.
+- For a group, open **Publish → Queued changes**. Check the items to include. Clicking a title opens its editor. With all checked, the review must still match the entire queue at publication time.
+- Choose staging, production or both. Staging starts with the published website and overlays the reviewed changes. It leaves the production queue intact. With both selected, production waits for a successful staging build. An empty queue allows a rebuild of the existing published content.
 
-The preview runs in an isolated iframe. It cannot use the editor's session or local storage. External navigation, live form submissions, sign-in and payments stay disabled. Changing pages or refreshing resets temporary component state. Older renderers without a runtime can still preview internal links and native controls.
+A publication advances only the approved record versions. The website rebuilds all pages using that snapshot, so listings, related items and metadata pick up the same changes. Publish referenced drafts first or include them in the selection. Each website deployment is independent.
 
-In REST mode, preview uses the authenticated API and a private renderer running the website's Web checkout. A missing renderer shows a setup message. The **Visit** action on a website card still opens the live address. For mock mode, install dependencies in the adjacent `../three-acts-web` checkout and open the Vite development server on localhost or 127.0.0.1. Source starts the local website renderer on demand. Only the current tab’s saved editorial data is sent to the local renderer. Follow links to explore that build, or refresh the preview to pick up code and data changes. Reloading the Source tab resets the mock data. The bridge is unavailable in production builds.
+### Schedule for later
 
-Configure a unique server secret on the API and renderer, then run `npm run preview:drafts` from the website checkout. The Source application needs only its usual API connection. [Renderer setup](https://github.com/Three-Acts/three-acts-web/blob/main/docs/draft-preview.md) · [API settings](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/saved-preview.md)
+Choose one destination, then select **Schedule…** and enter a date and time in the displayed time zone. The time starts publication. The build still has to complete before visitors see it. Use **Publish → Schedules** to inspect jobs and cancel a pending publication. Cancel and create a new schedule to change its time or contents.
+
+The server checks saved versions, editor access and the destination again when the job runs. Editing a scheduled version can make the job fail. A manual publish that includes a reserved version for the same destination is blocked. Deselect that version or cancel the schedule first.
+
+Hosted sites need the [publishing worker and migrations](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/scheduled-publishing.md). The local mock simulates the worker while the tab stays open. Demo sites share sample records. Reloading clears mock changes, version history and schedules.
+
+### Analytics and discovery
+
+In **Settings → Analytics & SEO**, pause analytics to retain the saved provider configuration while stopping collection. Visitors can accept, decline or withdraw consent. Manage AI search and training crawler requests separately in `robots.txt` and choose whether to publish `llms.txt`. These public files guide cooperating clients. Keep private content behind access controls. Save and publish site settings to update the website.
 
 ## Verify
 
