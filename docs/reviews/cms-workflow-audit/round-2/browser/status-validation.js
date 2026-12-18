@@ -4,7 +4,7 @@
 // Expected: the save state keeps saying "Saved"; a separate, dismissible
 // error toast (an inline banner before 7f20f4d) says "Can't queue to publish
 // yet" with the reason "Published at is required." and offers
-// "Show field" (switches back to Write, scrolls to and focuses the control);
+// "Show field" (scrolls to and focuses the control);
 // the field shows the message inline until edited; nothing retries on its
 // own; filling the field and queueing again succeeds.
 // The fixture article is created through the API and deleted afterwards.
@@ -76,11 +76,9 @@ async page => {
     check(await publishedAt.first().getAttribute('aria-invalid') === 'true', 'the control is marked invalid for assistive tech');
     await shot('status-refused');
 
-    // Show field from the Preview tab: back to Write, scrolled into view, focused.
-    await page.getByRole('tab', { name: 'Preview', exact: true }).click();
+    // Show field scrolls the editor to the first invalid control and focuses it.
     await toastButton(refusalTitle, 'Show field').click();
     await page.waitForFunction(() => [...document.querySelectorAll('[data-field-error]')].some(error => error.parentElement.contains(document.activeElement)));
-    check(await page.getByRole('tab', { name: 'Write', exact: true }).getAttribute('aria-selected') === 'true', 'Show field returns to the Write tab');
     const focused = await page.evaluate(() => {
       const el = document.activeElement;
       const rect = el.getBoundingClientRect();

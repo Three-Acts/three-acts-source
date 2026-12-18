@@ -49,7 +49,7 @@ export function Header({ className, ref, ...props }: Omit<BarProps, "ref" | "ren
 
 /**
  * The scrolling body. Its viewport is a Tab stop with a visible focus ring
- * whenever it overflows, so long content (the Preview) scrolls by keyboard —
+ * whenever it overflows, so a long form scrolls by keyboard —
  * PageDown, Space, End, arrows.
  *
  * In the workspace editor (`#record-editor`) below 1024px the whole page
@@ -64,7 +64,7 @@ export function Body({ children, className, contentClassName, viewportClassName,
   const content = useRef<HTMLDivElement>(null);
   // Base UI decides whether the viewport overflows (and so whether it is a Tab
   // stop) when the viewport itself resizes or scrolls — not when its content
-  // grows, e.g. a lazy-loaded preview after a tab switch. Re-measure then.
+  // grows as the editor types. Re-measure then.
   useEffect(() => {
     const element = content.current;
     const viewport = element?.parentElement;

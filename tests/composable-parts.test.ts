@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { register } from "node:module";
 import { test } from "node:test";
 import * as React from "react";
-import { createElement, createRef, type ReactElement, type ReactNode } from "react";
+import { createElement, createRef, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // The root test run has no tsconfig, so TSX compiles to classic `React.createElement` calls.
@@ -22,7 +22,6 @@ const { MenuItem, MenuItems, MenuPopup, MenuSeparator } = await import("../src/c
 const { PopoverHeader, PopoverPopup } = await import("../src/components/atoms/popover");
 const { Menu } = await import("@base-ui/react/menu");
 const { Popover } = await import("@base-ui/react/popover");
-const { Tabs } = await import("@base-ui/react/tabs");
 const { PageHeader, WorkspaceCounts } = await import("../src/components/dashboard/page-header");
 const RecordEditor = await import("../src/components/editor/record-editor");
 const { createStore } = await import("../src/workspace/store");
@@ -82,21 +81,13 @@ test("Button shows a Counter after its label, and none at zero", () => {
   assert.doesNotMatch(renderToStaticMarkup(createElement(Button, { count: 0 }, "Filter")), /bg-cms-accent/);
 });
 
-test("Tab: an underline link marks the current page; a pill follows its Base UI state", () => {
+test("Tab underlines the current dashboard page", () => {
   const current = renderToStaticMarkup(createElement(Tab, { active: true, href: "/team" }, "Team"));
   assert.match(current, /^<a aria-current="page"[^>]*href="\/team"/);
   assert.match(current, /class="[^"]*border-cms-text/);
   const other = renderToStaticMarkup(createElement(Tab, { href: "/" }, "Dashboard"));
   assert.match(other, /class="[^"]*border-transparent/);
   assert.doesNotMatch(other, /aria-current/);
-  const pills = renderToStaticMarkup(
-    createElement(Tabs.Root, { defaultValue: "write" }, createElement(Tabs.List, null,
-      createElement(Tab, { render: createElement(Tabs.Tab, { value: "write" }) as unknown as ReactElement<Record<string, unknown>>, variant: "pill" }, "Write"),
-      createElement(Tab, { render: createElement(Tabs.Tab, { value: "preview" }) as unknown as ReactElement<Record<string, unknown>>, variant: "pill" }, "Preview")))
-  );
-  assert.match(pills, /<button[^>]*aria-selected="true"[^>]*class="[^"]*data-active:bg-cms-raised[^"]*"[^>]*>Write<\/button>/);
-  assert.match(pills, /<button[^>]*aria-selected="false"[^>]*>Preview<\/button>/);
-  assert.doesNotMatch(pills, /aria-current/);
 });
 
 test("NavItem marks the current row and shows an optional count", () => {

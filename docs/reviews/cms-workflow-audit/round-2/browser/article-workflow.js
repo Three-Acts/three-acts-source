@@ -2,7 +2,7 @@
 // New article → title/slug/excerpt → rich body via shortcuts, input rules,
 // toolbar and Cmd/Ctrl+K link → unsafe link rejected → cover upload → author
 // by name → tags as tokens → autosave → stored Markdown subset + computed
-// reading time → reload → editor re-renders the formatting → Preview →
+// reading time → reload → editor re-renders the formatting →
 // Queue to publish → promote (API publishQueued for articles; no deploy) →
 // public content route serves the formatted body.
 // Promotes every queued article, so the suite runs it last. The fixture article
@@ -127,20 +127,10 @@ async page => {
     check(await p.getByRole('textbox', { name: 'Title', exact: true }).inputValue() === title, 'reopened title matches');
     const table = p.getByRole('button', { name: 'Back to table', exact: true });
 
-    // 6. Preview shares the AST.
-    await p.getByRole('tab', { name: 'Preview' }).click();
-    const preview = p.getByRole('tabpanel').filter({ has: p.locator('article') }).first();
-    await preview.locator('strong').first().waitFor();
-    // Preview links are deliberately inert (no navigation out of the CMS); the target is announced.
-    // Wait for the lazy panel and its transition to finish rendering the full body.
-    await p.waitForFunction(() => [...document.querySelectorAll('[role="tabpanel"] article')].some(article =>
-      [...article.querySelectorAll('.cms-prose-link')].some(link => link.textContent.includes('Read the docs') && link.textContent.includes('https://threeacts.dev/docs')) &&
-      article.querySelectorAll('ul li').length === 2 && article.querySelectorAll('blockquote').length === 1
-    ));
-    check(await preview.locator('.cms-prose-link', { hasText: 'Read the docs' }).filter({ hasText: 'https://threeacts.dev/docs' }).count() === 1 && await preview.locator('ul li').count() === 2 && await preview.locator('blockquote').count() === 1, 'Preview renders the formatted body (inert link announces its target)');
-    check(await preview.locator('img[alt="A green test cover"]').count() === 1, 'Preview shows the cover with its alt text');
-    await p.screenshot({ path: `${env.out}/21-workflow-preview.png` });
-    await p.getByRole('tab', { name: 'Write' }).click();
+    // 6. The editor is always the form. The site toolbar owns Preview.
+    check(await p.locator('#record-editor [role=tablist], #record-editor [role=tabpanel]').count() === 0, 'no view switch or hidden preview panel in the editor');
+    check(await p.getByRole('button', { name: 'Preview', exact: true }).isVisible(), 'one Preview button in the site toolbar');
+    check(await reopened.locator('ul li').count() === 2 && await reopened.locator('a', { hasText: 'Read the docs' }).count() === 1, 'the reopened editor keeps the list and link text');
 
     // 7. Queue, then promote (articles only; no deploy request).
     // Required "Published at" is still empty: queueing must be refused with field-level feedback.

@@ -1,14 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
-import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, DotsThreeIcon, EyeIcon, LockIcon, PencilLineIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, DotsThreeIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Menu } from "@base-ui/react/menu";
-import { Tabs } from "@base-ui/react/tabs";
 import { cn } from "../../lib/class-names";
 import type { CmsField, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
 import { formatDateTime } from "../../lib/format";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
 import { canDeleteEditorRecord, orderEditorFields } from "../../lib/order-editor";
-import { BareIconButton, Bar, Button, buttonVariants, ConfirmDialog, DetailList, DetailRow, focusRing, MenuItems, MenuPopup, showsLiveMarker, SplitButton, StatusPill, Tab, Tooltip, useToast, type ToastOptions } from "../atoms";
+import { BareIconButton, Button, buttonVariants, ConfirmDialog, DetailList, DetailRow, focusRing, MenuItems, MenuPopup, showsLiveMarker, SplitButton, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
 import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/navigation";
@@ -52,9 +51,6 @@ import * as Layout from "./record-editor-layout";
  *     <RecordEditor.Content />
  *   </RecordEditor.Root>
  */
-
-// Loaded with the Preview tab: the content renderer stays out of the editor's first paint.
-const RecordPreview = lazy(() => import("./record-preview").then((module) => ({ default: module.RecordPreview })));
 
 const READ_ONLY_HINT = "Records in this collection are created by the site and cannot be edited.";
 
@@ -163,9 +159,6 @@ type ConfirmKind = "delete" | "discard" | "reload" | "unpublish" | "revert";
 /** Editor-local UI state shared by the parts of one open record. */
 type EditorUi = {
   confirm: (kind: ConfirmKind) => void;
-  /** Write / Preview tab, lifted here so "Show field" can return to Write. */
-  view: string;
-  setView: (view: string) => void;
   /** Scrolls to and focuses the control of the field showing an inline error. */
   showErrorField: () => void;
   /** After an action replaced or removed the focused control: focus the publish control, else the heading. */
@@ -182,7 +175,6 @@ function useEditorUi(): EditorUi {
 }
 
 // Narrow selectors: each part re-renders only for what it shows.
-const selectRecord = (view: RecordSessionView) => view.record;
 const selectCollection = (view: RecordSessionView) => view.collection;
 const selectCollectionId = (view: RecordSessionView) => view.collection?.id ?? null;
 const selectReferenceUses = (view: RecordSessionView) => view.referenceUses;
@@ -207,7 +199,6 @@ const selectSaveIssue = (view: RecordSessionView) => view.saveIssue;
 const selectAutosaves = (view: RecordSessionView) => view.autosaves;
 const selectEditable = (view: RecordSessionView) => (view.collection ? isEditable(view.collection) : false);
 const selectPublishable = (view: RecordSessionView) => (view.collection ? hasPublishWorkflow(view.collection) : false);
-const selectHasPreview = (view: RecordSessionView) => Boolean(view.collection?.preview);
 const selectCreatedAt = (view: RecordSessionView) => view.record?.createdAt ?? "";
 const selectModifiedAt = (view: RecordSessionView) => view.record?.modifiedAt ?? "";
 // Blind to `statusIssue` on purpose: a refused status change is not a save failure.
@@ -219,9 +210,9 @@ const selectFieldErrors = (view: RecordSessionView) => view.fieldErrors;
 const sameSaveState = (a: ReturnType<typeof selectSaveState>, b: ReturnType<typeof selectSaveState>) => a.kind === b.kind && a.label === b.label;
 
 /**
- * Frame of the open record. Keyed by record id so confirmations and the
- * Write/Preview tab reset when another record opens. Owns the ⌘S / Ctrl+S
- * save-now shortcut and the editor's confirmation dialog.
+ * Frame of the open record. Keyed by record id so confirmations reset
+ * when another record opens. Owns the ⌘S / Ctrl+S save-now shortcut and
+ * the editor's confirmation dialog.
  */
 export function Root(props: ComponentPropsWithRef<"section">) {
   const recordId = useEditor(selectRecordId);
@@ -232,7 +223,7 @@ export function Root(props: ComponentPropsWithRef<"section">) {
 /**
  * The editor-local UI shared by every part of one record: confirmations
  * (whose text outlives `open`, so it never flips during the exit
- * transition), the Write/Preview tab, Show field and focus restoration.
+ * transition), Show field and focus restoration.
  * Used by `Root` (the full editor) and `Scope` (parts hosted elsewhere).
  */
 /** Where Show field puts focus inside a field, in order of preference. */
@@ -249,7 +240,6 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   const collectionId = useEditor(selectCollectionId);
   const referenceUses = useEditor(selectReferenceUses);
   const [confirmation, setConfirmation] = useState<{ kind: ConfirmKind; open: boolean }>({ kind: "delete", open: false });
-  const [view, setView] = useState("write");
   const [issueProgress, setIssueProgress] = useState<{
     current: number;
     total: number;
@@ -305,27 +295,19 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   const ui = useMemo<EditorUi>(
     () => ({
       confirm: (kind: ConfirmKind) => setConfirmation({ kind, open: true }),
-      view,
-      setView,
       showErrorField: () => {
-        setView("write");
-        // After the Write panel is shown: the inline error marks the field (FormField `data-field-error`).
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            const scope = rootRef.current?.closest("section") ?? rootRef.current;
-            const fields = [...(scope?.querySelectorAll("[data-field-error]") ?? [])].flatMap((error) => (error.parentElement ? [error.parentElement] : []));
-            // Repeated presses walk through the named fields, wrapping round.
-            const last = lastShownField.current;
-            const fieldRoot = (last?.isConnected ? fields.find((field) => Boolean(last.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) : undefined) ?? fields[0];
-            if (!fieldRoot) return;
-            lastShownField.current = fieldRoot;
-            setIssueProgress({ current: fields.indexOf(fieldRoot) + 1, total: fields.length, sourceIssue: statusIssue, sourceFieldErrors: fieldErrors });
-            // The place to type first (a rich-text body, not its toolbar), then a field, then any control (a picker).
-            const control = FIELD_FOCUS_ORDER.map((selector) => fieldRoot.querySelector<HTMLElement>(selector)).find(Boolean);
-            fieldRoot.scrollIntoView({ block: "center" });
-            control?.focus({ preventScroll: true });
-          })
-        );
+        const scope = rootRef.current?.closest("section") ?? rootRef.current;
+        const fields = [...(scope?.querySelectorAll("[data-field-error]") ?? [])].flatMap((error) => (error.parentElement ? [error.parentElement] : []));
+        // Repeated presses walk through the named fields, wrapping round.
+        const last = lastShownField.current;
+        const fieldRoot = (last?.isConnected ? fields.find((field) => Boolean(last.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) : undefined) ?? fields[0];
+        if (!fieldRoot) return;
+        lastShownField.current = fieldRoot;
+        setIssueProgress({ current: fields.indexOf(fieldRoot) + 1, total: fields.length, sourceIssue: statusIssue, sourceFieldErrors: fieldErrors });
+        // The place to type first (a rich-text body, not its toolbar), then a field, then any control (a picker).
+        const control = FIELD_FOCUS_ORDER.map((selector) => fieldRoot.querySelector<HTMLElement>(selector)).find(Boolean);
+        fieldRoot.scrollIntoView({ block: "center" });
+        control?.focus({ preventScroll: true });
       },
       restoreFocus: () => {
         requestAnimationFrame(() => {
@@ -344,7 +326,7 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
       },
       issueProgress: currentIssueProgress
     }),
-    [currentIssueProgress, fieldErrors, rootRef, statusIssue, view]
+    [currentIssueProgress, fieldErrors, rootRef, statusIssue]
   );
   const dialog = (
     <ConfirmDialog
@@ -921,28 +903,7 @@ export function Relations() {
   return <RecordRelations collectionId={collectionId} onOpen={actions.openReference} recordId={recordId} uses={uses} />;
 }
 
-/** The draft through the site's renderer (registry `preview`). */
-export function Preview() {
-  const collection = useEditor(selectCollection);
-  const record = useEditor(selectRecord);
-  if (!collection?.preview || !record) return null;
-  return (
-    <Suspense fallback={<p className="m-0 px-6 py-6 text-ui text-cms-subtle" role="status">Loading preview…</p>}>
-      <RecordPreview collection={collection} record={record} />
-    </Suspense>
-  );
-}
-
-/**
- * The scrolling body: fields and details by default, with Write / Preview
- * tabs whenever the collection declares a registry `preview`.
- */
-// A Tab stop (Base UI): its focus must show, inset so the scroll viewport never clips it.
-const tabPanelClass = "flex min-h-0 flex-1 flex-col outline-none";
-
 export function Content({ children }: { children?: ReactNode }) {
-  const hasPreview = useEditor(selectHasPreview);
-  const { view, setView } = useEditorUi();
   const body = children ?? (
     <>
       <Fields />
@@ -956,18 +917,7 @@ export function Content({ children }: { children?: ReactNode }) {
     </>
   );
 
-  if (!hasPreview) return <Layout.Body>{body}</Layout.Body>;
-
-  return (
-    <Tabs.Root className="flex min-h-0 flex-1 flex-col" onValueChange={(value) => setView(String(value))} value={view}>
-      <Bar className="gap-1" render={<Tabs.List aria-label="Editor view" />}>
-        <Tab render={<Tabs.Tab value="write" />} variant="pill"><PencilLineIcon aria-hidden="true" size={13} />Write</Tab>
-        <Tab render={<Tabs.Tab value="preview" />} variant="pill"><EyeIcon aria-hidden="true" size={13} />Preview</Tab>
-      </Bar>
-      <Tabs.Panel className={tabPanelClass} value="write"><Layout.Body>{body}</Layout.Body></Tabs.Panel>
-      <Tabs.Panel className={tabPanelClass} tabIndex={-1} value="preview"><Layout.Body><Preview /></Layout.Body></Tabs.Panel>
-    </Tabs.Root>
-  );
+  return <Layout.Body>{body}</Layout.Body>;
 }
 
 export function Duplicate() {
