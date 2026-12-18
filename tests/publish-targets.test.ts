@@ -65,6 +65,37 @@ test("both destinations require a confirmed staging build and separate productio
   ]);
 });
 
+test("a selected review stays limited to the saved versions at each destination", async () => {
+  const environments = {
+    staging: { version: "staging-v1", repository: null, branch: null, domains: [] },
+    production: { version: "production-v1", repository: null, branch: null, domains: [] }
+  };
+  const writes: unknown[] = [];
+  const backend = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      if (path === "/cms/publishing") return { destinations, environments } as T;
+      if (path === "/cms/publish") {
+        writes.push(JSON.parse(String(init?.body)));
+        return { published: 1, revision: "approved" } as T;
+      }
+      if (path === "/deploy") return { triggered: true, deploymentId: "deployment" } as T;
+      return { state: "READY", id: "deployment" } as T;
+    }
+  });
+  const run = {
+    backend, destinations, environments, targets: ["staging", "production"] as PublishTarget[],
+    reviewed, scope: "selected" as const, onProgress() {}, wait: async () => {}
+  };
+  await assert.rejects(publishTargets({ ...run, reviewed: [] }), /Select at least/);
+  assert.equal((await publishTargets({ ...run, environments: undefined })).ok, false);
+  assert.deepEqual(writes, []);
+  assert.equal((await publishTargets(run)).ok, true);
+  assert.deepEqual(writes, [
+    { target: "staging", version: "staging-v1", reviewed, scope: "selected" },
+    { target: "production", version: "production-v1", reviewed, scope: "selected" }
+  ]);
+});
+
 test("production only and targeted retries never start a second deployment", async () => {
   const { calls, run } = fixture();
   assert.equal((await run(["production"])).ok, true);

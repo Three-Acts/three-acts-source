@@ -118,14 +118,20 @@ async page => {
     await page.locator('header').getByText('Queued — goes live at the next publish').waitFor();
     await page.waitForTimeout(150);
     const afterQueue = await active();
-    check(afterQueue.name === 'More publish options', `after queueing, focus moves to the replacement control (${afterQueue.name})`);
+    check(afterQueue.name === 'More actions', `after queueing, focus moves to the replacement control (${afterQueue.name})`);
     await page.keyboard.press('Enter');
-    await page.getByRole('menuitem', { name: 'Move to draft', exact: true }).waitFor();
+    const moveToDraft = page.getByRole('menuitem', { name: 'Move to draft', exact: true });
+    await moveToDraft.waitFor();
+    await page.keyboard.press('Home');
+    check(await page.getByRole('menuitem', { name: 'Publish this item…' }).evaluate(el => document.activeElement === el),
+      'the first keyboard action can publish just this item');
+    await page.keyboard.press('ArrowDown');
+    check(await moveToDraft.evaluate(el => document.activeElement === el), 'Move to draft follows the individual publish action');
     await page.keyboard.press('Enter');
     await queue.waitFor();
     await page.waitForTimeout(150);
     const afterDraft = await active();
-    check(afterDraft.name === 'Queue to publish', `after Move to draft, focus is on Queue to publish (${afterDraft.name})`);
+    check(afterDraft.name === 'More actions', `after Move to draft, focus returns to the persistent menu trigger (${afterDraft.name})`);
     await page.screenshot({ path: `${env.out}/${env.tag}-focus.png` });
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results };
   } finally {

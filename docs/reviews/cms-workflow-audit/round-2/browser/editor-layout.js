@@ -89,7 +89,7 @@ async page => {
     const overflow = await p.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: window.innerWidth }));
     metrics.narrow = overflow;
     check(overflow.scrollWidth <= overflow.width, `no horizontal scroll at 1024px (${overflow.scrollWidth}px)`);
-    const menu = p.getByRole('button', { name: 'More publish options', exact: true });
+    const menu = p.getByRole('button', { name: 'More actions', exact: true });
     check(await menu.isVisible(), 'publish actions reachable in the header at 1024px');
     const status = p.locator('[role="status"]').filter({ hasText: /^Saved$/ });
     check(await status.count() === 1, 'save state visible at 1024px');

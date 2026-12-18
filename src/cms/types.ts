@@ -19,7 +19,7 @@ import type {
 } from "@three-acts/authoring/cms";
 
 export type PublishTarget = "staging" | "production";
-export type PublishBody = SharedPublishBody & { version?: string; target?: PublishTarget };
+export type PublishBody = SharedPublishBody & { version?: string; target?: PublishTarget; scope?: "selected" };
 export type SiteDeployStatusQuery = SharedStatusQuery & { target?: PublishTarget };
 export type PublishingEnvironment = {
   /** Vercel project domains, including its managed vercel.app address. */
@@ -37,7 +37,7 @@ export type SitePublishing = SharedSitePublishing & {
   destinations?: Record<PublishTarget, string | null>;
 };
 export type CmsDataAdapter = Omit<SharedData, "publishQueued"> & {
-  publishQueued: (collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget, version?: string) => ReturnType<SharedData["publishQueued"]>;
+  publishQueued: (collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget, version?: string, scope?: "selected") => ReturnType<SharedData["publishQueued"]>;
 };
 export type CmsPublishingAdapter = {
   get: () => Promise<SitePublishing>;

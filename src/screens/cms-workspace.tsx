@@ -209,8 +209,8 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const handlePublished = useCallback(() => {
     void actions.list.refresh();
     void actions.collections.refresh();
-    if (!isSettingsDirty) setSettingsEntry(({ revision }) => ({ revision: revision + 1 }));
-  }, [actions, isSettingsDirty]);
+    if (!isSettingsDirty) setSettingsEntry(({ revision }) => ({ revision: revision + 1, recordId: selectedSettingsId ?? undefined }));
+  }, [actions, isSettingsDirty, selectedSettingsId]);
 
   // A link to an area (`#ecommerce`) lands on one of its collections once they load.
   useEffect(() => {

@@ -14,6 +14,7 @@ import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/
 import type { UploadableField } from "../../workspace/record-session";
 import { useStoreSelector, type Store } from "../../workspace/store";
 import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
+import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
 import { groupEditorFields } from "./field-groups";
@@ -579,6 +580,12 @@ const actionLabels: Record<PublishActionKind, string> = {
  */
 export function PublishActions({ children, more = [], enabled = true }: { children?: ReactNode; more?: CardMenuItem[]; enabled?: boolean }) {
   const { actions } = useEditorSource();
+  const { openItemReview, running } = useSitePublishing();
+  const collection = useEditor(selectCollection);
+  const id = useEditor(selectRecordId);
+  const title = useEditor(selectTitle);
+  const modifiedAt = useEditor(selectModifiedAt);
+  const saved = useEditor(selectSaveState, sameSaveState).kind === "saved";
   const { confirm } = useEditorUi();
   const publishable = useEditor(selectPublishable);
   const editable = useEditor(selectEditable);
@@ -606,6 +613,14 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
   const options: CardMenuItem[] = (plan?.secondary ?? []).map((kind) => ({
     label: actionLabels[kind], disabled: hasConflict, onSelect: () => run(kind)
   }));
+  if (plan && collection && id && (plan.effectiveStatus === "draft" || plan.effectiveStatus === "queued_to_publish")) {
+    const subject = collection.settingsView === "pages" ? "this page" : collection.settingsView === "site" ? "site settings" : "this item";
+    options.unshift({
+      label: saved ? `Publish ${subject}…` : "Save before publishing",
+      disabled: !saved || hasConflict || running !== null,
+      onSelect: () => openItemReview({ collection, id, title, modifiedAt })
+    });
+  }
   if (plan && hasLive && differs && actions.revertToLive) {
     options.push({ label: "Revert to live version", disabled: hasConflict, onSelect: () => confirm("revert") });
   }
@@ -620,7 +635,7 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
       {children}
       {options.length > 0 ? (
         <div className="contents" data-publish-actions="">
-          <CardMenu items={options} label={more.length ? "More actions" : "More publish options"} />
+          <CardMenu items={options} label="More actions" />
         </div>
       ) : null}
     </>

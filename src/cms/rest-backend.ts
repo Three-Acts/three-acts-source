@@ -164,8 +164,8 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
         return cmsRequest<ImportUpdateResult>(cmsApiPaths.import(collectionId), jsonInit(body));
       },
 
-      publishQueued(collectionId?: string, reviewed?: PublishBody["reviewed"], target?: PublishTarget, version?: string) {
-        const body: PublishBody = { collectionId, reviewed, target, version };
+      publishQueued(collectionId?: string, reviewed?: PublishBody["reviewed"], target?: PublishTarget, version?: string, scope?: "selected") {
+        const body: PublishBody = { collectionId, reviewed, target, version, scope };
         return cmsRequest<{ published: number; revision?: string }>(cmsApiPaths.publish(), jsonInit(body));
       },
 

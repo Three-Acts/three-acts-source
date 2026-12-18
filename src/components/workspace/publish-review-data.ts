@@ -1,12 +1,17 @@
-import type { CmsCollectionSummary, CmsDataAdapter } from "../../cms/types";
+import type { CmsCollectionSummary, CmsDataAdapter, ReviewedRecord } from "../../cms/types";
 import { getRecordTitle, hasPublishWorkflow } from "../../lib/records";
 
-export type QueuedChange = {
+export type PublishChange = {
   collection: CmsCollectionSummary;
   title: string;
   id: string;
   modifiedAt: string;
 };
+
+/** Never send expanded collection settings, titles or unsaved field data to the publisher. */
+export function reviewedVersions(changes: PublishChange[]): ReviewedRecord[] {
+  return changes.map(({ collection, id, modifiedAt }) => ({ collectionId: collection.id, id, modifiedAt }));
+}
 
 export function destinationUrl(value?: string): string | undefined {
   if (!value) return;
@@ -24,7 +29,7 @@ export async function loadQueuedChanges(data: Pick<CmsDataAdapter, "listCollecti
   const collections = await data.listCollections();
   const queued = collections.filter((collection) => hasPublishWorkflow(collection) && collection.queuedCount > 0);
   const changes = await Promise.all(queued.map(async (collection) => {
-    const rows = new Map<string, QueuedChange>();
+    const rows = new Map<string, PublishChange>();
     const changed = new Error("The queue changed while it was loading. Try again.");
     let offset = 0;
     let total: number | undefined;

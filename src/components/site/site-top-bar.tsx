@@ -115,13 +115,14 @@ export function SiteTopBar({ onOpenRecord, onOpenWorkspace, onTogglePreview, onS
       <PublishReview
         destinations={destinations}
         initialTargets={review.initialTargets}
+        items={review.items}
         onOpenRecord={onOpenRecord}
         mode={review.mode}
         onClose={closeReview}
-        onConfirm={(count, records, targets) => {
+        onConfirm={(changes, targets, scope) => {
           closeReview();
           if (review.mode === "deployment") rebuild(targets);
-          else publish(count, records, targets);
+          else publish(changes, targets, scope);
         }}
         open={review.open}
       />

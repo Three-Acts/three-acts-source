@@ -359,62 +359,68 @@ const backend = {
       return delay({ records: saved, unmatched }, 120);
     },
 
-    async publishQueued(collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget) {
-      const targets = collectionId ? [getCollection(collectionId)] : collectionRegistry;
-      const normalizedByCollection = new Map<string, Map<string, Record<string, CmsRecordValue>>>();
-      // Validate every queued record before promoting any of them, so a bad
-      // required or typed value cannot leave a partially published batch behind.
-      for (const collection of targets) {
-        if (!hasPublishWorkflow(collection)) continue;
-        const normalizedById = new Map<string, Record<string, CmsRecordValue>>();
-        for (const record of records[collection.id] ?? []) {
-          if (record.publishStatus !== "queued_to_publish") continue;
-          const values = { ...record.values };
-          await assertValidFormats(collection, values, true);
-          normalizedById.set(record.id, values);
-        }
-        validateUniqueFieldValues(collection, (records[collection.id] ?? []).filter((record) => normalizedById.has(record.id)), records[collection.id] ?? []);
-        normalizedByCollection.set(collection.id, normalizedById);
+    async publishQueued(collectionId?: string, reviewed?: ReviewedRecord[], target: PublishTarget = "production", version?: string, scope?: "selected") {
+      if (scope === "selected" && !reviewed?.length) throw new CmsError("validation", "Review at least one saved change.");
+      if (version && (await backend.publishing.get()).environments?.[target]?.version !== version) {
+        throw new CmsError("conflict", "Review the publishing setup again.");
       }
-
-      // The staging snapshot must never consume the production queue or
-      // release any assets that a live build might still need.
-      const queued = targets.filter(hasPublishWorkflow).flatMap(({ id }) =>
-        (records[id] ?? []).filter((row) => row.publishStatus === "queued_to_publish").map((row) => ({ collectionId: id, ...row }))
+      const targets = (collectionId ? [getCollection(collectionId)] : collectionRegistry).filter(hasPublishWorkflow);
+      const key = ({ collectionId, id, modifiedAt }: ReviewedRecord) => JSON.stringify([collectionId, id, modifiedAt]);
+      const expected = new Set(reviewed?.map(key));
+      const planned = () => targets.flatMap(collection =>
+        (records[collection.id] ?? []).filter(row => scope === "selected"
+          ? ["draft", "queued_to_publish"].includes(row.publishStatus) && expected.has(key({ collectionId: collection.id, ...row }))
+          : row.publishStatus === "queued_to_publish"
+        ).map(row => ({ collection, row, collectionId: collection.id, id: row.id, modifiedAt: row.modifiedAt }))
       );
-      if (reviewed) {
-        const key = ({ collectionId, id, modifiedAt }: ReviewedRecord) => JSON.stringify([collectionId, id, modifiedAt]);
-        const expected = new Set(reviewed.map(key));
-        if (expected.size !== reviewed.length || reviewed.length !== queued.length || queued.some((row) => !expected.has(key(row)))) {
-          throw new CmsError("conflict", "The queue changed. Review it again before publishing.");
+      const queued = planned();
+      const stale = () => new CmsError("conflict", "The queue changed. Review it again before publishing.");
+      if (reviewed && (expected.size !== reviewed.length || reviewed.length !== queued.length || queued.some(row => !expected.has(key(row))))) {
+        throw stale();
+      }
+
+      // Stage over live versions, even when unrelated items have queued edits.
+      const normalized = new Map<CmsRecord, CmsRecord["values"]>();
+      for (const { collection, row } of queued) {
+        const values = { ...row.values };
+        await assertValidFormats(collection, values, true);
+        normalized.set(row, values);
+      }
+      const overlay: Record<string, CmsRecord[]> = {};
+      for (const collection of collectionRegistry.filter(hasPublishWorkflow)) {
+        const all = records[collection.id] ?? [];
+        const changes = all.filter(row => normalized.has(row));
+        validateUniqueFieldValues(collection, changes, all);
+        overlay[collection.id] = all.flatMap(row => {
+          const values = normalized.get(row) ?? row.liveValues;
+          return values ? [{ ...row, values: { ...values }, liveValues: null, publishStatus: "published" as const }] : [];
+        });
+        validateUniqueFieldValues(collection, changes, overlay[collection.id]);
+      }
+      for (const { collection, row } of queued) {
+        if (row.liveValues) await assertReferencesKept(collection, row.liveValues, row.values, related => overlay[related.id] ?? records[related.id] ?? []);
+        await validateReferences(collection.fields, row.values, async (id, recordId) =>
+          (overlay[id] ?? []).some(candidate => candidate.id === recordId));
+        for (const field of collection.fields) {
+          const reference = "reference" in field && field.reference;
+          const value = row.values[field.key];
+          if (reference && value && !overlay[reference.collectionId]?.some(candidate => candidate.values[reference.valueField] === value)) {
+            throw new CmsError("validation", `${field.label} “${value}” isn't on the site. Publish the referenced item first or review both items together.`);
+          }
         }
       }
-      if (target === "staging") return delay({ published: queued.length }, 200);
-      let published = 0;
 
-      for (const collection of targets) {
-        // Only collections with a publish workflow have anything to flip —
-        // "data"/"readonly" collections never carry queued_to_publish records.
-        if (!hasPublishWorkflow(collection)) {
-          continue;
-        }
-
-        const collectionRecords = records[collection.id] ?? [];
-        records[collection.id] = collectionRecords.map((record) => {
-          if (record.publishStatus !== "queued_to_publish") {
-            return record;
-          }
-
-          published += 1;
-          // Promotion: the working values become the live snapshot the site renders.
-          return {
-            ...record,
-            values: normalizedByCollection.get(collection.id)?.get(record.id) ?? record.values,
-            publishStatus: "published" as PublishStatus,
-            liveValues: { ...(normalizedByCollection.get(collection.id)?.get(record.id) ?? record.values) },
-            modifiedAt: new Date().toISOString()
-          };
-        });
+      const current = planned();
+      if (current.length !== queued.length || current.some(({ row }) => !normalized.has(row))) throw stale();
+      if (target === "staging") {
+        return delay({ published: queued.length }, 200);
+      }
+      const published = queued.length;
+      for (const [row, values] of normalized) {
+        row.values = values;
+        row.publishStatus = "published";
+        row.liveValues = { ...values };
+        row.modifiedAt = new Date(Math.max(Date.now(), Date.parse(row.modifiedAt) + 1)).toISOString();
       }
 
       // Without a site to rebuild the new snapshot is live now; otherwise the READY deployment collects.

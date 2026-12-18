@@ -2,14 +2,14 @@ import { useEffect, useId, useState } from "react";
 import { ArrowUpRightIcon, CaretDownIcon, CaretRightIcon, DatabaseIcon, FileIcon, GitBranchIcon, GearSixIcon, ShoppingCartIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { Popover } from "@base-ui/react/popover";
 import { useCmsBackend } from "../../cms/backend-context";
-import type { PublishTarget, ReviewedRecord } from "../../cms/types";
+import type { PublishTarget } from "../../cms/types";
 import { describeCmsError } from "../../cms/errors";
 import { cn } from "../../lib/class-names";
 import { BareIconButton, Button, Checkbox, Counter, focusRing, insetFocusRing, PopoverFooter, PopoverHeader, PopoverPopup, ScrollArea } from "../atoms";
 import { collectionArea } from "../site/site-areas";
-import { destinationUrl, loadQueuedChanges, type QueuedChange } from "./publish-review-data";
+import { destinationUrl, loadQueuedChanges, type PublishChange } from "./publish-review-data";
 
-type QueueReview = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; changes: QueuedChange[] };
+type QueueReview = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; changes: PublishChange[] };
 
 /** Only the target ID goes to the API. Links are display metadata from this site's configuration. */
 export type PublishDestination = {
@@ -23,21 +23,28 @@ export type PublishDestination = {
 type PublishReviewProps = {
   destinations: PublishDestination[];
   initialTargets?: PublishTarget[];
+  /** A review opened from the current editor or a retry must never expand to the whole queue. */
+  items?: PublishChange[];
   mode: "publish" | "deployment";
   onClose: () => void;
   onOpenRecord: (collectionId: string, recordId: string) => void;
-  onConfirm: (count: number, records: ReviewedRecord[], targets: PublishTarget[]) => void;
+  onConfirm: (changes: PublishChange[], targets: PublishTarget[], scope?: "selected") => void;
   open: boolean;
 };
 
-function changeSource({ collection }: QueuedChange) {
+function changeSource({ collection }: PublishChange) {
   if (collection.settingsView === "pages") return { Icon: FileIcon, label: "Pages" };
   if (collection.settingsView) return { Icon: GearSixIcon, label: collection.label };
   if (collectionArea(collection.id) === "ecommerce") return { Icon: ShoppingCartIcon, label: `Ecommerce · ${collection.label}` };
   return { Icon: DatabaseIcon, label: `CMS · ${collection.label}`, color: "text-cms-connection" };
 }
 
-function QueuedChanges({ changes, onOpenRecord }: { changes: QueuedChange[]; onOpenRecord: PublishReviewProps["onOpenRecord"] }) {
+function QueuedChanges({ changes, omitted, onOmit, onOpenRecord }: {
+  changes: PublishChange[];
+  omitted: Set<PublishChange>;
+  onOmit: (items: Set<PublishChange>) => void;
+  onOpenRecord: PublishReviewProps["onOpenRecord"];
+}) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   return (
@@ -51,19 +58,41 @@ function QueuedChanges({ changes, onOpenRecord }: { changes: QueuedChange[]; onO
         type="button"
       >
         Queued changes
-        <Counter className="bg-cms-pending-surface text-cms-pending" value={changes.length} />
+        {omitted.size ? (
+          <span className="text-cms-muted">{changes.length - omitted.size} of {changes.length} selected</span>
+        ) : <Counter className="bg-cms-pending-surface text-cms-pending" value={changes.length} />}
         <CaretDownIcon aria-hidden="true" className={cn("ml-auto text-cms-muted", expanded && "rotate-180")} size={14} />
       </button>
       {expanded && (
         <ScrollArea id={listId} viewportClassName="h-auto max-h-52" viewportProps={{ "aria-label": "Queued changes" }}>
+          <label className="flex cursor-pointer items-center gap-2.5 px-3 pb-2 text-cms-muted">
+            <Checkbox
+              ariaLabel="Select all queued changes"
+              checked={omitted.size === 0}
+              indeterminate={omitted.size > 0 && omitted.size < changes.length}
+              onChange={checked => onOmit(new Set(checked ? [] : changes))}
+            />
+            Select all
+          </label>
           <ul className="m-0 list-none p-0 pb-1.5">
             {changes.map((change) => {
               const { collection, id, title } = change;
               const { Icon, label, color } = changeSource(change);
               return (
-                <li key={`${collection.id}/${id}`}>
+                <li className="flex items-center gap-1 pl-3" key={`${collection.id}/${id}`}>
+                  <Checkbox
+                    ariaLabel={`Include ${title} in ${collection.label}`}
+                    checked={!omitted.has(change)}
+                    className="shrink-0"
+                    onChange={checked => {
+                      const next = new Set(omitted);
+                      if (checked) next.delete(change);
+                      else next.add(change);
+                      onOmit(next);
+                    }}
+                  />
                   <button
-                    className={cn("group flex w-full items-center gap-2.5 py-1.5 pr-4 pl-3 text-left hover:bg-cms-raised", insetFocusRing)}
+                    className={cn("group flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pr-4 pl-1.5 text-left hover:bg-cms-raised", insetFocusRing)}
                     onClick={() => onOpenRecord(collection.id, id)}
                     type="button"
                   >
@@ -85,9 +114,11 @@ function QueuedChanges({ changes, onOpenRecord }: { changes: QueuedChange[]; onO
 }
 
 /** Every opening starts with a fresh saved queue and an explicit destination choice. */
-export function PublishReview({ destinations, initialTargets = ["staging"], mode, onClose, onConfirm, onOpenRecord, open }: PublishReviewProps) {
+export function PublishReview({ destinations, initialTargets = ["staging"], items, mode, onClose, onConfirm, onOpenRecord, open }: PublishReviewProps) {
   const { data } = useCmsBackend();
-  const [review, setReview] = useState<QueueReview>({ state: "loading" });
+  const [queue, setReview] = useState<QueueReview>({ state: "loading" });
+  const [omitted, setOmitted] = useState<Set<PublishChange>>(() => new Set());
+  const review: QueueReview = items ? { state: "ready", changes: items } : queue;
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState(initialTargets);
   const [wasOpen, setWasOpen] = useState(open);
@@ -95,12 +126,13 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
     setWasOpen(open);
     if (open) {
       setReview({ state: "loading" });
+      setOmitted(new Set());
       setSelected(initialTargets);
     }
   }
 
   useEffect(() => {
-    if (!open || mode !== "publish") return;
+    if (!open || mode !== "publish" || items) return;
     const controller = new AbortController();
     const { signal } = controller;
     void loadQueuedChanges(data, signal).then(
@@ -108,7 +140,7 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
       (error: unknown) => { if (!signal.aborted) setReview({ state: "error", message: describeCmsError(error) }); }
     );
     return () => controller.abort();
-  }, [data, mode, open, revision]);
+  }, [data, items, mode, open, revision]);
 
   const options = destinations.map(({ id, label, url, branch, disabledReason }) => {
     const href = destinationUrl(url);
@@ -116,12 +148,15 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
     return { id, label, href, branch, reason };
   });
   const targets = options.filter(({ id, reason }) => !reason && selected.includes(id)).map(({ id }) => id);
-  const canConfirm = targets.length > 0 && (mode === "deployment" || review.state === "ready");
+  const changes = mode === "publish" && review.state === "ready" ? review.changes.filter(item => !omitted.has(item)) : [];
+  const limited = Boolean(items || omitted.size);
+  const canConfirm = targets.length > 0 && (mode === "deployment" || (review.state === "ready" && (!limited || changes.length > 0)));
+  const single = items?.length === 1 ? items[0] : null;
+  const subject = single ? (single.collection.settingsView === "pages" ? "Publish page" : "Publish item") : "Publish site";
 
   function confirm() {
     if (!canConfirm) return;
-    const changes = mode === "publish" && review.state === "ready" ? review.changes : [];
-    onConfirm(changes.length, changes.map(({ collection, id, modifiedAt }) => ({ collectionId: collection.id, id, modifiedAt })), targets);
+    onConfirm(changes, targets, limited ? "selected" : undefined);
   }
 
   return (
@@ -132,7 +167,7 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
             <XIcon aria-hidden="true" size={14} />
           </BareIconButton>
         }
-        title={mode === "deployment" ? "Rebuild site" : "Publish site"}
+        title={mode === "deployment" ? "Rebuild site" : subject}
       />
       <ScrollArea className="flex min-h-0 flex-1 flex-col overflow-hidden" viewportClassName="min-h-0 h-auto flex-1">
         <section aria-label="Publish destinations" className="grid gap-0.5 px-3 py-2.5">
@@ -183,10 +218,20 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
             </p>
             <Button onClick={() => { setReview({ state: "loading" }); setRevision((current) => current + 1); }}>Try again</Button>
           </div>
+        ) : single ? (
+          <section className="grid gap-1 border-t border-cms-line p-3">
+            <span className="text-cms-muted">{changeSource(single).label}</span>
+            <span className="font-medium wrap-anywhere">{single.title}</span>
+          </section>
         ) : review.changes.length > 0 ? (
-          <QueuedChanges changes={review.changes} onOpenRecord={(collectionId, id) => { onClose(); onOpenRecord(collectionId, id); }} />
+          <QueuedChanges changes={review.changes} omitted={omitted} onOmit={setOmitted} onOpenRecord={(collectionId, id) => { onClose(); onOpenRecord(collectionId, id); }} />
         ) : (
           <p className="m-0 border-t border-cms-line p-3 text-cms-muted">No queued changes. Publish to rebuild this site.</p>
+        )}
+        {limited && (
+          <Popover.Description className="m-0 border-t border-cms-line p-3 text-cms-muted">
+            {changes.length ? "Pages that use this content will update too. Other drafts and queued changes stay as they are." : "Select at least one change to publish."}
+          </Popover.Description>
         )}
       </ScrollArea>
       <PopoverFooter

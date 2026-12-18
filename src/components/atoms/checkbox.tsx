@@ -30,7 +30,7 @@ export function Checkbox({ ariaLabel, checked, className, disabled, indeterminat
       disabled={disabled}
       indeterminate={indeterminate}
       onCheckedChange={(value) => onChange(value === true)}
-      tabIndex={tabIndex}
+      {...(tabIndex === undefined ? {} : { tabIndex })}
     >
       <BaseCheckbox.Indicator className="flex">
         {indeterminate ? <MinusIcon aria-hidden="true" size={11} weight="bold" /> : <CheckIcon aria-hidden="true" size={11} weight="bold" />}

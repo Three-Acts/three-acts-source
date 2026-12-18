@@ -10,6 +10,8 @@ type Run = {
   targets: PublishTarget[];
   /** An empty array reviews an empty queue. Omit only for an explicit rebuild. */
   reviewed?: ReviewedRecord[];
+  /** Limit promotion to the supplied record versions, even if the queue grows. */
+  scope?: "selected";
   beforePublish?: () => Promise<unknown>;
   onPublished?: () => void;
   onProgress: (target: PublishTarget, phase: "preparing" | "building") => void;
@@ -52,6 +54,7 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
   const completed: PublishTarget[] = [];
   const targets = (["staging", "production"] as const).filter((target) => run.targets.includes(target));
   if (!targets.length || targets.length !== run.targets.length) throw new Error("Choose one or both destinations.");
+  if (run.scope === "selected" && !reviewed?.length) throw new Error("Select at least one change.");
   const retry = reviewed ? "publish" : "deployment";
   const publishing = backend.publishing;
   const unavailable = "The publishing setup changed. Check the destinations and try again.";
@@ -65,6 +68,7 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
       // Older API versions ignore unknown body keys. Require opt-in before
       // sending any mutation, and never substitute a newly attached domain.
       if (targets.some((key) => !destinations[key] || current.destinations?.[key] !== destinations[key] ||
+        (run.scope === "selected" && !run.environments?.[key]?.version) ||
         current.environments?.[key]?.version !== run.environments?.[key]?.version)) {
         return { ok: false, completed, target, reason: unavailable, retry };
       }
@@ -72,7 +76,7 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
         if (completed.length === 0 && await run.beforePublish?.() === false) {
           throw new Error("Save or resolve the open record before publishing.");
         }
-        const result = await backend.data.publishQueued(undefined, reviewed, target, version);
+        const result = await backend.data.publishQueued(undefined, reviewed, target, version, run.scope);
         revision = result.revision;
         if (target === "production" && result.published > 0) run.onPublished?.();
       }

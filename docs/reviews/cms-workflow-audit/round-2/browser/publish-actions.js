@@ -35,12 +35,12 @@ async page => {
   const liveState = text => header().getByText(`, ${text}`, { exact: true });
   // b2ff1bd also moved Revert to live version from that line into the publish menu.
   const revertToLive = async () => {
-    await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Revert to live version', exact: true }).click();
   };
   const revertDialog = () => page.getByRole('alertdialog', { name: 'Revert to the live version?', exact: true });
   const menuItems = async () => {
-    await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem').first().waitFor();
     const items = await page.getByRole('menuitem').allTextContents();
     await page.keyboard.press('Escape');
@@ -89,15 +89,15 @@ async page => {
     check(await liveState('Not on the live site').count() === 1, 'not published: states it is not on the live site');
     await shot('actions-not-published');
 
-    // queued: no primary, menu offers Move back to draft only (no live version).
+    // queued: no primary, a single-item publish or return to draft, no live version.
     await header().getByRole('button', { name: 'Queue to publish', exact: true }).click();
     await liveState('Queued — goes live at the next publish').waitFor();
     check(await header().getByRole('button', { name: 'Queue to publish', exact: true }).count() === 0, 'queued: no Queue to publish (it would do nothing)');
     const queuedItems = await menuItems();
-    check(JSON.stringify(queuedItems) === JSON.stringify(['Move to draft']), `queued: menu offers Move back to draft (${queuedItems})`);
+    check(JSON.stringify(queuedItems) === JSON.stringify(['Publish this item…', 'Move to draft']), `queued: menu offers Move back to draft (${queuedItems})`);
     check((await get(articles, created.data.id)).publishStatus === 'queued_to_publish', 'queued on the server');
     await shot('actions-queued');
-    await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Move to draft', exact: true }).click();
     await header().getByRole('button', { name: 'Queue to publish', exact: true }).waitFor();
     check((await get(articles, created.data.id)).publishStatus === 'draft', 'Move back to draft returns it to draft');
@@ -131,7 +131,7 @@ async page => {
     check(publicRecord && publicRecord.values.excerpt === original.liveValues.excerpt, 'public content API still serves the live excerpt');
     check(await header().getByRole('button', { name: 'Queue to publish', exact: true }).count() === 1, 'draft with a live version: primary Queue to publish');
     const draftItems = await menuItems();
-    check(JSON.stringify(draftItems) === JSON.stringify(['Unpublish', 'Revert to live version']), `draft with a live version: Unpublish and Revert to live version in the menu (${draftItems})`);
+    check(JSON.stringify(draftItems) === JSON.stringify(['Publish this item…', 'Unpublish', 'Revert to live version']), `draft with a live version: Unpublish and Revert to live version in the menu (${draftItems})`);
     await shot('actions-draft-live-unchanged');
 
     // Revert to live version (confirm) → values equal live, status published.

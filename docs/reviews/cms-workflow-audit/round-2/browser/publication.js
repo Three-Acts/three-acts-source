@@ -112,10 +112,10 @@ async page => {
     await page.getByRole('main').getByText(/Queued — /).waitFor();
     check(await reviewCount() === initialCount, 'requeueing the edit restores the original count');
     await retryAction.click();
-    const retryReview = page.getByRole('dialog', { name: 'Retry site rebuild', exact: true });
+    const retryReview = page.getByRole('dialog', { name: 'Rebuild site', exact: true });
     check(await retryReview.getByRole('checkbox', { name: 'Production' }).isChecked() &&
       !await retryReview.getByRole('checkbox', { name: 'Staging' }).isChecked(), 'retry preselects only the failed destination');
-    const [retry] = await Promise.all([page.waitForResponse('**/api/deploy'), retryReview.getByRole('button', { name: 'Publish', exact: true }).click()]);
+    const [retry] = await Promise.all([page.waitForResponse('**/api/deploy'), retryReview.getByRole('button', { name: 'Rebuild', exact: true }).click()]);
     check(retry.status() === 503 && deployed.join(',') === 'staging,production,production', 'the retry targets the failed build');
     const stillQueued = await stored();
     check(published.length === 2 && stillQueued.publishStatus === 'queued_to_publish' && stillQueued.values.description === 'Edited after promotion.' &&

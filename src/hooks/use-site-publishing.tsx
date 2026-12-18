@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { useToast } from "../components/atoms";
 import { useCmsBackend } from "../cms/backend-context";
 import { publishTargets } from "../cms/publish-targets";
-import type { PublishTarget, ReviewedRecord, SitePublishing } from "../cms/types";
+import type { PublishTarget, SitePublishing } from "../cms/types";
+import { reviewedVersions, type PublishChange } from "../components/workspace/publish-review-data";
 import { publishToast, type PublishToast } from "../lib/publishing-copy";
 
 type ReviewMode = "publish" | "deployment";
@@ -20,13 +21,13 @@ type SitePublishingValue = {
   setInfo: (info: SitePublishing) => void;
   /** What's running: a publish (queue, then rebuild) or a rebuild alone. */
   running: PublishRun | null;
-  /** Publishes the saved queue (`count` items were reviewed), then rebuilds. With nothing queued it only rebuilds. */
-  publish: (count: number, records: ReviewedRecord[], targets: PublishTarget[]) => void;
+  publish: (changes: PublishChange[], targets: PublishTarget[], scope?: "selected") => void;
   rebuild: (targets?: PublishTarget[]) => void;
   activeTarget: PublishTarget | null;
   /** The top bar's publish panel: open for a publish, or to retry a rebuild. */
-  review: { mode: ReviewMode; open: boolean; initialTargets?: PublishTarget[] };
+  review: { mode: ReviewMode; open: boolean; initialTargets?: PublishTarget[]; items?: PublishChange[] };
   openReview: (mode: ReviewMode) => void;
+  openItemReview: (item: PublishChange) => void;
   closeReview: () => void;
 };
 
@@ -88,6 +89,8 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     void refresh();
   }, [refresh]);
 
+  const prepare = useCallback(() => callbacks.current.beforePublish?.() ?? Promise.resolve(), []);
+
   // Leaving mid-publish would orphan the run; the browser asks first.
   useEffect(() => {
     if (!running) return;
@@ -99,16 +102,17 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     return () => window.removeEventListener("beforeunload", protect);
   }, [running]);
 
-  const openReview = useCallback((mode: ReviewMode, initialTargets?: PublishTarget[]) => {
-    setReview({ mode, open: true, initialTargets });
+  const openReview = useCallback((mode: ReviewMode, initialTargets?: PublishTarget[], items?: PublishChange[]) => {
+    setReview({ mode, open: true, initialTargets, items });
     void refresh();
   }, [refresh]);
   const closeReview = useCallback(() => setReview((current) => ({ ...current, open: false })), []);
 
   const run = useCallback(
-    async (targets: PublishTarget[], records?: ReviewedRecord[]) => {
+    async (targets: PublishTarget[], changes?: PublishChange[], scope?: "selected") => {
       // State alone can't stop two clicks in the same frame.
-      if (runningRef.current || !targets.length) return;
+      if (runningRef.current || !targets.length || (scope && !changes?.length)) return;
+      const records = changes && reviewedVersions(changes);
       const mode = records?.length ? "publish" : "rebuild";
       runningRef.current = mode;
       setRunning(mode);
@@ -135,8 +139,8 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       open({ kind: "starting", mode });
       try {
         const result = await publishTargets({
-          backend, targets, reviewed: records, destinations: infoRef.current?.destinations, environments: infoRef.current?.environments,
-          beforePublish: () => callbacks.current.beforePublish?.() ?? Promise.resolve(),
+          backend, targets, reviewed: records, scope, destinations: infoRef.current?.destinations, environments: infoRef.current?.environments,
+          beforePublish: prepare,
           onPublished: () => callbacks.current.onPublished?.(),
           onProgress: (target, phase) => {
             setActiveTarget(target);
@@ -153,7 +157,7 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
             label: retry === "deployment" ? "Retry rebuild" : "Try again",
             onClick: () => {
               toast.dismiss(id);
-              openReview(retry, [target]);
+              openReview(retry, [target], retry === "publish" && scope ? changes : undefined);
             }
           }] : undefined;
           finish({ kind: "failure", target, reason, completed, unconfirmed: retry === null }, actions);
@@ -165,7 +169,7 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
         setRunning(null);
       }
     },
-    [backend, openReview, refresh, toast]
+    [backend, openReview, prepare, refresh, toast]
   );
 
   const value = useMemo<SitePublishingValue>(
@@ -176,10 +180,11 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       setInfo,
       running,
       activeTarget,
-      publish: (_count, records, targets) => void run(targets, records),
+      publish: (changes, targets, scope) => void run(targets, changes, scope),
       rebuild: (targets) => targets ? void run(targets) : openReview("deployment"),
       review,
       openReview,
+      openItemReview: (item) => openReview("publish", undefined, [item]),
       closeReview
     }),
     [activeTarget, closeReview, info, infoState, openReview, refresh, review, run, running, setInfo]
