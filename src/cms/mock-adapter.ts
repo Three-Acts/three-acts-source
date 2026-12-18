@@ -22,6 +22,7 @@ import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { createMockPeople } from "./mock-people";
 import { createMockHistory } from "./mock-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
+import { assertNotScheduled } from "./mock-schedules";
 import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
 import { withMockFailures } from "./mock-faults";
 import { assertManagedPathsKept, matchingRedirects, slugPaths, type SlugChange } from "./slug-redirect";
@@ -493,6 +494,7 @@ const backend = {
 
       const current = planned();
       if (current.length !== queued.length || current.some(({ row }) => !normalized.has(row))) throw stale();
+      assertNotScheduled(queued, target);
       if (target === "staging") {
         captureMockStage(overlay, records["redirect-rules"]);
         return delay({ published: queued.length }, 200);

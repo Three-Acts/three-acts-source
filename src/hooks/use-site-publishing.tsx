@@ -22,6 +22,8 @@ type SitePublishingValue = {
   /** What's running: a publish (queue, then rebuild) or a rebuild alone. */
   running: PublishRun | null;
   publish: (changes: PublishChange[], targets: PublishTarget[], scope?: "selected") => void;
+  beforePublish: () => Promise<unknown>;
+  onScheduledPublish: () => void;
   rebuild: (targets?: PublishTarget[]) => void;
   activeTarget: PublishTarget | null;
   /** The top bar's publish panel: open for a publish, or to retry a rebuild. */
@@ -89,7 +91,17 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     void refresh();
   }, [refresh]);
 
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const prepare = useCallback(() => callbacks.current.beforePublish?.() ?? Promise.resolve(), []);
+  const onScheduledPublish = useCallback(() => {
+    if (!mounted.current) return;
+    callbacks.current.onPublished?.();
+    void refresh();
+  }, [refresh]);
 
   // Leaving mid-publish would orphan the run; the browser asks first.
   useEffect(() => {
@@ -181,13 +193,15 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       running,
       activeTarget,
       publish: (changes, targets, scope) => void run(targets, changes, scope),
+      beforePublish: prepare,
+      onScheduledPublish,
       rebuild: (targets) => targets ? void run(targets) : openReview("deployment"),
       review,
       openReview,
       openItemReview: (item) => openReview("publish", undefined, [item]),
       closeReview
     }),
-    [activeTarget, closeReview, info, infoState, openReview, refresh, review, run, running, setInfo]
+    [activeTarget, closeReview, info, infoState, onScheduledPublish, openReview, prepare, refresh, review, run, running, setInfo]
   );
 
   return <SitePublishingContext.Provider value={value}>{children}</SitePublishingContext.Provider>;

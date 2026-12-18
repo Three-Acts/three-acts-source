@@ -7,7 +7,8 @@ import { describeCmsError } from "../../cms/errors";
 import { cn } from "../../lib/class-names";
 import { BareIconButton, Button, Checkbox, Counter, focusRing, insetFocusRing, PopoverFooter, PopoverHeader, PopoverPopup, ScrollArea } from "../atoms";
 import { collectionArea } from "../site/site-areas";
-import { destinationUrl, loadQueuedChanges, type PublishChange } from "./publish-review-data";
+import { destinationUrl, loadQueuedChanges, reviewedVersions, type PublishChange } from "./publish-review-data";
+import { SchedulePublish, type SchedulePanel } from "./schedule-publish";
 
 type QueueReview = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; changes: PublishChange[] };
 
@@ -121,6 +122,7 @@ export function PublishReview({ destinations, initialTargets = ["staging"], item
   const review: QueueReview = items ? { state: "ready", changes: items } : queue;
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState(initialTargets);
+  const [panel, setPanel] = useState<SchedulePanel>("actions");
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -128,6 +130,7 @@ export function PublishReview({ destinations, initialTargets = ["staging"], item
       setReview({ state: "loading" });
       setOmitted(new Set());
       setSelected(initialTargets);
+      setPanel("actions");
     }
   }
 
@@ -152,6 +155,7 @@ export function PublishReview({ destinations, initialTargets = ["staging"], item
   const limited = Boolean(items || omitted.size);
   const canConfirm = targets.length > 0 && (mode === "deployment" || (review.state === "ready" && (!limited || changes.length > 0)));
   const single = items?.length === 1 ? items[0] : null;
+  const showingSchedules = mode === "publish" && panel === "list";
   const subject = single ? (single.collection.settingsView === "pages" ? "Publish page" : "Publish item") : "Publish site";
 
   function confirm() {
@@ -167,9 +171,9 @@ export function PublishReview({ destinations, initialTargets = ["staging"], item
             <XIcon aria-hidden="true" size={14} />
           </BareIconButton>
         }
-        title={mode === "deployment" ? "Rebuild site" : subject}
+        title={mode === "deployment" ? "Rebuild site" : showingSchedules ? "Publication schedules" : subject}
       />
-      <ScrollArea className="flex min-h-0 flex-1 flex-col overflow-hidden" viewportClassName="min-h-0 h-auto flex-1">
+      <ScrollArea className={cn("min-h-0 flex-1 flex-col overflow-hidden", showingSchedules ? "hidden" : "flex")} viewportClassName="min-h-0 h-auto flex-1">
         <section aria-label="Publish destinations" className="grid gap-0.5 px-3 py-2.5">
           <h3 className="m-0 mb-1 text-ui font-medium text-cms-muted">Destinations</h3>
           {options.map(({ id, label, href, branch, reason }) => (
@@ -234,14 +238,19 @@ export function PublishReview({ destinations, initialTargets = ["staging"], item
           </Popover.Description>
         )}
       </ScrollArea>
-      <PopoverFooter
-        end={
+      {mode === "publish" ? (
+        <SchedulePublish
+          open={open} panel={panel} setPanel={setPanel} reviewed={reviewedVersions(changes)}
+          targets={targets} canConfirm={canConfirm} onConfirm={confirm} onClose={onClose}
+        />
+      ) : (
+        <PopoverFooter end={
           <>
             <Button onClick={onClose}>Cancel</Button>
-            <Button disabled={!canConfirm} onClick={confirm} variant="primary">{mode === "deployment" ? "Rebuild" : "Publish"}</Button>
+            <Button disabled={!canConfirm} onClick={confirm} variant="primary">Rebuild</Button>
           </>
-        }
-      />
+        } />
+      )}
     </PopoverPopup>
   );
 }
