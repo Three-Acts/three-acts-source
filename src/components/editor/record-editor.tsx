@@ -1,13 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
-import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, DotsThreeIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { Menu } from "@base-ui/react/menu";
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
 import type { CmsField, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
 import { formatDateTime } from "../../lib/format";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
 import { canDeleteEditorRecord, orderEditorFields } from "../../lib/order-editor";
-import { BareIconButton, Button, buttonVariants, ConfirmDialog, DetailList, DetailRow, focusRing, MenuItems, MenuPopup, showsLiveMarker, SplitButton, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
+import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
 import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/navigation";
@@ -44,7 +44,7 @@ import * as Layout from "./record-editor-layout";
  *         <RecordEditor.Title><RecordEditor.SaveState /></RecordEditor.Title>
  *       </RecordEditor.Heading>
  *       <RecordEditor.Actions>
- *         <RecordEditor.Status /><RecordEditor.PublishActions /><RecordEditor.SaveButton />
+ *         <RecordEditor.Status /><RecordEditor.PublishActions><RecordEditor.SaveButton /></RecordEditor.PublishActions>
  *       </RecordEditor.Actions>
  *     </RecordEditor.Header>
  *     <RecordEditor.Alerts />
@@ -577,7 +577,7 @@ const actionLabels: Record<PublishActionKind, string> = {
  * only when there is something to publish, the rest in a menu, never a no-op.
  * Status changes are serialised behind any in-flight autosave.
  */
-export function PublishActions() {
+export function PublishActions({ children, more = [], enabled = true }: { children?: ReactNode; more?: CardMenuItem[]; enabled?: boolean }) {
   const { actions } = useEditorSource();
   const { confirm } = useEditorUi();
   const publishable = useEditor(selectPublishable);
@@ -589,9 +589,7 @@ export function PublishActions() {
   const { restoreFocus } = useEditorUi();
   // A ref, not disabled state: disabling the focused button would drop focus to <body>.
   const pending = useRef(false);
-  if (!publishable || !editable || !status) return null;
-
-  const plan = planPublishActions(status, hasLive, differs);
+  const plan = enabled && publishable && editable && status ? planPublishActions(status, hasLive, differs) : null;
   const run = (kind: PublishActionKind) => {
     if (kind === "unpublish") {
       confirm("unpublish");
@@ -605,34 +603,27 @@ export function PublishActions() {
       restoreFocus();
     });
   };
-  const disabled = hasConflict;
-  const options = plan.secondary.map((kind) => ({ label: actionLabels[kind], onSelect: () => run(kind) }));
-  // The header has no live-state line, so Revert to live version lives in this menu.
-  if (hasLive && differs && actions.revertToLive) options.push({ label: "Revert to live version", onSelect: () => confirm("revert") });
-
-  if (plan.primary) {
-    return (
-      <div className="contents" data-publish-actions="">
-        {options.length > 0 ? (
-          <SplitButton disabled={disabled} label={actionLabels[plan.primary]} onClick={() => run("queue")} options={options} />
-        ) : (
-          <Button disabled={disabled} onClick={() => run("queue")} variant="primary">{actionLabels[plan.primary]}</Button>
-        )}
-      </div>
-    );
+  const options: CardMenuItem[] = (plan?.secondary ?? []).map((kind) => ({
+    label: actionLabels[kind], disabled: hasConflict, onSelect: () => run(kind)
+  }));
+  if (plan && hasLive && differs && actions.revertToLive) {
+    options.push({ label: "Revert to live version", disabled: hasConflict, onSelect: () => confirm("revert") });
   }
-  if (options.length === 0) return null;
+  options.push(...more);
   return (
-    <div className="contents" data-publish-actions="">
-    <Menu.Root>
-      <Menu.Trigger aria-label="More publish options" className={cn(buttonVariants({ variant: "normal" }), "px-1.5")} disabled={disabled}>
-        <DotsThreeIcon aria-hidden="true" size={15} />
-      </Menu.Trigger>
-      <MenuPopup className="min-w-46">
-        <MenuItems items={options} />
-      </MenuPopup>
-    </Menu.Root>
-    </div>
+    <>
+      {plan?.primary ? (
+        <div className="contents" data-publish-actions="">
+          <Button disabled={hasConflict} onClick={() => run("queue")} variant="primary">{actionLabels[plan.primary]}</Button>
+        </div>
+      ) : null}
+      {children}
+      {options.length > 0 ? (
+        <div className="contents" data-publish-actions="">
+          <CardMenu items={options} label={more.length ? "More actions" : "More publish options"} />
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -998,8 +989,7 @@ export function DefaultLayout() {
             <SaveState />
           </StatusLine>
           <Status />
-          <PublishActions />
-          <SaveButton />
+          <PublishActions><SaveButton /></PublishActions>
         </Actions>
       </Header>
       <IssueToasts />

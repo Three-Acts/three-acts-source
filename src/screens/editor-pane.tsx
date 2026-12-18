@@ -18,8 +18,7 @@ export default function EditorPane({ hasRecord }: { hasRecord: boolean }) {
             <RecordEditor.SaveState />
           </RecordEditor.StatusLine>
           <RecordEditor.Status />
-          <RecordEditor.PublishActions />
-          <RecordEditor.SaveButton />
+          <RecordEditor.PublishActions><RecordEditor.SaveButton /></RecordEditor.PublishActions>
         </RecordEditor.Actions>
       </RecordEditor.Header>
       <RecordEditor.IssueToasts />
