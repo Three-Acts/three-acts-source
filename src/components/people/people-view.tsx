@@ -102,9 +102,12 @@ function People({ adapter }: { adapter: CmsPeopleAdapter }) {
   const selectedPeople = selected ? shown.filter((person) => selected.has(person.id)) : [];
 
   const replace = (next: SitePerson) => setPeople((current) => current?.map((person) => (person.id === next.id ? next : person)) ?? current);
+  // Retire the previous status notice when access changes again.
+  const accessToast = useRef<{ id: string; personId: string } | null>(null);
 
   async function act(person: SitePerson, action: SitePersonAction) {
     const sends = action === "password-reset" || action === "invite";
+    if (!sends && accessToast.current) toast.dismiss(accessToast.current.id);
     const pending = sends ? toast.push({ tone: "loading", title: action === "invite" ? "Sending an invite…" : "Sending a password reset…", description: person.email }) : null;
     setBusy(true);
     try {
@@ -112,14 +115,10 @@ function People({ adapter }: { adapter: CmsPeopleAdapter }) {
       replace(result.person);
       const done = actionToast(result.person, action, result.delivery);
       if (pending) toast.update(pending, done);
-      else
-        toast.push({
-          ...done,
-          actions:
-            action === "disable"
-              ? [{ label: "Undo", onClick: () => void act(result.person, "enable") }]
-              : undefined
-        });
+      else {
+        const id = toast.push({ ...done, duration: 6000 });
+        accessToast.current = { id, personId: person.id };
+      }
     } catch (error) {
       const failed = { tone: "error" as const, title: failedTitle(action, person), description: describeCmsError(error) };
       if (pending) toast.update(pending, failed);
@@ -172,6 +171,7 @@ function People({ adapter }: { adapter: CmsPeopleAdapter }) {
     const results = await Promise.allSettled(targets.map((person) => adapter.deletePerson(person.id)));
     setBusy(false);
     const removed = new Set(targets.filter((_, index) => results[index].status === "fulfilled").map(({ id }) => id));
+    if (accessToast.current && removed.has(accessToast.current.personId)) toast.dismiss(accessToast.current.id);
     // The row to land on afterwards: the next one still in view.
     const index = shown.findIndex((person) => removed.has(person.id));
     const neighbour = index < 0 ? undefined : (shown.slice(index).find((person) => !removed.has(person.id)) ?? shown.slice(0, index).reverse().find((person) => !removed.has(person.id)));
@@ -395,6 +395,7 @@ function PersonDetail({
   person: SitePerson;
 }) {
   const rootRef = useRef<HTMLElement>(null);
+  const [confirmEnable, setConfirmEnable] = useState(false);
   useEffect(() => {
     rootRef.current?.querySelector<HTMLElement>("[data-record-heading]")?.focus({ preventScroll: true });
   }, []);
@@ -405,7 +406,7 @@ function PersonDetail({
   if (sends === "invite") more.push({ label: "Resend invite", icon: <PaperPlaneTiltIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => onAction("invite") });
   more.push(
     person.status === "disabled"
-      ? { label: "Enable account", icon: <CheckCircleIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => onAction("enable") }
+      ? { label: "Enable account", icon: <CheckCircleIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => setConfirmEnable(true) }
       : { label: "Disable account", icon: <ProhibitIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => onAction("disable") }
   );
 
@@ -447,6 +448,7 @@ function PersonDetail({
             <DetailRow label="Last signed in"><span className="tabular-nums">{person.lastSignedInAt ? formatDateTime(person.lastSignedInAt) : "Never"}</span></DetailRow>
           </DetailList>
         </Section>
+        <AccessHistory key={person.status} personId={person.id} />
         <Section title="Record">
           <DetailList>
             <DetailRow label="Source">{sourceLabels[person.source]}</DetailRow>
@@ -464,7 +466,64 @@ function PersonDetail({
           start={<p className="m-0 min-w-0 truncate text-ui text-cms-subtle">Editors can send a password reset but never see or set a password.</p>}
         />
       </ScrollArea>
+      <ConfirmDialog
+        confirmDisabled={busy || person.status !== "disabled"}
+        confirmLabel="Enable account"
+        confirmVariant="primary"
+        description={`Allow ${person.name} (${person.email}) to sign in again? Previous sessions will stay signed out.`}
+        onConfirm={() => onAction("enable")}
+        onOpenChange={setConfirmEnable}
+        open={confirmEnable}
+        title="Enable this account?"
+      />
     </Layout.Root>
+  );
+}
+
+function AccessHistory({ personId }: { personId: string }) {
+  const { people } = useCmsBackend();
+  const [history, setHistory] = useState<SitePerson["accessHistory"] | "loading" | "error">("loading");
+  const [expanded, setExpanded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!people) return;
+    let cancelled = false;
+    void people.getPerson(personId).then(
+      (detail: SitePerson) => { if (!cancelled) setHistory(detail.accessHistory); },
+      () => { if (!cancelled) setHistory("error"); }
+    );
+    return () => { cancelled = true; };
+  }, [people, personId, attempt]);
+
+  if (!history) return null;
+  return (
+    <Section title="Access history">
+      {history === "loading" ? (
+        <p className="m-0 text-cms-muted" role="status">Loading changes…</p>
+      ) : history === "error" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="alert">Couldn’t load access history.</span>
+          <Button onClick={() => { setHistory("loading"); setAttempt((n) => n + 1); }}>Try again</Button>
+        </div>
+      ) : history.length === 0 ? (
+        <p className="m-0 text-cms-muted">No access changes recorded.</p>
+      ) : (
+        <>
+          <DetailList>
+            {history.slice(0, expanded ? history.length : 3).map(({ changedAt, disabled }, index) => (
+              <DetailRow key={index} label={disabled ? "Account disabled" : "Account enabled"}>
+                <time className="tabular-nums" dateTime={changedAt} title={changedAt}>{formatDateTime(changedAt)}</time>
+              </DetailRow>
+            ))}
+          </DetailList>
+          {history.length > 3 ? (
+            <Button aria-expanded={expanded} className="mt-3" onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Show fewer changes" : "Show older changes"}
+            </Button>
+          ) : null}
+        </>
+      )}
+    </Section>
   );
 }
 

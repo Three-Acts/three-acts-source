@@ -15,6 +15,7 @@ import type {
   SiteDeployStatusQuery as SharedStatusQuery,
   SiteDeployStatus,
   SiteDeployTrigger as SharedTrigger,
+  SitePerson as SharedPerson,
   SitePublishing as SharedSitePublishing
 } from "@three-acts/authoring/cms";
 
@@ -52,4 +53,9 @@ export type CmsPublishingAdapter = {
 export type CmsBackend = Omit<SharedBackend, "data" | "publishing"> & {
   data: CmsDataAdapter;
   publishing?: CmsPublishingAdapter;
+};
+
+/** The account detail endpoint adds access changes when supported by the site. */
+export type SitePerson = SharedPerson & {
+  accessHistory?: Array<{ changedAt: string; disabled: boolean }>;
 };

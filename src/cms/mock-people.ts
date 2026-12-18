@@ -58,6 +58,7 @@ const clone = (person: SitePerson): SitePerson => ({ ...person });
 /** People over the mock's own customers, read when the list is first asked for. */
 export function createMockPeople(customers: () => readonly CmsRecord[]): CmsPeopleAdapter {
   let people: SitePerson[] | null = null;
+  const history = new Map<string, NonNullable<SitePerson["accessHistory"]>>();
   let nextImport = 0;
   const all = () => (people ??= seedPeople(customers()));
   const find = (personId: string) => {
@@ -68,15 +69,22 @@ export function createMockPeople(customers: () => readonly CmsRecord[]): CmsPeop
 
   return {
     listPeople: () => delay(all().map(clone), 420),
-    getPerson: (personId) => delay(clone(find(personId))),
+    async getPerson(personId) {
+      return delay({ ...find(personId), accessHistory: structuredClone(history.get(personId) ?? []) });
+    },
     async deletePerson(personId) {
       find(personId);
       people = all().filter(({ id }) => id !== personId);
+      history.delete(personId);
       return delay(undefined, 220);
     },
     async personAction(personId, action) {
       const next = applyPersonAction(find(personId), action);
       people = all().map((person) => (person.id === personId ? next : person));
+      if (action === "disable" || action === "enable") {
+        const event = { changedAt: new Date().toISOString(), disabled: action === "disable" };
+        history.set(personId, [event, ...(history.get(personId) ?? []).slice(0, 49)]);
+      }
       const sends = action === "password-reset" || action === "invite";
       return delay({ person: clone(next), ...(sends ? { delivery: "email" as const } : {}) }, sends ? 600 : 240);
     },
