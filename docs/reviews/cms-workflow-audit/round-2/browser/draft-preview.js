@@ -104,23 +104,26 @@ async page => {
     await picker.click({ timeout: 5000 });
     const menu = p.getByRole('listbox');
     await menu.waitFor();
-    const geometry = await menu.evaluate(el => {
-      const viewport = el.querySelector('[data-scroll-viewport]');
-      const selected = el.querySelector('[role=option][aria-selected=true]');
-      return {
-        width: el.offsetWidth, height: el.offsetHeight, viewport: Boolean(viewport),
-        scrolls: viewport && viewport.scrollHeight > viewport.clientHeight,
-        long: el.querySelectorAll('[role=option]').length > 16,
-        selectedIcons: selected?.querySelectorAll('svg').length,
-        selectedBackground: selected && getComputedStyle(selected).backgroundColor
-      };
-    });
-    check(geometry.viewport && geometry.selectedIcons === 2 && geometry.selectedBackground &&
-      geometry.selectedBackground !== 'rgba(0, 0, 0, 0)', 'the scroll area highlights the selection with only the type and status icons');
-    check(Math.abs(geometry.width - (await picker.boundingBox()).width) < 2 && geometry.height <= 288 &&
-      (!geometry.long || geometry.scrolls), 'picker list matches the trigger and scrolls within 288px');
+    const search = p.getByRole('combobox', { name: 'Search pages and collections' });
+    const groups = menu.getByRole('group');
+    const viewport = menu.locator('[data-scroll-viewport]');
+    check(await search.evaluate(input => document.activeElement === input), 'the search field receives focus when the picker opens');
+    check(await groups.first().getByText('Pages', { exact: true }).count() === 1 &&
+      await menu.getByRole('group', { name: 'Articles', exact: true }).count() === 1, 'static pages come before the CMS collection groups');
+    check(await viewport.evaluate(el => el.clientHeight <= 392 && getComputedStyle(el).isolation === 'isolate'),
+      'the page list scrolls below the search field with sticky headings isolated from the scrollbar');
     check(!(await p.getByRole('option').allTextContents()).some(label => label.trim().startsWith('/')), 'no raw paths in the page list');
+    await search.fill('articles winelands');
+    const selected = menu.locator('[role=option][aria-selected=true]');
+    check(await groups.count() === 1 && await selected.innerText() === title && await selected.locator('svg').count() === 2 &&
+      await selected.evaluate(el => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'),
+      'matching a collection and title keeps the selected page and both icons');
+    await search.fill('no matching results zzz');
+    check(await p.getByText('No matching pages').isVisible() && !await groups.count(), 'an empty search has no empty group headings');
+    await button('Clear search').click();
+    check(await search.inputValue() === '' && await groups.count() > 1, 'clearing the query restores every group');
     await p.screenshot({ path: env.out + '/draft-menu.png', animations: 'disabled' });
+    await search.fill('Journal');
     await p.getByRole('option').filter({ hasText: /^Journal$/ }).click({ timeout: 5000 });
     await ready();
     await frame.locator('body').filter({ hasText: title }).waitFor({ timeout: 25000 });
@@ -173,6 +176,33 @@ async page => {
     const destination = new URL('/preview-navigation-test', p.url()).href;
     await frame.locator('body').evaluate((_, url) => window.location.assign(url), destination);
     check(await blocked === destination, 'the parent blocks the frame from navigating directly to a served page');
+    // Simulate a large custom collection without needing thousands of API records.
+    const reports = Array.from({ length: 1250 }, (_, i) => ({
+      path: '/archive/' + i, label: 'Report ' + String(i).padStart(4, '0'),
+      kind: 'cms', collectionId: 'reports', collectionLabel: 'Annual reports', publishStatus: 'draft'
+    }));
+    await p.route('**/api/cms/preview', route => {
+      const path = route.request().postDataJSON().path ?? '/';
+      return route.fulfill({ json: { ok: true, data: {
+        assetOrigin: data.assetOrigin, path, paths: ['/', ...reports.map(item => item.path)],
+        pages: reports, html: '<body>Archive</body>'
+      } } });
+    });
+    await button('Refresh preview').click();
+    await ready();
+    await picker.click();
+    check(await search.inputValue() === '' && await menu.getByRole('option').count() < 50 &&
+      await viewport.evaluate(el => el.scrollHeight > 30000), 'a fresh search opens with only a window of the 1,250 CMS items mounted');
+    await search.fill('Annual reports');
+    for (let i = 0; i < 30; i++) await search.press('ArrowDown');
+    check(await viewport.evaluate(el => el.scrollTop > 0) &&
+      await search.evaluate(input => document.getElementById(input.getAttribute('aria-activedescendant'))?.innerText === 'Report 0030'),
+      'keyboard navigation scrolls to items beyond the initial window');
+    await search.fill('1249');
+    await search.press('Enter');
+    await ready();
+    check(requests.at(-1).path === '/archive/1249' && (await picker.innerText()).trim() === 'Report 1249',
+      'Enter opens the last item in a large collection without paging through it');
     return { results: results.join('\n') };
   } finally {
     if (headers) {

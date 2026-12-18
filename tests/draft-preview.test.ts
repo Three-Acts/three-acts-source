@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createApiClient } from "@three-acts/sdk";
+import { filterPreviewPages, indexPreviewPages, PAGE_HEADING, PAGE_ROW } from "../src/components/site/preview-page-list";
 import { preparePreview, previewItems, previewPolicy, previewProblem, requestPreview } from "../src/components/site/preview-document";
 
 const target = { collectionId: "articles", recordId: "saved-row" };
@@ -92,6 +93,29 @@ test("the preview selector uses Source titles, keeps duplicate titles addressabl
   assert.deepEqual(items.slice(-2).map(item => item.path), ["/blog/story", "/blog/another-story"]);
   assert.deepEqual(items.slice(-2).map(item => item.publishStatus), ["draft", "not_published"]);
   assert.deepEqual(previewItems(page).map(item => item.label), ["Home", "Journal"]);
+});
+
+test("the preview picker groups by collection identity and searches names, collections and routes", () => {
+  const items = previewItems({
+    paths: ["/story", "/coast", "/people", "/help", "/", "/legacy", "/another"],
+    pages: [
+      { kind: "cms", path: "/story", label: "Café", collectionId: "stories", collectionLabel: "Articles" },
+      { kind: "cms", path: "/coast", label: "From the coast", collectionId: "stories", collectionLabel: "Articles" },
+      { kind: "cms", path: "/people", label: "Café", collectionId: "people", collectionLabel: "Writers" },
+      { kind: "cms", path: "/another", label: "Another", collectionId: "other", collectionLabel: "Writers" },
+      { kind: "cms", path: "/legacy", label: "Older page" }
+    ]
+  });
+  const index = indexPreviewPages(items);
+  const all = filterPreviewPages(index, "");
+  assert.deepEqual(all.groups.map(group => group.label), ["Pages", "Articles", "CMS pages", "Writers", "Writers"]);
+  assert.deepEqual(all.paths.slice(0, 4), ["/", "/help", "/story", "/coast"]);
+  assert.deepEqual(filterPreviewPages(index, "  cafe ARTICLES  ").paths, ["/story"]);
+  assert.deepEqual(filterPreviewPages(index, "/people").paths, ["/people"]);
+  assert.deepEqual(filterPreviewPages(index, "cafe").paths, ["/story", "/people"]);
+  assert.deepEqual(filterPreviewPages(index, "coast").groups.map(group => group.label), ["Articles"]);
+  assert.deepEqual(filterPreviewPages(index, "missing").groups, []);
+  assert.deepEqual(all.offsets.slice(0, 3), [PAGE_HEADING, PAGE_HEADING + PAGE_ROW, 2 * (PAGE_HEADING + PAGE_ROW)]);
 });
 
 test("preview rejects conflicting, unlisted or malformed page metadata", async () => {

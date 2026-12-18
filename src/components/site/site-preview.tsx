@@ -1,32 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
-import { ArrowsClockwiseIcon, DatabaseIcon, FileIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { useEffect, useLayoutEffect, useReducer, useRef, type ReactNode } from "react";
+import { ArrowsClockwiseIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { useCmsConnection } from "../../cms/backend-context";
-import { Button, IconButton, Select, statusGlyphs, statusLabels, Tooltip, type SelectOption } from "../atoms";
+import { Button, IconButton, Tooltip } from "../atoms";
 import { previewDocument } from "./preview-frame";
-import { previewItems, requestPreview, type PreviewItem, type PreviewTarget } from "./preview-document";
+import { previewItems, requestPreview, type PreviewTarget } from "./preview-document";
 import { previewNavigation, type PreviewSelection } from "./preview-navigation";
 import { PreviewViewport } from "./preview-viewport";
-
-function pageOption({ path, label, kind, publishStatus }: PreviewItem): SelectOption {
-  const cms = kind === "cms";
-  const Kind = cms ? DatabaseIcon : FileIcon;
-  const Status = publishStatus && statusGlyphs[publishStatus];
-  const statusLabel = publishStatus && statusLabels[publishStatus];
-  const tone = publishStatus === "draft" ? "text-cms-draft" : publishStatus === "queued_to_publish" ? "text-cms-pending" : "text-cms-text";
-  const labelClassName = cms ? "text-cms-connection" : tone;
-  return {
-    value: path,
-    label,
-    labelClassName,
-    icon: <Kind aria-label={cms ? "CMS item" : "Page"} className={`shrink-0 ${labelClassName}`} role="img" size={14} />,
-    trailing: Status && (
-      <span aria-label={statusLabel} className={`inline-flex shrink-0 self-center ${tone}`} role="img" title={statusLabel}>
-        <Status aria-hidden="true" size={14} />
-      </span>
-    )
-  };
-}
+import { PreviewPagePicker } from "./preview-page-picker";
 
 export function SitePreview({ features, renderTopBar, target }: {
   features: readonly string[];
@@ -90,23 +71,16 @@ export function SitePreview({ features, renderTopBar, target }: {
     return () => window.clearTimeout(timer);
   }, [incoming, request]);
 
-  const options = useMemo(() => current?.items.map(pageOption) ?? [
-    { label: failure ? "Page unavailable" : "Loading pages…", value: "", placeholder: true }
-  ], [current, failure]);
   const selection = queued ?? request;
   const refresh = () => dispatch({
     type: "open", request: { ...(current?.selection ?? failure?.request ?? { target }), navigation: false }
   });
   const controls = (
     <>
-      <Select
-        ariaLabel="Preview page"
-        className="min-w-0 flex-1"
-        compactPopup
-        disabled={!current}
-        options={options}
-        size="sm"
-        onValueChange={path => dispatch({ type: "open", request: { target, path, navigation: true } })}
+      <PreviewPagePicker
+        failed={Boolean(failure)}
+        items={current?.items}
+        onChange={path => dispatch({ type: "open", request: { target, path, navigation: true } })}
         value={current ? selection?.path ?? current.path : ""}
       />
       <Tooltip content="Refresh preview">
