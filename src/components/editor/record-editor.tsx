@@ -19,6 +19,7 @@ import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
+import { isManagedPath } from "../../cms/slug-redirect";
 import { groupEditorFields } from "./field-groups";
 import { describeSaveIssue, planPublishActions, saveStateOf, statusIssueParts, type PublishActionKind } from "./save-state";
 import { isSlugLinked } from "../../workspace/slug";
@@ -881,6 +882,10 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const collectionId = useEditor(selectCollectionId);
   const value = useEditor(useCallback((view: RecordSessionView) => view.record?.values[key], [key]));
   const liveValue = useEditor(useCallback((view: RecordSessionView) => view.record?.liveValues?.[key], [key]));
+  const slugSaved = useEditor(useCallback((view: RecordSessionView) => key === "slug" && !view.hasConflict &&
+    view.lastSaved?.values.slug === view.record?.values.slug, [key]));
+  const linkedRedirect = useEditor(useCallback((view: RecordSessionView) =>
+    isManagedPath(view.collection?.id, view.record?.values.ruleId, key), [key]));
   const uploading = useEditor(useCallback((view: RecordSessionView) => (view.uploadingField === key ? key : null), [key]));
   const slugFromTitle = useEditor(
     useCallback(
@@ -904,6 +909,8 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
       onGalleryUpload={actions.uploadGallery}
       onUpdateValue={actions.updateValue}
       liveValue={liveValue}
+      linkedRedirect={linkedRedirect}
+      slugSaved={slugSaved}
       readOnly={!editable}
       recordId={recordId}
       references={references ?? undefined}

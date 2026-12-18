@@ -24,6 +24,7 @@ import { createMockHistory } from "./mock-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
 import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
 import { withMockFailures } from "./mock-faults";
+import { assertManagedPathsKept, matchingRedirects, slugPaths, type SlugChange } from "./slug-redirect";
 
 function matchesAccept(file: File, accept?: string): boolean {
   const patterns = (accept ?? "")
@@ -55,6 +56,40 @@ for (const settings of records["site-settings"] ?? []) {
     if (!values) continue;
     for (const key of ["analyticsPaused", "blockAiSearch", "blockAiTraining", "hideLlmsTxt"]) values[key] ??= false;
   }
+}
+
+/** Only the system action can assign a linked rule ID, just like the API. */
+export async function createMockSlugRedirect(change: SlugChange) {
+  const { collectionId, recordId, liveSlug, slug, replaceModifiedAt } = change;
+  const field = getCollection(collectionId).fields.find(field => field.key === "slug");
+  const paths = field?.type === "slug" && field.urlPrefix && slugPaths(field.urlPrefix, change);
+  if (!paths) throw new CmsError("validation", "Choose a page with a new, valid slug.");
+  const record = records[collectionId]?.find(row => row.id === recordId);
+  if (record?.liveValues?.slug !== liveSlug || record.values.slug !== slug) {
+    throw new CmsError("conflict", "The saved or published slug changed.");
+  }
+  const rules = records["redirect-rules"];
+  const matches = matchingRedirects(rules, paths.sourcePath);
+  const existing = matches[0];
+  if (existing) {
+    if (matches.length > 1 || existing.values.ruleId !== paths.ruleId || existing.values.statusCode !== "301") {
+      throw new CmsError("conflict", "This path already has a rule. Review it in Settings → Redirects.");
+    }
+    if (existing.values.targetUrl === paths.targetUrl) return cloneRecord(existing);
+    if (replaceModifiedAt !== existing.modifiedAt) throw new CmsError("conflict", "The redirect changed.");
+    // Only a second confirmed slug change can revise a generated target.
+    const updated = {
+      ...existing, values: { ...existing.values, targetUrl: paths.targetUrl },
+      modifiedAt: new Date(Math.max(Date.now(), Date.parse(existing.modifiedAt) + 1)).toISOString()
+    };
+    rules[rules.indexOf(existing)] = updated;
+    return delay(cloneRecord(updated));
+  }
+  if (replaceModifiedAt) throw new CmsError("conflict", "The redirect was removed.");
+  const rule = createEmptyRecord(getCollection("redirect-rules"));
+  Object.assign(rule.values, paths, { statusCode: "301", permanent: true });
+  rules.unshift(rule);
+  return delay(cloneRecord(rule));
 }
 
 /** Project the latest saved mock values just as the authenticated API does.
@@ -214,6 +249,7 @@ const backend = {
       }
 
       const values = { ...record.values };
+      assertManagedPathsKept(collectionId, stored, values);
       // `format: "json"` fields must be "" or valid JSON on every save — check
       // the incoming values before a read-only field's are overwritten below,
       // so a malformed submission is rejected rather than silently discarded.
@@ -390,6 +426,7 @@ const backend = {
           }
         }
         const publishStatus = hasPublishWorkflow(collection) ? importUpdateStatus(record.publishStatus) : record.publishStatus;
+        assertManagedPathsKept(collectionId, record, values);
         await assertValidFormats(collection, values, !hasPublishWorkflow(collection) || publishStatus === "published" || publishStatus === "queued_to_publish");
         updates.set(record.id, values);
       }

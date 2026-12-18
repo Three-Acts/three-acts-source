@@ -1,6 +1,7 @@
 import { CmsError, defaultValueForField, hasPublishWorkflow, isReadOnlyField } from "./types";
 import type { CmsCollection, CmsDataAdapter, CmsRecord } from "./types";
 import { hasVersionHistory, versionChanges, type RecordVersion, type VersionHistory } from "./version-history";
+import { isManagedPath } from "./slug-redirect";
 
 const protectedKeys: Record<string, string[]> = {
   products: ["inventory", "availability"],
@@ -22,7 +23,8 @@ export function createMockHistory(
   function capture(collection: CmsCollection, before: CmsRecord, after: CmsRecord) {
     if (!hasVersionHistory(collection)) return;
     const values = Object.fromEntries(collection.fields
-      .filter(field => !isReadOnlyField(field) && !protectedKeys[collection.id]?.includes(field.key))
+      .filter(field => !isReadOnlyField(field) && !protectedKeys[collection.id]?.includes(field.key) &&
+        !isManagedPath(collection.id, before.values.ruleId, field.key))
       .map(field => [field.key, before.values[field.key] ?? defaultValueForField(field)]));
     if (!versionChanges(collection, after.values, values).length) return;
     const key = recordKey(collection.id, before.id);
