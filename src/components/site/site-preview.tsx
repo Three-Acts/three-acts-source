@@ -30,7 +30,8 @@ function pageOption({ path, label, kind, publishStatus }: PreviewItem): SelectOp
 }
 
 /** Width changes resize the existing frame. A page change or refresh requests a fresh saved draft. */
-export function SitePreview({ renderTopBar, target, width }: {
+export function SitePreview({ features, renderTopBar, target, width }: {
+  features: readonly string[];
   renderTopBar: (controls: ReactNode) => ReactNode;
   target?: PreviewTarget;
   width: PreviewWidth;
@@ -50,13 +51,10 @@ export function SitePreview({ renderTopBar, target, width }: {
       // StrictMode can immediately unmount the first effect. Don’t start two builds.
       await Promise.resolve();
       if (signal.aborted) return;
-      if (isMock) {
-        const { mockPreviewDocument } = await import("../../cms/mock-preview");
-        if (!signal.aborted) setResult({ state: "ready", frame: { document: mockPreviewDocument(siteName), path: "/", items: [] } });
-        return;
-      }
       const { anchor, ...selection } = request;
-      const page = await requestPreview(apiFetch, selection, signal);
+      const page = isMock
+        ? await (await import("../../cms/mock-preview")).requestMockPreview(selection, features, signal)
+        : await requestPreview(apiFetch, selection, signal);
       if (signal.aborted) return;
       const channel = crypto.randomUUID();
       setResult({
@@ -68,7 +66,7 @@ export function SitePreview({ renderTopBar, target, width }: {
       if (!signal.aborted) setResult({ state: "error", problem: previewProblem(error) });
     });
     return () => controller.abort();
-  }, [apiFetch, isMock, request, siteName, siteUrl]);
+  }, [apiFetch, features, isMock, request, siteUrl]);
 
   useEffect(() => {
     if (result.state !== "ready" || !result.frame.channel) return;
@@ -90,9 +88,7 @@ export function SitePreview({ renderTopBar, target, width }: {
     setRequest({ ...next });
   }
 
-  const controls = isMock ? (
-    <span className="text-cms-muted">Example wireframe</span>
-  ) : result.state === "ready" ? (
+  const controls = result.state === "ready" ? (
     <>
       <Select
         ariaLabel="Preview page"
@@ -120,7 +116,7 @@ export function SitePreview({ renderTopBar, target, width }: {
             className="h-full shrink-0 border-x border-cms-line-strong bg-cms-surface"
             referrerPolicy="no-referrer"
             ref={iframe}
-            sandbox={isMock ? "" : "allow-scripts"}
+            sandbox="allow-scripts"
             srcDoc={result.frame.document}
             style={{ width: width.width }}
             title={`${siteName} at ${width.width} px`}
@@ -128,7 +124,7 @@ export function SitePreview({ renderTopBar, target, width }: {
         ) : result.state === "loading" ? (
           <p className="m-0 flex items-center gap-2 self-center text-cms-muted" role="status">
             <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={14} />
-            {isMock ? "Loading example…" : "Rendering saved drafts…"}
+            Rendering saved drafts…
           </p>
         ) : (
           <section className="flex max-w-95 flex-col items-start gap-3 self-center p-4">

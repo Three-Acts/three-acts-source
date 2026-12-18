@@ -96,7 +96,11 @@ test("the preview selector uses Source titles, keeps duplicate titles addressabl
 
 test("preview rejects conflicting, unlisted or malformed page metadata", async () => {
   const item = { path: "/", label: "Home", kind: "page", publishStatus: "published" };
-  for (const pages of [[item, item], [{ ...item, path: "/unknown" }], [{ ...item, publishStatus: "unknown" }], [{ ...item, label: " " }]]) {
+  for (const pages of [
+    [item, item], [{ ...item, path: "/unknown" }], [{ ...item, publishStatus: "unknown" }], [{ ...item, label: " " }],
+    [{ ...item, kind: "cms", collectionId: "a" }], [{ ...item, kind: "cms", collectionId: "x", collectionLabel: 5 }],
+    [{ ...item, collectionId: "not-a-page", collectionLabel: "Wrong" }]
+  ]) {
     const { apiFetch } = createApiClient({ fetch: async () => Response.json({ ok: true, data: { ...page, pages } }) });
     await assert.rejects(requestPreview(apiFetch, {}, new AbortController().signal), /Invalid preview pages/);
   }
@@ -136,4 +140,26 @@ test("preview accepts private compiled modules but rejects malformed runtime des
     { modules: { "https://other.example.test/public.js": source }, scripts: [] },
     { modules: { "/_astro/../private.js": source }, scripts: [] }
   ]) await assert.rejects(request(value), /Invalid preview runtime/);
+});
+
+test("the local renderer sees saved working values, excluding private collections and publication metadata", async (t) => {
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout } });
+  t.after(() => { Reflect.deleteProperty(globalThis, "window"); });
+  const { mockCmsBackend, mockPreviewSnapshot } = await import("../src/cms/mock-adapter");
+  const source = await mockCmsBackend.data.getRecord("articles", "article-afternoon-launch");
+  const freshTitle = "A new unpublished title";
+  await mockCmsBackend.data.saveRecord("articles", {
+    ...source, publishStatus: "draft", values: { ...source.values, title: freshTitle }
+  });
+  const snapshot = mockPreviewSnapshot();
+  assert.ok(!("products" in mockPreviewSnapshot(undefined, [])));
+  assert.equal(snapshot.articles.find(row => row.id === source.id)?.values.title, freshTitle);
+  assert.equal(snapshot.articles.some(row => "liveValues" in row), false);
+  assert.equal(snapshot.articles.some(row => row.publishStatus === "not_published"), false);
+  for (const key of ["orders", "redirect-rules", "discounts", "form-submissions"]) assert.ok(!(key in snapshot));
+  assert.equal(Object.keys(snapshot["site-settings"][0].values).some(key => key.startsWith("analytics")), false);
+  const created = await mockCmsBackend.data.createRecord("articles", { title: "Selected only", slug: "selected-only" });
+  assert.equal(created.publishStatus, "not_published");
+  assert.equal(mockPreviewSnapshot().articles.some(row => row.id === created.id), false);
+  assert.equal(mockPreviewSnapshot({ collectionId: "articles", recordId: created.id }).articles.some(row => row.id === created.id), true);
 });

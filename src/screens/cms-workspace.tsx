@@ -359,7 +359,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       <ErrorToasts />
       <NoticeToasts />
       <BulkIssueToast />
-      {preview ? <SitePreview renderTopBar={renderTopBar} target={preview.target} width={preview.width} /> : renderTopBar()}
+      {preview ? <SitePreview features={features} renderTopBar={renderTopBar} target={preview.target} width={preview.width} /> : renderTopBar()}
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />

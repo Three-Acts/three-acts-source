@@ -54,7 +54,7 @@ Site managers can move sites within one workspace. The site keeps its address, C
 
 ## Preview a draft
 
-Click the play icon while editing a record. Source waits for pending record saves. Save page or site settings first. The preview opens the selected record on the website, using the latest saved editorial data. Internal links open the corresponding draft and update the page picker. In-page links and native controls work locally. A renderer with the optional client runtime also enables compiled website components, such as a product quantity stepper. Changing the device width reuses the render. Click the play icon again to resume editing.
+Click the play icon while editing a record. Source waits for pending record saves. Save page or site settings first. Preview opens the selected page or the current item’s generated detail page using saved drafts. For an individual FAQ or another item without a dedicated page it opens Home. The website’s route map determines which items have pages, even when several collections use slugs. Internal links open the corresponding draft and update the page picker. In-page links and native controls work locally. A renderer with the optional client runtime also enables compiled website components, such as a product quantity stepper. Changing the device width reuses the render. Click the play icon again to resume editing.
 
 The page picker in the middle of the top bar uses **Page name** from Pages or the CMS record title. The meta title remains separate for search results and browser tabs. Purple identifies a CMS item. The pencil marks a draft, the clock a queued change, the check a published item and the slashed eye an unpublished item. Use the refresh button beside the picker to reload saved changes.
 
@@ -73,7 +73,7 @@ A staging build includes the reviewed queue and keeps it available for productio
 
 The preview runs in an isolated iframe. It cannot use the editor's session or local storage. External navigation, live form submissions, sign-in and payments stay disabled. Changing pages or refreshing resets temporary component state. Older renderers without a runtime can still preview internal links and native controls.
 
-In REST mode, preview uses the authenticated API and a private renderer running the website's Web checkout. A missing renderer shows a setup message. The **Visit** action on a website card still opens the live address. Mock mode shows a labelled example wireframe.
+In REST mode, preview uses the authenticated API and a private renderer running the website's Web checkout. A missing renderer shows a setup message. The **Visit** action on a website card still opens the live address. For mock mode, install dependencies in the adjacent `../three-acts-web` checkout and open the Vite development server on localhost or 127.0.0.1. Source starts the local website renderer on demand. Only the current tab’s saved editorial data is sent to the local renderer. Follow links to explore that build, or refresh the preview to pick up code and data changes. Reloading the Source tab resets the mock data. The bridge is unavailable in production builds.
 
 Configure a unique server secret on the API and renderer, then run `npm run preview:drafts` from the website checkout. The Source application needs only its usual API connection. [Renderer setup](https://github.com/Three-Acts/three-acts-web/blob/main/docs/draft-preview.md) · [API settings](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/saved-preview.md)
 

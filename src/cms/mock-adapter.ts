@@ -46,6 +46,23 @@ function matchesAccept(file: File, accept?: string): boolean {
  */
 const records: Record<string, CmsRecord[]> = cloneSeedCollections();
 
+/** Project the latest saved mock values just as the authenticated API does.
+ * Keep private operational collections, analytics and live snapshots out. */
+export function mockPreviewSnapshot(target?: { collectionId: string; recordId: string }, features: readonly string[] = ["commerce"]) {
+  const collections: Record<string, CmsRecord[]> = {};
+  for (const collection of collectionRegistry.filter(hasPublishWorkflow)) {
+    if (!features.includes("commerce") && ["products", "product-categories"].includes(collection.id)) continue;
+    const fields = collection.fields.filter(field => !field.key.startsWith("analytics"));
+    collections[collection.id] = (records[collection.id] ?? [])
+      .filter(row => row.publishStatus !== "not_published" || (target?.collectionId === collection.id && row.id === target.recordId))
+      .map(({ id, createdAt, modifiedAt, publishStatus, values }) => ({
+        id, createdAt, modifiedAt, publishStatus,
+        values: Object.fromEntries(fields.filter(({ key }) => Object.hasOwn(values, key)).map(({ key }) => [key, values[key]]))
+      }));
+  }
+  return collections;
+}
+
 /**
  * Files the mock "stores" (uploads), and the deleted assets' files waiting for
  * the next live publish, matching the API’s file collection lifecycle.
