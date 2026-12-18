@@ -1,5 +1,5 @@
 // Round-2 contextual publish actions + revert-to-live (slice D), REST/file backend.
-// - not_published → one primary "Queue to publish", no menu
+// - not_published → one primary "Queue to publish", plus version history
 // - queued → no primary, menu: Move back to draft (+ Unpublish when live)
 // - published & clean → no primary ("Live site is up to date"), menu: Unpublish
 // - published → edit → autosaved draft: "Draft changes — live site unchanged",
@@ -81,11 +81,11 @@ async page => {
     createdIds.push(created.data.id);
     await page.reload();
 
-    // not_published: a single primary action, no menu.
+    // not_published: a single primary action and version history.
     await page.getByRole('gridcell', { name: title, exact: true }).click();
     await page.getByRole('textbox', { name: 'Title', exact: true }).waitFor();
     check(await header().getByRole('button', { name: 'Queue to publish', exact: true }).count() === 1, 'not published: primary is Queue to publish');
-    check(await page.getByRole('button', { name: 'More publish options', exact: true }).count() === 0, 'not published: no menu (nothing else applies)');
+    check(JSON.stringify(await menuItems()) === JSON.stringify(['Version history']), 'not published: version history remains available');
     check(await liveState('Not on the live site').count() === 1, 'not published: states it is not on the live site');
     await shot('actions-not-published');
 
@@ -94,7 +94,7 @@ async page => {
     await liveState('Queued — goes live at the next publish').waitFor();
     check(await header().getByRole('button', { name: 'Queue to publish', exact: true }).count() === 0, 'queued: no Queue to publish (it would do nothing)');
     const queuedItems = await menuItems();
-    check(JSON.stringify(queuedItems) === JSON.stringify(['Publish this item…', 'Move to draft']), `queued: menu offers Move back to draft (${queuedItems})`);
+    check(JSON.stringify(queuedItems) === JSON.stringify(['Publish this item…', 'Move to draft', 'Version history']), `queued: menu offers Move back to draft (${queuedItems})`);
     check((await get(articles, created.data.id)).publishStatus === 'queued_to_publish', 'queued on the server');
     await shot('actions-queued');
     await page.getByRole('button', { name: 'More actions', exact: true }).click();
@@ -111,7 +111,7 @@ async page => {
     await page.waitForFunction(text => [...document.querySelectorAll('input')].some(el => el.value === text), target.values.title);
     check(await header().getByRole('button', { name: 'Queue to publish', exact: true }).count() === 0, 'published & clean: no publish primary');
     check(await liveState('Live site is up to date').count() === 1, 'published & clean: quiet live state');
-    check(JSON.stringify(await menuItems()) === JSON.stringify(['Unpublish']), 'published & clean: Unpublish lives in the menu');
+    check(JSON.stringify(await menuItems()) === JSON.stringify(['Unpublish', 'Version history']), 'published & clean: Unpublish lives in the menu');
     await shot('actions-published');
 
     // edit → autosaved draft; live site unchanged.
@@ -131,7 +131,7 @@ async page => {
     check(publicRecord && publicRecord.values.excerpt === original.liveValues.excerpt, 'public content API still serves the live excerpt');
     check(await header().getByRole('button', { name: 'Queue to publish', exact: true }).count() === 1, 'draft with a live version: primary Queue to publish');
     const draftItems = await menuItems();
-    check(JSON.stringify(draftItems) === JSON.stringify(['Publish this item…', 'Unpublish', 'Revert to live version']), `draft with a live version: Unpublish and Revert to live version in the menu (${draftItems})`);
+    check(JSON.stringify(draftItems) === JSON.stringify(['Publish this item…', 'Unpublish', 'Revert to live version', 'Version history']), `draft with a live version: Unpublish and Revert to live version in the menu (${draftItems})`);
     await shot('actions-draft-live-unchanged');
 
     // Revert to live version (confirm) → values equal live, status published.

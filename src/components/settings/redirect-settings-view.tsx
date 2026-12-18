@@ -199,14 +199,17 @@ export function CollectionSettingsView({ collection, downloadName, newLabel, onD
     finally { savingRef.current = false; setIsSaving(false); }
   }
 
+  function loadSaved(record: CmsRecord) {
+    setDraft(record);
+    setSaved(record);
+    setRecords((current) => current.map((item) => item.id === record.id ? record : item));
+    resetFeedback();
+  }
+
   async function reloadRecord() {
     if (!draft) return;
     try {
-      const latest = await data.getRecord(collection.id, draft.id);
-      setDraft(latest);
-      setSaved(latest);
-      setRecords((current) => current.map((item) => item.id === latest.id ? latest : item));
-      resetFeedback();
+      loadSaved(await data.getRecord(collection.id, draft.id));
     } catch (cause) { reportError(cause); }
   }
 
@@ -333,6 +336,7 @@ export function CollectionSettingsView({ collection, downloadName, newLabel, onD
       save: () => void saveRecord(),
       changeStatus: () => undefined,
       reload: () => guardAction(() => void reloadRecord()),
+      onRestored: record => { loadSaved(record); onSaved(); },
       discard: () => guardAction(() => { setDraft(saved); resetFeedback(); }),
       duplicate: () => { if (draft) guardAction(() => void duplicateRecord(saved ?? draft)); },
       delete: () => { if (draft) void deleteRecords([draft.id]); },
@@ -369,7 +373,7 @@ export function CollectionSettingsView({ collection, downloadName, newLabel, onD
                   <RecordEditor.StatusLine>
                     <RecordEditor.SaveState />
                   </RecordEditor.StatusLine>
-                  <RecordEditor.SaveButton />
+                  <RecordEditor.PublishActions><RecordEditor.SaveButton /></RecordEditor.PublishActions>
                 </RecordEditor.Actions>
               </RecordEditor.Header>
               <RecordEditor.IssueToasts />

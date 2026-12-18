@@ -389,6 +389,11 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   }
 
   return {
+    onRestored(record: CmsRecord) {
+      if (selection.current.recordId !== record.id) return;
+      load(record);
+      onSavedRef.current();
+    },
     discard,
     draft,
     hasConflict,

@@ -12,6 +12,7 @@ type SettingsRecordState = {
   hasConflict: boolean;
   uploadingField: string | null;
   discard: () => Promise<void> | void;
+  onRestored: (record: CmsRecord) => void;
   revertToLive: () => Promise<unknown>;
 };
 
@@ -193,6 +194,7 @@ function EditorHeader({
       changeStatus: (status) => request(status),
       revertToLive: () => void settings.revertToLive(),
       reload: () => void settings.discard(),
+      onRestored: settings.onRestored,
       duplicate: noop,
       delete: noop
     }

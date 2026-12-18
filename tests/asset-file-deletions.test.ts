@@ -104,6 +104,20 @@ it("a staging-only reference prevents deletion until the new snapshot stops usin
   assert.equal(mockFileStored(url), false);
 });
 
+it("a previous draft cannot restore a deleted asset while its file still awaits collection", async () => {
+  const { mockVersionHistory } = await import("../src/cms/mock-adapter.ts");
+  const { url, id } = await uploadedAsset("history.jpg");
+  const draft = await data.createRecord("articles", { title: "History", coverImage: url + "#photo" });
+  const current = await data.saveRecord("articles", {
+    ...draft, publishStatus: "draft", values: { ...draft.values, coverImage: "" }
+  });
+  const [version] = (await mockVersionHistory.list("articles", draft.id, 0)).versions;
+  await data.deleteRecord("media-library", id);
+  assert.ok(mockFileStored(url));
+  await assert.rejects(mockVersionHistory.restore("articles", draft.id, version.id, current.modifiedAt), /queued for deletion/);
+  assert.equal((await data.getRecord("articles", draft.id)).values.coverImage, "");
+});
+
 it("staging keeps a manual redirect target protected after the rule is removed until restaging", async () => {
   const { mockStageUses } = await import("../src/cms/mock-asset-uses.ts");
   const { url, id } = await uploadedAsset("download.jpg");

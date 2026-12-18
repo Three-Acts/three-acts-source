@@ -108,6 +108,8 @@ export type RecordSessionActions = {
   setReturnFocus: (recordId: string | null) => void;
   /** Restores the live snapshot into the working values and saves, so the status returns to published. */
   revertToLive: () => Promise<boolean>;
+  /** Accept a version restored by the server, including any computed fields and status change. */
+  onRestored: (record: CmsRecord) => void;
   /** Re-fetches the record (the recovery path from a conflict) and resumes autosave. */
   reload: () => Promise<void>;
   discard: () => void;
@@ -922,6 +924,19 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const expect = currentTarget();
       if (!expect) return false;
       return (await instance.run(() => persist({ status: "draft", values, expect }))) === "saved";
+    },
+
+    onRestored(record) {
+      const collection = activeCollection();
+      if (!collection || !meta.isCurrentRecord(collection.id, record.id)) return;
+      invalidateReferenceLabels(collection.id);
+      invalidateReferenceUses(collection.id);
+      setSession({
+        draft: record, lastSaved: record, statusIssue: null, saveIssue: null, hasConflict: false,
+        saveIssueKind: null, fieldErrors: NO_FIELD_ERRORS
+      });
+      list.replaceRecord(collection.id, record);
+      void refreshCollections();
     },
 
     async reload() {

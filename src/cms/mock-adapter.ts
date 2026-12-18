@@ -20,6 +20,7 @@ import type {
 import { normalizeDateTime } from "../lib/format";
 import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { createMockPeople } from "./mock-people";
+import { createMockHistory } from "./mock-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
 import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
 import { withMockFailures } from "./mock-faults";
@@ -232,7 +233,9 @@ const backend = {
         ...cloneRecord(stored),
         ...resolveSavedStatus(collection, stored, record.publishStatus, values),
         values,
-        modifiedAt: new Date().toISOString()
+        // Two mock writes can land in the same millisecond. A stale restore
+        // must still see a different modification time on the second one.
+        modifiedAt: new Date(Math.max(Date.now(), Date.parse(stored.modifiedAt) + 1)).toISOString()
       };
 
       validateUniqueFieldValues(collection, [nextRecord], collectionRecords);
@@ -244,6 +247,7 @@ const backend = {
       requireAvailableMockFiles(values, stored.values);
       const replacing = collectionId === "media-library" && stored.values.file !== values.file;
       if (replacing) requireUnusedMockAsset(records, stored);
+      history.capture(collection, stored, nextRecord);
       current[position] = nextRecord;
       if (replacing) queueAssetFile(stored);
       return delay(cloneRecord(nextRecord), 220);
@@ -277,6 +281,7 @@ const backend = {
       const deleted = (records[collectionId] ?? []).find((item) => item.id === recordId);
       if (collectionId === "media-library" && deleted) requireUnusedMockAsset(records, deleted);
       records[collectionId] = (records[collectionId] ?? []).filter((item) => item.id !== recordId);
+      history.forget(collectionId, recordId);
       // An asset leaves the library at once; its file waits for the next live publish.
       if (collectionId === "media-library") queueAssetFile(deleted);
       return delay(undefined, 160);
@@ -575,6 +580,9 @@ export const mockCmsBackend: CmsBackend = {
   people: withMockFailures(backend.people, "people."),
   publishing: withMockFailures(backend.publishing, "publishing.")
 };
+
+const history = createMockHistory(getCollection, mockCmsBackend.data, assertRestorableMockAssets);
+export const mockVersionHistory = history.client;
 
 /** What the live site holds, as the publishing settings count it: published pages and every other published record. */
 function countPublished(): { records: number; pages: number } {

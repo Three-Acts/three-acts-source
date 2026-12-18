@@ -3,7 +3,9 @@ import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRe
 import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
-import type { CmsField, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
+import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
+import { hasVersionHistory } from "../../cms/version-history";
+import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
 import { canDeleteEditorRecord, orderEditorFields } from "../../lib/order-editor";
@@ -68,6 +70,7 @@ export type EditorActions = {
   retry?: () => void;
   changeStatus: (status: Exclude<PublishStatus, "published">) => void | Promise<unknown>;
   revertToLive?: () => void;
+  onRestored?: (record: CmsRecord) => void;
   reload?: () => void;
   discard?: () => void;
   duplicate: () => void;
@@ -118,6 +121,7 @@ function useWorkspaceSource(): EditorSource | null {
         retry: () => void session.retry(),
         changeStatus: (status) => session.changeStatus(status),
         revertToLive: () => void session.revertToLive(),
+        onRestored: session.onRestored,
         reload: () => void session.reload(),
         discard: session.discard,
         dismissStatusIssue: session.dismissStatusIssue,
@@ -279,7 +283,7 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
     },
     revert: {
       title: "Revert to the live version?",
-      description: "Every field returns to what the live site shows now and the draft changes are discarded. This cannot be undone.",
+      description: "Every field returns to what the live site shows now. You can still access earlier saves in version history.",
       label: "Revert to live",
       action: actions.revertToLive
     }
@@ -573,6 +577,32 @@ const actionLabels: Record<PublishActionKind, string> = {
   unpublish: "Unpublish"
 };
 
+const selectHistoryRecord = (view: RecordSessionView) => view.record;
+const selectHistoryBlock = (view: RecordSessionView) => {
+  if (view.hasConflict) return "Reload the latest changes before restoring a version.";
+  if (view.isSaving || view.uploadingField) return "Wait for your changes to finish saving before restoring.";
+  if (view.isDirty) return "Save or discard your changes before restoring a version.";
+  return null;
+};
+
+function History({ onClose }: { onClose: () => void }) {
+  const record = useEditor(selectHistoryRecord);
+  const collection = useEditor(selectCollection);
+  const blocked = useEditor(selectHistoryBlock);
+  const { actions } = useEditorSource();
+  if (!record || !collection || !actions.onRestored) return null;
+  return (
+    <VersionHistoryDialog
+      key={`${collection.id}/${record.id}/${record.modifiedAt}`}
+      blocked={blocked}
+      collection={collection}
+      record={record}
+      onClose={onClose}
+      onRestored={actions.onRestored}
+    />
+  );
+}
+
 /**
  * Contextual publish actions (see `planPublishActions`): one primary action
  * only when there is something to publish, the rest in a menu, never a no-op.
@@ -594,6 +624,7 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
   const hasLive = useEditor(selectHasLive);
   const differs = useEditor(selectDiffersFromLive);
   const { restoreFocus } = useEditorUi();
+  const [historyOpen, setHistoryOpen] = useState(false);
   // A ref, not disabled state: disabling the focused button would drop focus to <body>.
   const pending = useRef(false);
   const plan = enabled && publishable && editable && status ? planPublishActions(status, hasLive, differs) : null;
@@ -624,6 +655,9 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
   if (plan && hasLive && differs && actions.revertToLive) {
     options.push({ label: "Revert to live version", disabled: hasConflict, onSelect: () => confirm("revert") });
   }
+  if (actions.onRestored && editable && collection && hasVersionHistory(collection)) {
+    options.push({ label: "Version history", onSelect: () => setHistoryOpen(true) });
+  }
   options.push(...more);
   return (
     <>
@@ -638,6 +672,7 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
           <CardMenu items={options} label="More actions" />
         </div>
       ) : null}
+      {historyOpen && <History onClose={() => setHistoryOpen(false)} />}
     </>
   );
 }
