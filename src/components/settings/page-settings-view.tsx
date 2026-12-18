@@ -387,7 +387,7 @@ function PageSettingsForm({
       </EditorSection>
 
       <EditorSection level={3} title="Schema markup">
-        <SchemaMarkupField {...bind("schemaMarkup")} />
+        <SchemaMarkupField key={record.id} readOnly={!editable} {...bind("schemaMarkup")} />
       </EditorSection>
     </fieldset>
   );

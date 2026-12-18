@@ -138,11 +138,17 @@ async page => {
 
     // --- Final review N6: a blocked save says why and shows the field; never a silent no-op.
     const schema = page.getByRole('textbox', { name: 'Sitewide schema markup', exact: true });
-    const schemaBefore = await schema.inputValue();
+    const schemaBefore = siteAfter.values.schemaMarkup ?? ""; // CodeMirror mounts only visible lines.
+    const replaceSchema = async text => {
+      await schema.focus();
+      await page.keyboard.press('ControlOrMeta+a');
+      if (text) await page.keyboard.insertText(text);
+      else await page.keyboard.press('Backspace');
+    };
     let puts = 0;
     const countPuts = request => { if (request.method() === 'PUT' && request.url().includes('/collections/site-settings/records/')) puts++; };
     page.on('request', countPuts);
-    await schema.fill('{ "@type": ');
+    await replaceSchema('{ "@type": ');
     const schemaFocused = () => schema.evaluate(el => el === document.activeElement);
     await handle.focus();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -169,7 +175,7 @@ async page => {
     }
     check(puts === 0, 'no save request was sent while the JSON-LD is invalid');
     page.off('request', countPuts);
-    await schema.fill(schemaBefore);
+    await replaceSchema(schemaBefore);
     await statusIs('Saved');
     await page.screenshot({ path: `${env.out}/${env.tag}-settings-site.png` });
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results, notes };
