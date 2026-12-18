@@ -50,7 +50,6 @@ import * as Layout from "./record-editor-layout";
  *     </RecordEditor.Header>
  *     <RecordEditor.Alerts />
  *     <RecordEditor.Content />
- *     <RecordEditor.Footer><RecordEditor.Duplicate /><RecordEditor.Discard /><RecordEditor.Delete /></RecordEditor.Footer>
  *   </RecordEditor.Root>
  */
 
@@ -949,6 +948,11 @@ export function Content({ children }: { children?: ReactNode }) {
       <Fields />
       <Relations />
       <Details />
+      <Footer className="empty:hidden" edge="none">
+        <Duplicate />
+        <Discard />
+        <Delete />
+      </Footer>
     </>
   );
 
@@ -1050,11 +1054,6 @@ export function DefaultLayout() {
       </Header>
       <IssueToasts />
       <Content />
-      <Footer>
-        <Duplicate />
-        <Discard />
-        <Delete />
-      </Footer>
     </Root>
   );
 }

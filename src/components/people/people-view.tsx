@@ -453,17 +453,17 @@ function PersonDetail({
             <DetailRow label="Person ID"><code className="font-mono text-ui">{person.id}</code></DetailRow>
           </DetailList>
         </Section>
+        <Layout.Footer
+          className="gap-3"
+          end={
+            <Button disabled={busy} onClick={onDelete} variant="danger-subtle">
+              <TrashIcon aria-hidden="true" size={13} />
+              Delete account
+            </Button>
+          }
+          start={<p className="m-0 min-w-0 truncate text-ui text-cms-subtle">Editors can send a password reset but never see or set a password.</p>}
+        />
       </ScrollArea>
-      <Layout.Footer
-        className="gap-3"
-        end={
-          <Button disabled={busy} onClick={onDelete} variant="danger-subtle">
-            <TrashIcon aria-hidden="true" size={13} />
-            Delete account
-          </Button>
-        }
-        start={<p className="m-0 min-w-0 truncate text-ui text-cms-subtle">Editors can send a password reset but never see or set a password.</p>}
-      />
     </Layout.Root>
   );
 }

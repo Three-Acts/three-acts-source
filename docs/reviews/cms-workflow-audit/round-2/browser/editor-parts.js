@@ -46,6 +46,8 @@ async page => {
     check(await save.isDisabled(), 'explicit Save is offered and disabled while clean');
     const footer = page.locator('footer').filter({ has: page.getByRole('button', { name: 'Duplicate', exact: true }) });
     check(await footer.getByRole('button', { name: 'Duplicate', exact: true }).count() === 1 && await footer.getByRole('button', { name: 'Delete', exact: true }).count() === 1, 'footer parts render');
+    check(await footer.evaluate(node => node.closest('[data-scroll-viewport]')?.contains(node.previousElementSibling) &&
+      node.previousElementSibling?.innerText.toLowerCase().includes('item details')), 'actions scroll with the record below Item details');
     const original = await notes.inputValue();
     const recordId = await page.evaluate(() => document.querySelector('code.break-all')?.textContent ?? null);
     restore = { recordId, original };

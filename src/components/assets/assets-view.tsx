@@ -668,36 +668,37 @@ function AssetDetails({ asset, onClose, onDelete, onReplace, onSave }: { asset: 
           {lookup === null ? <p className="m-0 text-ui text-cms-subtle">Checking pages and records…</p> : null}
           {lookup && !lookup.complete ? <p className="m-0 text-ui text-cms-subtle" role="status">Some asset uses couldn’t be checked.</p> : null}
         </Section>
+        <Bar
+          className="-mx-3 mt-3"
+          edge="top"
+          end={<Toolbar.DeleteSelected onClick={onDelete} />}
+          render={<footer />}
+          start={
+            <div className="flex items-center gap-1.5">
+              <Button onClick={() => replaceInput.current?.click()}>
+                <ArrowsClockwiseIcon aria-hidden="true" size={13} />
+                Replace
+              </Button>
+              <input
+                accept={ACCEPTED_ASSET_TYPES}
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) onReplace(file, uses.length);
+                }}
+                ref={replaceInput}
+                tabIndex={-1}
+                type="file"
+              />
+              <Button onClick={() => download(asset)}>
+                <DownloadIcon aria-hidden="true" size={13} />
+                Download
+              </Button>
+            </div>
+          }
+        />
       </ScrollArea>
-      <Bar
-        edge="top"
-        end={<Toolbar.DeleteSelected onClick={onDelete} />}
-        render={<footer />}
-        start={
-          <div className="flex items-center gap-1.5">
-            <Button onClick={() => replaceInput.current?.click()}>
-              <ArrowsClockwiseIcon aria-hidden="true" size={13} />
-              Replace
-            </Button>
-            <input
-              accept={ACCEPTED_ASSET_TYPES}
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) onReplace(file, uses.length);
-              }}
-              ref={replaceInput}
-              tabIndex={-1}
-              type="file"
-            />
-            <Button onClick={() => download(asset)}>
-              <DownloadIcon aria-hidden="true" size={13} />
-              Download
-            </Button>
-          </div>
-        }
-      />
     </aside>
   );
 }

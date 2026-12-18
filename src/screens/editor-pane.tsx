@@ -24,11 +24,6 @@ export default function EditorPane({ hasRecord }: { hasRecord: boolean }) {
       </RecordEditor.Header>
       <RecordEditor.IssueToasts />
       <RecordEditor.Content />
-      <RecordEditor.Footer>
-        <RecordEditor.Duplicate />
-        <RecordEditor.Discard />
-        <RecordEditor.Delete />
-      </RecordEditor.Footer>
     </RecordEditor.Root>
   );
 }
