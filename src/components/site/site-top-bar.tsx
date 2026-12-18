@@ -29,20 +29,15 @@ type SiteTopBarProps = {
 
 function publishDestinations({ info, infoState }: Pick<ReturnType<typeof useSitePublishing>, "info" | "infoState">): PublishDestination[] {
   const waiting = infoState === "loading" ? "Checking addresses…" : infoState === "error" ? "Unable to check addresses" : undefined;
-  const staging = info?.destinations?.staging;
-  const production = info?.destinations?.production;
-  const primary = info?.domains.find((domain) => domain.primary && !domain.redirectTo);
-  return [
-    {
-      id: "staging", label: "Staging", url: staging ?? undefined,
-      disabledReason: staging ? undefined : waiting ?? "Staging isn’t connected"
-    },
-    {
-      id: "production", label: "Production", url: production ?? undefined,
-      disabledReason: production ? undefined : waiting ?? (!primary ? "Connect a custom domain" :
-        primary.status === "valid" ? "Production publishing isn’t connected" : "Verify your custom domain")
-    }
-  ];
+  return (["staging", "production"] as const).map((id) => {
+    const label = id === "staging" ? "Staging" : "Production";
+    const url = info?.destinations?.[id] ?? undefined;
+    const environment = info?.environments?.[id];
+    return {
+      id, label, url, branch: environment?.branch ?? undefined,
+      disabledReason: url ? undefined : waiting ?? environment?.issue ?? label + " isn’t connected"
+    };
+  });
 }
 
 /**

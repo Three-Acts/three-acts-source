@@ -15,7 +15,7 @@ type SitePublishingValue = {
   /** The Vercel project behind the site; null while loading, when it couldn't be read, or on a backend that can't publish. */
   info: SitePublishing | null;
   infoState: "loading" | "ready" | "error";
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   /** Domain changes answer with the new setup. */
   setInfo: (info: SitePublishing) => void;
   /** What's running: a publish (queue, then rebuild) or a rebuild alone. */
@@ -61,37 +61,32 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     callbacks.current = { beforePublish, onPublished };
   });
 
+  const requestId = useRef(0);
   const setInfo = useCallback((next: SitePublishing) => {
+    requestId.current++;
     infoRef.current = next;
     setInfoState(next);
     setInfoLoadState("ready");
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (!backend.publishing) return;
-    try {
-      setInfo(await backend.publishing.get());
-    } catch {
-      // Keep what's shown; only a first load with nothing to show is an error.
-      if (!infoRef.current) setInfoLoadState("error");
-    }
+  const refresh = useCallback(() => {
+    if (!backend.publishing) return Promise.resolve(false);
+    const request = ++requestId.current;
+    return backend.publishing.get().then(
+      (next) => {
+        if (request === requestId.current) setInfo(next);
+        return true;
+      },
+      () => {
+        if (request === requestId.current && !infoRef.current) setInfoLoadState("error");
+        return false;
+      }
+    );
   }, [backend, setInfo]);
 
   useEffect(() => {
-    if (!backend.publishing) return;
-    let live = true;
-    backend.publishing.get().then(
-      (next) => {
-        if (live) setInfo(next);
-      },
-      () => {
-        if (live) setInfoLoadState("error");
-      }
-    );
-    return () => {
-      live = false;
-    };
-  }, [backend, setInfo]);
+    void refresh();
+  }, [refresh]);
 
   // Leaving mid-publish would orphan the run; the browser asks first.
   useEffect(() => {
@@ -140,7 +135,7 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       open({ kind: "starting", mode });
       try {
         const result = await publishTargets({
-          backend, targets, reviewed: records, destinations: infoRef.current?.destinations,
+          backend, targets, reviewed: records, destinations: infoRef.current?.destinations, environments: infoRef.current?.environments,
           beforePublish: () => callbacks.current.beforePublish?.() ?? Promise.resolve(),
           onPublished: () => callbacks.current.onPublished?.(),
           onProgress: (target, phase) => {

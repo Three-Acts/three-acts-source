@@ -1,321 +1,338 @@
-import { Fragment, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CheckCircleIcon, ClockIcon, CopyIcon, PlusIcon, SpinnerGapIcon, StarIcon, TrashIcon, WarningIcon, XCircleIcon } from "@phosphor-icons/react";
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  ArrowSquareOutIcon, ArrowsClockwiseIcon, CheckCircleIcon, ClockIcon, CopyIcon, GitBranchIcon,
+  GlobeIcon, PlusIcon, SpinnerGapIcon, TrashIcon, WarningIcon, XIcon
+} from "@phosphor-icons/react";
 import { normalizeDomainName } from "@three-acts/authoring/cms";
-import { cn } from "../../lib/class-names";
 import { useCmsBackend } from "../../cms/backend-context";
-import { describeCmsError } from "../../cms/errors";
-import type { SiteDomain, SiteDomainAction } from "../../cms/types";
+import type { CmsPublishingAdapter, PublishingEnvironment, PublishTarget, SiteDomain, SitePublishing } from "../../cms/types";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
+import { cn } from "../../lib/class-names";
 import { domainNote, lastPublishText } from "../../lib/publishing-copy";
 import { destinationUrl } from "../workspace/publish-review-data";
-import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
-import { Button, ConfirmDialog, eyebrowClass, IconButton, Input, ScrollArea, Tooltip, useToast } from "../atoms";
-import { EditorSection } from "../editor";
+import { Button, ConfirmDialog, eyebrowClass, IconButton, Input, ScrollArea, Select, Tooltip, useToast } from "../atoms";
 import { SettingsHeader } from "../editor/settings-header";
-import { Fact, FactList } from "./fact-list";
 
-type Tone = "success" | "pending" | "warning" | "danger" | "muted";
+const labels = { staging: "Staging", production: "Production" };
+const message = (error: unknown) => error instanceof Error ? error.message : "Refresh and try again.";
+type Change = { kind: "branch" | "primary" | "remove"; value: string; version: string };
+type Update = (target: PublishTarget, save: () => Promise<SitePublishing>, title: string) => Promise<boolean>;
 
-const toneClass: Record<Tone, string> = {
-  success: "text-cms-success",
-  pending: "text-cms-pending",
-  warning: "text-cms-draft",
-  danger: "text-cms-danger",
-  muted: "text-cms-subtle"
-};
-
-const toneIcon: Record<Tone, ReactNode> = {
-  success: <CheckCircleIcon aria-hidden="true" size={13} />,
-  pending: <ClockIcon aria-hidden="true" size={13} />,
-  warning: <WarningIcon aria-hidden="true" size={13} />,
-  danger: <XCircleIcon aria-hidden="true" size={13} />,
-  muted: null
-};
-
-function StatusText({ children, spinning = false, tone }: { children: ReactNode; spinning?: boolean; tone: Tone }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", toneClass[tone])}>
-      {spinning ? <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={13} /> : toneIcon[tone]}
-      {children}
-    </span>
-  );
-}
-
-function SiteAddress({ url }: { url: string }) {
-  return (
-    <Fact label="Address">
-      <a
-        className="flex h-6 w-full max-w-105 items-center gap-1.5 rounded-cms bg-cms-surface px-2 font-mono text-cms-muted hover:text-cms-text"
-        href={url}
-        rel="noreferrer"
-        target="_blank"
-      >
-        <ArrowSquareOutIcon aria-hidden="true" className="shrink-0" size={12} />
-        <span className="truncate">{url.replace(/\/$/, "")}</span>
-        <span className="sr-only">(opens in a new tab)</span>
-      </a>
-    </Fact>
-  );
-}
-
-const domainStatus: Record<SiteDomain["status"], { label: string; tone: Tone }> = {
-  valid: { label: "Valid configuration", tone: "success" },
-  pending: { label: "Waiting for DNS", tone: "pending" },
-  invalid: { label: "Invalid configuration", tone: "danger" }
-};
-
-/**
- * Settings › Publishing: the staging address Vercel gives the site, the
- * custom domains it's published to (with the DNS each still needs), and a
- * rebuild of what's already published. Nothing here is a draft: every change
- * applies to the Vercel project at once.
- */
 export function PublishingSettings() {
-  const { info, infoState, rebuild, refresh, running, activeTarget, setInfo } = useSitePublishing();
-  const { publishing } = useCmsBackend();
+  const { info, infoState, rebuild, refresh, running, setInfo } = useSitePublishing();
+  const { publishing, name } = useCmsBackend();
   const toast = useToast();
-  const [newDomain, setNewDomain] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [busy, setBusy] = useState<{ name: string; action: SiteDomainAction | "remove" } | null>(null);
-  const [removing, setRemoving] = useState<SiteDomain | null>(null);
+  const [busy, setBusy] = useState<PublishTarget | "refresh" | null>(null);
+  const [reload, setReload] = useState(0);
+  const disabled = Boolean(busy || running);
+  const mock = name === "mock";
 
-  const stageUrl = destinationUrl(info?.destinations?.staging ?? undefined);
-  const productionUrl = destinationUrl(info?.destinations?.production ?? undefined);
-  const hasDestination = Boolean(stageUrl || productionUrl);
-  const canRebuild = hasDestination && running === null;
+  // A site can stay open while its projects are changed in Vercel.
+  useEffect(() => {
+    void refresh();
+    const sync = () => {
+      void refresh();
+      setReload((current) => current + 1);
+    };
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [refresh]);
+
+  async function sync() {
+    setBusy("refresh");
+    if (await refresh()) setReload((current) => current + 1);
+    else toast.push({ tone: "error", title: "Couldn’t refresh publishing", description: "Showing the last known settings." });
+    setBusy(null);
+  }
+
+  const update: Update = async (target, save, title) => {
+    if (disabled) return false;
+    setBusy(target);
+    try {
+      const next = await save();
+      setInfo(next);
+      const environment = next.environments?.[target];
+      if (environment?.issue && !environment.version) throw new Error(environment.issue);
+      toast.push({ tone: "success", title, duration: 4000 });
+      return true;
+    } catch (error) {
+      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: message(error) });
+      // A provider may have completed part of a redirect change. Re-read without replaying it.
+      await refresh();
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const header = (
     <SettingsHeader
-      action={
-        <Tooltip content={!hasDestination ? "Connect a publishing destination first." : "Choose where to rebuild"}>
-          {/* The wrapper keeps the tooltip reachable while the button is disabled. */}
-          <span className="inline-flex">
-            <Button disabled={!canRebuild} onClick={() => rebuild()}>
-              <ArrowsClockwiseIcon aria-hidden="true" className={cn(running === "rebuild" && "animate-spin")} size={13} />
-              Rebuild site
-            </Button>
-          </span>
+      action={<>
+        <Tooltip content={mock ? "Refresh demo data" : "Refresh from Vercel and GitHub"}>
+          <IconButton aria-label="Refresh publishing settings" disabled={!publishing || disabled} onClick={() => void sync()}>
+            <ArrowsClockwiseIcon aria-hidden="true" className={cn(busy === "refresh" && "animate-spin")} size={14} />
+          </IconButton>
         </Tooltip>
-      }
+        <Button disabled={disabled || !Object.values(info?.destinations ?? {}).some((url) => destinationUrl(url ?? undefined))} onClick={() => rebuild()}>
+          {running === "rebuild" && <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={13} />}
+          Rebuild site
+        </Button>
+      </>}
+      meta={mock && <span className="text-ui text-cms-subtle">Demo · Changes stay in this tab</span>}
       title="Publishing"
     />
   );
 
-  if (!publishing || infoState !== "ready" || !info) {
-    return (
-      <Frame header={header}>
-        <div className="grid flex-1 place-items-center p-8 text-center" role={infoState === "error" ? undefined : "status"}>
-          {infoState === "error" ? (
-            <div className="grid justify-items-center gap-3">
-              <div className="grid gap-1">
-                <p className="m-0 text-ui-lg font-semibold text-cms-text">Publishing couldn’t be loaded</p>
-                <p className="m-0 text-ui text-cms-subtle">Vercel or the CMS didn’t answer. Nothing was changed.</p>
-              </div>
-              <Button onClick={() => void refresh()}>Try again</Button>
-            </div>
-          ) : (
-            <p className="m-0 text-ui text-cms-subtle">{publishing ? "Loading publishing…" : "This site can’t be published from here."}</p>
-          )}
-        </div>
-      </Frame>
-    );
-  }
-
-  async function addDomain(event: FormEvent) {
-    event.preventDefault();
-    if (!publishing || adding) return;
-    let name: string;
-    try {
-      // Checked here first so an empty or mistyped entry is answered at once.
-      name = normalizeDomainName(newDomain);
-    } catch (error) {
-      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t add the domain", description: describeCmsError(error) });
-      return;
-    }
-    setAdding(true);
-    try {
-      const next = await publishing.addDomain(name);
-      setInfo(next);
-      const added = next.domains.find((domain) => !info?.domains.some(({ name }) => name === domain.name));
-      setNewDomain("");
-      toast.push({
-        tone: "success",
-        title: `Added ${added?.name ?? "the domain"}`,
-        description: added && added.status !== "valid" ? "Add the DNS record shown below at your domain provider." : "It serves the site now.",
-        duration: 6000
-      });
-    } catch (error) {
-      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t add the domain", description: describeCmsError(error) });
-    } finally {
-      setAdding(false);
-    }
-  }
-
-  async function runAction(domain: SiteDomain, action: SiteDomainAction | "remove") {
-    if (!publishing) return;
-    setBusy({ name: domain.name, action });
-    try {
-      const next = action === "remove" ? await publishing.removeDomain(domain.name) : await publishing.domainAction(domain.name, action);
-      setInfo(next);
-      const after = next.domains.find(({ name }) => name === domain.name);
-      if (action === "remove") toast.push({ tone: "success", title: `Removed ${domain.name}`, duration: 5000 });
-      else if (action === "primary") {
-        const previous = info?.domains.find((entry) => entry.primary)?.name;
-        toast.push({ tone: "success", title: `${domain.name} is the primary domain`, description: previous ? `${previous} now redirects to it.` : undefined, duration: 6000 });
-      }
-      else if (after?.status === "valid") toast.push({ tone: "success", title: `${domain.name} is set up`, description: "It serves the site now.", duration: 6000 });
-      else toast.push({ tone: "warning", title: `${domain.name} doesn’t point to Vercel yet`, description: "Check the record at your domain provider. It can take a few minutes to update.", duration: 8000 });
-    } catch (error) {
-      toast.push({
-        tone: "error",
-        emphasis: "tinted",
-        title: action === "remove" ? `Couldn’t remove ${domain.name}` : action === "primary" ? `Couldn’t make ${domain.name} primary` : `Couldn’t check ${domain.name}`,
-        description: describeCmsError(error)
-      });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  function menuItems(domain: SiteDomain): CardMenuItem[] {
-    const items: CardMenuItem[] = [];
-    if (!domain.primary) {
-      items.push({ label: "Set as primary domain", icon: <StarIcon aria-hidden="true" size={13} />, disabled: domain.status !== "valid", onSelect: () => void runAction(domain, "primary") });
-    }
-    if (domain.status === "valid") {
-      items.push({ label: "Open in a new tab", icon: <ArrowSquareOutIcon aria-hidden="true" size={13} />, onSelect: () => window.open(domain.primary && productionUrl ? productionUrl : `https://${domain.name}`, "_blank", "noopener") });
-    } else {
-      items.push({ label: "Check DNS again", icon: <ArrowsClockwiseIcon aria-hidden="true" size={13} />, onSelect: () => void runAction(domain, "verify") });
-    }
-    items.push({ label: "Remove domain", icon: <TrashIcon aria-hidden="true" size={13} />, danger: true, onSelect: () => setRemoving(domain) });
-    return items;
-  }
-
-  const productionStatus = activeTarget === "production" ? "building" : info.status;
-  const needsDns = info.domains.filter((domain) => domain.records.length > 0);
-  const redirectsHere = removing ? info.domains.filter(({ redirectTo }) => redirectTo === removing.name).map(({ name }) => name) : [];
-
   return (
     <Frame header={header}>
-      <ScrollArea className="min-h-0 flex-1">
-        <EditorSection title="Staging">
-          <p className="m-0 mb-4 text-ui text-cms-muted">Publish to Staging to share changes for review. They stay in the queue until you publish to Production.</p>
-          <FactList>
-            {stageUrl ? <SiteAddress url={stageUrl} /> : <Fact label="Address">Staging isn’t connected yet.</Fact>}
-            {activeTarget === "staging" ? <Fact label="Status"><StatusText spinning tone="pending">Rebuilding</StatusText></Fact> : null}
-          </FactList>
-        </EditorSection>
-
-        <EditorSection title="Production">
-          {productionUrl ? (
-            <FactList>
-              <SiteAddress url={productionUrl} />
-              <Fact label="Status">
-                {productionStatus === "building" ? (
-                  <StatusText tone="pending">Rebuilding</StatusText>
-                ) : productionStatus === "failed" ? (
-                  <StatusText tone="warning">{info.lastPublish ? "Live · last rebuild failed" : "The last build failed"}</StatusText>
-                ) : productionStatus === "live" ? (
-                  <StatusText tone="success">Live</StatusText>
-                ) : (
-                  <StatusText tone="muted">{info.connected ? "No verified publication" : "Not connected"}</StatusText>
-                )}
-              </Fact>
-              <Fact label="Last published">
-                <span className="tabular-nums">{info.connected && !info.lastPublish ? "Unconfirmed" : lastPublishText(info.lastPublish)}</span>
-              </Fact>
-            </FactList>
-          ) : (
-            <p className="m-0 text-ui text-cms-muted">Verify a custom domain and connect publishing to enable Production.</p>
-          )}
-        </EditorSection>
-
-        <EditorSection title="Custom domains">
-          {info.managesDomains === false ? (
-            <p className="m-0 text-ui text-cms-muted">Contact a workspace administrator to change domains.</p>
-          ) : !info.connected ? (
-            <p className="m-0 text-ui text-cms-subtle">Domains can be added once the site is connected to a Vercel project. Ask your agency to finish setup.</p>
-          ) : (
-            <div className="grid gap-3">
-              {info.domains.length === 0 ? (
-                <p className="m-0 text-ui text-cms-muted">No custom domain connected yet.</p>
-              ) : (
-                <ul aria-label="Domains" className="m-0 list-none divide-y divide-cms-line overflow-hidden rounded-cms-lg border border-cms-line-strong p-0">
-                  {info.domains.map((domain) => {
-                    const checking = busy?.name === domain.name;
-                    return (
-                      <li className="flex items-center gap-3 px-3 py-2" key={domain.name}>
-                        <div className="min-w-0 flex-1">
-                          <p className="m-0 truncate text-ui text-cms-text">{domain.name}</p>
-                          <p className="m-0 mt-0.5 truncate text-ui text-cms-muted">{domainNote(domain)}</p>
-                        </div>
-                        {checking ? (
-                          <StatusText spinning tone="muted">
-                            {busy?.action === "verify" ? "Checking…" : busy?.action === "remove" ? "Removing…" : "Updating…"}
-                          </StatusText>
-                        ) : (
-                          <StatusText tone={domainStatus[domain.status].tone}>{domainStatus[domain.status].label}</StatusText>
-                        )}
-                        <CardMenu items={menuItems(domain).map((item) => ({ ...item, disabled: item.disabled || busy !== null }))} label={`${domain.name} actions`} />
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
-              {needsDns.map((domain) => (
-                <DnsRecords domain={domain} key={domain.name} showName={needsDns.length > 1} />
-              ))}
-
-              <form className="flex items-center gap-2" onSubmit={(event) => void addDomain(event)}>
-                <Input
-                  aria-label="Domain to add"
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  className="w-80"
-                  disabled={adding}
-                  onChange={(event) => setNewDomain(event.target.value)}
-                  placeholder="example.com"
-                  spellCheck={false}
-                  value={newDomain}
-                />
-                <Button disabled={adding} type="submit">
-                  {adding ? <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={13} /> : <PlusIcon aria-hidden="true" size={13} />}
-                  {adding ? "Adding…" : "Add domain"}
-                </Button>
-              </form>
-            </div>
-          )}
-        </EditorSection>
-      </ScrollArea>
-
-      <ConfirmDialog
-        confirmLabel="Remove"
-        description={
-          removing
-            ? `Visitors at ${removing.name} will no longer reach the site${redirectsHere.length > 0 ? `, and ${redirectsHere.join(" and ")} will stop redirecting to it` : ""}. You can add it again later.`
-            : ""
-        }
-        onConfirm={() => {
-          if (removing) void runAction(removing, "remove");
-        }}
-        onOpenChange={(open) => {
-          if (!open) setRemoving(null);
-        }}
-        open={removing !== null}
-        title={removing ? `Remove ${removing.name}?` : "Remove domain?"}
-      />
+      {!publishing || infoState !== "ready" || !info ? (
+        <div className="grid flex-1 place-content-center justify-items-center gap-3 p-8 text-center text-ui text-cms-muted" role="status">
+          {infoState === "error" ? <>
+            Publishing couldn’t be loaded.
+            <Button disabled={disabled} onClick={() => void sync()}>Try again</Button>
+          </> : publishing ? "Loading publishing…" : "Publishing isn’t available for this site."}
+        </div>
+      ) : (
+        <ScrollArea className="min-h-0 flex-1">
+          {(["staging", "production"] as const).map((target) => (
+            <EnvironmentSection
+              busy={busy === target} disabled={disabled} info={info} key={target}
+              mock={mock} publishing={publishing} reload={reload} target={target} update={update}
+            />
+          ))}
+          {info.managesDomains === false && <p className="m-4 text-ui text-cms-muted">A site administrator can change branches and domains.</p>}
+        </ScrollArea>
+      )}
     </Frame>
   );
 }
 
+type EnvironmentProps = {
+  busy: boolean;
+  disabled: boolean;
+  info: SitePublishing;
+  mock: boolean;
+  publishing: CmsPublishingAdapter;
+  reload: number;
+  target: PublishTarget;
+  update: Update;
+};
+
+function EnvironmentSection({ busy, disabled, info, mock, publishing, reload, target, update }: EnvironmentProps) {
+  const { activeTarget } = useSitePublishing();
+  const [adding, setAdding] = useState(false);
+  const [input, setInput] = useState("");
+  const [error, setError] = useState("");
+  const [change, setChange] = useState<Change | null>(null);
+  const label = labels[target];
+  const project = info.environments?.[target];
+  const production = target === "production";
+  const legacy = !info.environments && production && info.connected;
+  const scope = legacy ? undefined : target;
+  const domains = project?.domains ?? (legacy ? info.domains : []);
+  const custom = domains.filter((domain) => !domain.name.endsWith(".vercel.app"));
+  const primary = domains.find((domain) => domain.primary && domain.status === "valid" && !domain.redirectTo);
+  const url = destinationUrl(info.destinations?.[target] ?? undefined);
+  const connected = Boolean(project?.version || legacy);
+  const editable = connected && info.managesDomains !== false;
+  const building = activeTarget === target || (production && info.status === "building");
+  const version = project?.version ?? "";
+  const confirm = (kind: Change["kind"], value: string) => setChange({ kind, value, version });
+  const affected = domains.filter((domain) => domain.redirectTo === change?.value).map((domain) => domain.name);
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    let name: string;
+    try {
+      name = normalizeDomainName(input);
+    } catch (error) {
+      setError(input.toLowerCase().includes(".vercel.app") ? "Vercel provides that address. Enter a domain you own." : message(error));
+      return;
+    }
+    if (await update(target, () => publishing.addDomain(name, scope), `Added ${name} to ${label}`)) {
+      setInput("");
+      setAdding(false);
+    }
+  }
+
+  function apply() {
+    if (!change) return;
+    const { kind, value } = change;
+    if (kind === "branch") {
+      void update(target, () => publishing.setBranch(target, value, change.version), `${label} now builds from ${value}`);
+    } else if (kind === "primary") {
+      void update(target, () => publishing.domainAction(value, "primary", scope), `${label} now uses ${value}`);
+    } else {
+      void update(target, () => publishing.removeDomain(value, scope), `Removed ${value} from ${label}`);
+    }
+  }
+
+  return (
+    <section aria-label={label} className="@container border-b border-cms-line p-4 text-ui">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-h-control-sm items-center gap-3">
+          <h2 className={cn(eyebrowClass, "m-0")}>{label}</h2>
+          {building || busy ? (
+            <span className="inline-flex items-center gap-1.5 text-cms-pending" role="status">
+              <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={13} />{busy ? "Updating…" : "Building…"}
+            </span>
+          ) : url ? (
+            <span className="inline-flex items-center gap-1.5 text-cms-success">
+              <CheckCircleIcon aria-hidden="true" size={13} />{production && info.status === "live" ? "Live" : "Connected"}
+            </span>
+          ) : <span className="text-cms-subtle">{connected ? "Setup needed" : "Not connected"}</span>}
+        </div>
+        {editable && !adding && (
+          <Button aria-label={`Add domain to ${label}`} disabled={disabled} onClick={() => setAdding(true)}>
+            <PlusIcon aria-hidden="true" size={13} />Add domain
+          </Button>
+        )}
+      </div>
+      <p className="m-0 mt-1 text-cms-muted">
+        {project?.issue ?? (!connected && !url
+          ? `Connect a Vercel project to enable ${label}.`
+          : production ? "Publish queued changes to the public site." : "Share a preview while keeping changes in the queue.")}
+      </p>
+      {(connected || url) && (
+        <div className="mt-4 grid grid-cols-1 gap-3 @lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-1.5">
+            <div className="flex items-center justify-between gap-2 text-cms-muted">
+              <span className="shrink-0">GitHub branch</span>
+              <span className="truncate text-cms-subtle" title={project?.repository ?? undefined}>{project?.repository}</span>
+            </div>
+            {project?.branch && editable ? (
+              <BranchPicker
+                disabled={disabled} key={`${project.repository}-${reload}`} onSelect={(branch) => confirm("branch", branch)}
+                project={project} publishing={publishing} target={target}
+              />
+            ) : <span className="flex h-control items-center gap-2 truncate text-cms-muted"><GitBranchIcon size={14} />{project?.branch ?? "No GitHub connection"}</span>}
+          </div>
+          <div className="grid min-w-0 content-start gap-1.5">
+            <span className="text-cms-muted">Primary domain</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <Select
+                ariaLabel={`${label} primary domain`} className="min-w-0 flex-1" compactPopup
+                disabled={disabled || !editable || !domains.some((entry) => entry.status === "valid" && !entry.primary)}
+                onValueChange={(name) => { if (name && name !== primary?.name) confirm("primary", name); }}
+                options={[
+                  ...(!primary ? [{ label: url ? new URL(url).host : "No verified domain", value: "", placeholder: true }] : []),
+                  ...domains.filter(({ status }) => status === "valid").map(({ name }) => ({
+                    value: name, label: name, icon: <GlobeIcon aria-hidden="true" size={14} />,
+                    group: name.endsWith(".vercel.app") ? "Provided by Vercel" : "Custom domains"
+                  }))
+                ]}
+                value={primary?.name ?? ""}
+              />
+              {url && (
+                <Tooltip content={url}>
+                  <a aria-label={`Open ${label} site`} className="inline-grid size-8 shrink-0 place-items-center rounded-cms text-cms-muted hover:bg-cms-raised hover:text-cms-text" href={url} rel="noreferrer" target="_blank">
+                    <ArrowSquareOutIcon aria-hidden="true" size={15} />
+                  </a>
+                </Tooltip>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {adding && editable && (
+        <form className="mt-3 grid gap-1.5" onSubmit={(event) => void add(event)}>
+          <div className="flex items-center gap-2">
+            <Input
+              aria-label={`New ${label} domain`} autoCapitalize="none" autoComplete="off" autoFocus className="min-w-0 flex-1"
+              disabled={disabled} onChange={(event) => { setInput(event.target.value); setError(""); }}
+              placeholder={production ? "example.com" : "staging.example.com"} spellCheck={false} value={input}
+            />
+            <Button disabled={disabled || !input.trim()} type="submit" variant="primary">Add domain</Button>
+            <IconButton aria-label="Cancel adding domain" disabled={disabled} onClick={() => { setAdding(false); setInput(""); setError(""); }}><XIcon size={13} /></IconButton>
+          </div>
+          {error && <span className="text-cms-danger" role="alert">{error}</span>}
+        </form>
+      )}
+      {custom.length > 0 && (
+        <ul aria-label={`${label} custom domains`} className="m-0 mt-3 list-none divide-y divide-cms-line rounded-cms-lg border border-cms-line-strong p-0">
+          {custom.map((domain) => (
+            <li className="grid min-w-0 gap-2 px-3 py-2" key={domain.name}>
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-cms-text" title={domain.name}>{domain.name}</p>
+                  {domain.status === "valid" && <p className="m-0 mt-0.5 truncate text-cms-muted">{domainNote(domain)}</p>}
+                </div>
+                {domain.status === "valid" ? (
+                  <span className="inline-flex items-center gap-1.5 text-cms-success"><CheckCircleIcon aria-hidden="true" size={13} />Verified</span>
+                ) : <>
+                  <span className="inline-flex items-center gap-1.5 text-cms-pending"><ClockIcon aria-hidden="true" size={13} />{domain.status === "pending" ? "Waiting for DNS" : "Check DNS"}</span>
+                  {editable && <Button disabled={disabled} onClick={() => void update(target, () => publishing.domainAction(domain.name, "verify", scope), "DNS status refreshed")}>Check DNS</Button>}
+                </>}
+                {editable && <Tooltip content="Remove domain">
+                  <IconButton aria-label={`Remove ${domain.name}`} className="bg-transparent shadow-none hover:text-cms-danger" disabled={disabled} onClick={() => confirm("remove", domain.name)}>
+                    <TrashIcon aria-hidden="true" size={13} />
+                  </IconButton>
+                </Tooltip>}
+              </div>
+              {domain.status !== "valid" && editable && <>
+                <p className="m-0 text-cms-muted">{mock ? "Example records only. Check DNS after five seconds to simulate verification." :
+                  domain.records.length ? "Add these records at your DNS provider, then check DNS again." : "Vercel hasn’t supplied DNS instructions yet. Check again in a few minutes."}</p>
+                {domain.records.length > 0 && <DnsRecords domain={domain} />}
+              </>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {production && info.lastPublish && <p className="m-0 mt-3 text-cms-muted">Last published · {lastPublishText(info.lastPublish)}</p>}
+      {production && info.status === "failed" && <p className="m-0 mt-2 flex items-center gap-1.5 text-cms-draft"><WarningIcon size={13} />The last build failed.</p>}
+      <ConfirmDialog
+        confirmLabel={change?.kind === "remove" ? "Remove" : change?.kind === "branch" ? "Change branch" : "Change domain"}
+        confirmVariant={change?.kind === "remove" ? "danger" : "primary"}
+        description={!change ? "" : change.kind === "remove"
+          ? `Visitors will no longer reach ${label} at ${change.value}.${affected.length ? " This also changes redirects from " + affected.join(", ") + "." : ""}`
+          : change.kind === "branch"
+            ? `Future ${label} builds will use ${change.value} from ${project?.repository}. ${mock ? "This is a simulated change." : "This changes the tracked branch in Vercel. Pushes to it can trigger deployments."}`
+            : `${label} will use ${change.value}.${primary ? " " + primary.name + " and its redirects will point to the new address." : ""}`}
+        onConfirm={apply} onOpenChange={(open) => { if (!open) setChange(null); }}
+        open={Boolean(change && change.version === version && !disabled)}
+        title={change?.kind === "remove" ? `Remove ${change.value}?` : `Change the ${label} ${change?.kind === "branch" ? "branch" : "domain"}?`}
+      />
+    </section>
+  );
+}
+
+function BranchPicker({ disabled, onSelect, project, publishing, target }: {
+  disabled: boolean;
+  onSelect: (name: string) => void;
+  project: PublishingEnvironment;
+  publishing: CmsPublishingAdapter;
+  target: PublishTarget;
+}) {
+  const [branches, setBranches] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const current = project.branch ?? "";
+  useEffect(() => {
+    let live = true;
+    publishing.branches(target).then(
+      (names) => { if (live) setBranches(names); },
+      (error) => { if (live) setError(message(error)); }
+    );
+    return () => { live = false; };
+  }, [publishing, target]);
+  return <>
+    <Select
+      ariaLabel={`${labels[target]} GitHub branch`} compactPopup disabled={disabled || branches.length === 0}
+      onValueChange={(branch) => { if (branch !== current) onSelect(branch); }}
+      options={[...new Set([current, ...branches])].map((name) => ({
+        label: name, value: name, icon: <GitBranchIcon aria-hidden="true" size={14} />
+      }))}
+      value={current}
+    />
+    {error && <span className="text-cms-draft" role="status">{error}</span>}
+  </>;
+}
+
 /** The records to add at the domain provider, each with a copy button for its value. */
-function DnsRecords({ domain, showName }: { domain: SiteDomain; showName: boolean }) {
+function DnsRecords({ domain }: { domain: SiteDomain }) {
   const toast = useToast();
-  const columns = "grid grid-cols-[5.5rem_10rem_minmax(0,1fr)_auto] items-center gap-3";
+  const columns = "grid grid-cols-[4rem_minmax(4rem,1fr)_minmax(0,2fr)_auto] items-center gap-3";
   return (
     <section aria-label={`DNS records for ${domain.name}`} className="rounded-cms-lg border border-cms-line-strong bg-cms-surface px-3 py-2 text-ui">
-      {showName ? <p className="m-0 mb-1 font-medium text-cms-text">{domain.name}</p> : null}
       <div className={cn(columns, eyebrowClass, "h-8")}>
         <span>Type</span>
         <span>Name</span>
@@ -326,14 +343,19 @@ function DnsRecords({ domain, showName }: { domain: SiteDomain; showName: boolea
         <Fragment key={`${record.type}-${record.name}-${record.value}`}>
           <div className={cn(columns, "min-h-9 text-cms-text")}>
             <span>{record.type}</span>
-            <span className="truncate">{record.name}</span>
-            <span className="break-all">{record.value}</span>
+            <span className="break-all font-mono">{record.name}</span>
+            <span className="break-all font-mono">{record.value}</span>
             <Tooltip content="Copy value">
               <IconButton
                 aria-label={`Copy the ${record.type} value`}
                 className="bg-transparent shadow-none hover:bg-cms-raised"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(record.value).then(() => toast.push({ tone: "success", title: "Value copied", duration: 2500 }));
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(record.value);
+                    toast.push({ tone: "success", title: "Value copied", duration: 2500 });
+                  } catch {
+                    toast.push({ tone: "warning", title: "Select and copy the value manually" });
+                  }
                 }}
               >
                 <CopyIcon aria-hidden="true" size={13} />

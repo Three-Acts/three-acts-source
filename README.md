@@ -60,7 +60,14 @@ The page picker in the middle of the top bar uses **Page name** from Pages or th
 
 ## Publish changes
 
-Open **Publish** to review the destinations for the current website. Staging is checked by default when available. The links open the most recent builds. Production becomes available once a verified custom domain and its deployment settings are connected. Expand **Queued changes** to open an item in its editor. Uncheck both destinations to disable the Publish button.
+In **Settings → Publishing**, each environment has its own Vercel project, GitHub branch and primary domain. Either project can be absent. A connected project can publish on its verified `vercel.app` address without a custom domain.
+
+- Select a branch to change the branch tracked by that project. A push can trigger a Vercel build. Use **Rebuild site** to build the selected branch with the last published content.
+- Use **Add domain** in the intended environment. Copy the records shown into your DNS provider, then select **Check DNS**. Choosing another primary address redirects the previous primary and its redirects to the new address. Check the confirmation before applying.
+- Source reads the current settings when you open Publishing or return to the tab. Use the refresh button to check again. Site administrators can change these settings.
+- Mock mode simulates both projects and resets on reload. Wait five seconds before checking a new domain. Keep the example DNS values out of your DNS provider.
+
+Open **Publish** to review the branch and URL for each destination. Staging is checked by default when available. Expand **Queued changes** to open an item in its editor. Uncheck both destinations to disable the Publish button.
 
 A staging build includes the reviewed queue and keeps it available for production. Draft-only edits remain in Preview. Selecting both waits for staging to succeed before publishing the same reviewed queue to production. Use the API’s separate staging project configuration and site migration to enable this flow. Source disables unavailable destinations on older backends.
 

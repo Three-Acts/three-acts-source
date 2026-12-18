@@ -120,3 +120,52 @@ test("staging in the mock preserves the live snapshot and reviewed queue", async
   assert.equal((await data.publishQueued("articles", versions, "production")).published, queued.length);
   assert.equal((await data.getRecord("articles", queued[0].id)).publishStatus, "published");
 });
+
+test("the REST adapter addresses each project's branch and domains explicitly", async () => {
+  const calls: unknown[] = [];
+  const { publishing } = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      calls.push([path, init?.method ?? "GET", init?.body && JSON.parse(String(init.body))]);
+      return {} as T;
+    }
+  });
+  await publishing!.branches("staging");
+  await publishing!.setBranch("staging", "feature/shop", "v1");
+  await publishing!.addDomain("preview.example.test", "staging");
+  await publishing!.domainAction("preview.example.test", "verify", "staging");
+  await publishing!.domainAction("shop.vercel.app", "primary", "production");
+  await publishing!.removeDomain("preview.example.test", "staging");
+  assert.deepEqual(calls, [
+    ["/cms/publishing/staging/branches", "GET", undefined],
+    ["/cms/publishing/staging/branches", "POST", { branch: "feature/shop", version: "v1" }],
+    ["/cms/publishing/staging/domains", "POST", { name: "preview.example.test" }],
+    ["/cms/publishing/staging/domains/preview.example.test/verify", "POST", undefined],
+    ["/cms/publishing/production/domains/shop.vercel.app/primary", "POST", undefined],
+    ["/cms/publishing/staging/domains/preview.example.test", "DELETE", undefined]
+  ]);
+});
+
+test("a branch change on the same URL blocks promotion and exact Git deployments poll by ID", async () => {
+  const project = { version: "v1", branch: "main", repository: "org/repo", domains: [] };
+  const environments = { production: project };
+  let changed = true;
+  const calls: string[] = [];
+  const backend = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      if (path === "/cms/publishing") return {
+        destinations, environments: changed ? { production: { ...project, version: "v2", branch: "other" } } : environments
+      } as T;
+      calls.push(path);
+      if (init?.body) assert.equal(JSON.parse(String(init.body)).version, "v1");
+      if (path === "/cms/publish") return { published: 1 } as T;
+      if (path === "/deploy") return { triggered: true, deploymentId: "dpl_exact" } as T;
+      return { state: "READY", id: "dpl_exact" } as T;
+    }
+  });
+  const run = () => publishTargets({ backend, destinations, environments, targets: ["production"], reviewed, onProgress() {}, wait: async () => {} });
+  assert.equal((await run()).ok, false);
+  assert.deepEqual(calls, []);
+  changed = false;
+  assert.equal((await run()).ok, true);
+  assert.deepEqual(calls, ["/cms/publish", "/deploy", "/deploy-status?target=production&id=dpl_exact"]);
+});

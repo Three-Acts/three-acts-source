@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { ArrowUpRightIcon, CaretDownIcon, CaretRightIcon, DatabaseIcon, FileIcon, GearSixIcon, ShoppingCartIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, CaretDownIcon, CaretRightIcon, DatabaseIcon, FileIcon, GitBranchIcon, GearSixIcon, ShoppingCartIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { Popover } from "@base-ui/react/popover";
 import { useCmsBackend } from "../../cms/backend-context";
 import type { PublishTarget, ReviewedRecord } from "../../cms/types";
@@ -16,6 +16,7 @@ export type PublishDestination = {
   id: PublishTarget;
   label: string;
   url?: string;
+  branch?: string;
   disabledReason?: string;
 };
 
@@ -109,10 +110,10 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
     return () => controller.abort();
   }, [data, mode, open, revision]);
 
-  const options = destinations.map(({ id, label, url, disabledReason }) => {
+  const options = destinations.map(({ id, label, url, branch, disabledReason }) => {
     const href = destinationUrl(url);
-    const reason = disabledReason || (!href && (id === "production" ? "No custom domain connected" : "Staging unavailable"));
-    return { id, label, href, reason };
+    const reason = disabledReason || (!href && label + " unavailable");
+    return { id, label, href, branch, reason };
   });
   const targets = options.filter(({ id, reason }) => !reason && selected.includes(id)).map(({ id }) => id);
   const canConfirm = targets.length > 0 && (mode === "deployment" || review.state === "ready");
@@ -131,14 +132,14 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
             <XIcon aria-hidden="true" size={14} />
           </BareIconButton>
         }
-        title={mode === "deployment" ? "Retry site rebuild" : "Publish site"}
+        title={mode === "deployment" ? "Rebuild site" : "Publish site"}
       />
       <ScrollArea className="flex min-h-0 flex-1 flex-col overflow-hidden" viewportClassName="min-h-0 h-auto flex-1">
         <section aria-label="Publish destinations" className="grid gap-0.5 px-3 py-2.5">
           <h3 className="m-0 mb-1 text-ui font-medium text-cms-muted">Destinations</h3>
-          {options.map(({ id, label, href, reason }) => (
-            <div className="flex min-h-8 min-w-0 items-center gap-3" data-destination-id={id} key={id}>
-              <label className={cn("flex min-h-8 w-26 shrink-0 items-center gap-2 font-medium", reason ? "cursor-not-allowed text-cms-subtle" : "cursor-pointer")}>
+          {options.map(({ id, label, href, branch, reason }) => (
+            <div className="grid min-h-8 min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 py-1" data-destination-id={id} key={id}>
+              <label className={cn("flex min-h-6 w-26 shrink-0 items-center gap-2 font-medium", reason ? "cursor-not-allowed text-cms-subtle" : "cursor-pointer")}>
                 <Checkbox
                   ariaLabel={label}
                   checked={targets.includes(id)}
@@ -147,10 +148,15 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
                 />
                 {label}
               </label>
+              {branch && href ? (
+                <span className="inline-flex min-w-0 items-center justify-self-end gap-1 font-mono text-cms-muted" title={branch}>
+                  <GitBranchIcon aria-hidden="true" className="shrink-0" size={12} /><span className="truncate">{branch}</span>
+                </span>
+              ) : null}
               {href ? (
                 <a
                   aria-label={`Open ${label} in a new tab, ${href}`}
-                  className={cn("ml-auto flex min-w-0 items-center gap-1 rounded-cms-sm text-cms-muted hover:text-cms-text hover:underline", focusRing)}
+                  className={cn("flex min-w-0 items-center justify-self-end gap-1 rounded-cms-sm text-cms-muted hover:text-cms-text hover:underline", branch && "col-span-2 ml-6", focusRing)}
                   href={href}
                   rel="noopener noreferrer"
                   target="_blank"
@@ -187,7 +193,7 @@ export function PublishReview({ destinations, initialTargets = ["staging"], mode
         end={
           <>
             <Button onClick={onClose}>Cancel</Button>
-            <Button disabled={!canConfirm} onClick={confirm} variant="primary">Publish</Button>
+            <Button disabled={!canConfirm} onClick={confirm} variant="primary">{mode === "deployment" ? "Rebuild" : "Publish"}</Button>
           </>
         }
       />

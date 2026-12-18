@@ -6,6 +6,7 @@ const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(reso
 type Run = {
   backend: CmsBackend;
   destinations: SitePublishing["destinations"];
+  environments?: SitePublishing["environments"];
   targets: PublishTarget[];
   /** An empty array reviews an empty queue. Omit only for an explicit rebuild. */
   reviewed?: ReviewedRecord[];
@@ -20,7 +21,7 @@ export type PublicationResult =
   | { ok: false; completed: PublishTarget[]; target: PublishTarget; reason: string; retry: "publish" | "deployment" | null };
 
 async function confirmBuild(publishing: CmsPublishingAdapter, target: PublishTarget, trigger: SiteDeployTrigger, wait: typeof sleep) {
-  let id: string | undefined;
+  let id = trigger.deploymentId;
   let failures = 0;
   for (let attempt = 0; attempt < 80 && failures < 3; attempt += 1) {
     await wait(attempt === 0 ? 1200 : 2500);
@@ -42,7 +43,7 @@ async function confirmBuild(publishing: CmsPublishingAdapter, target: PublishTar
 }
 
 /**
- * Each destination has its own content revision, deploy hook and status lookup.
+ * Each destination has its own content revision, build and status lookup.
  * Stage first so that a failed or inconclusive build cannot promote the queue.
  * A later production publish must still match the original review.
  */
@@ -57,19 +58,21 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
   for (const target of targets) {
     if (!publishing || !destinations?.[target]) return { ok: false, completed, target, reason: unavailable, retry };
     run.onProgress(target, "preparing");
+    const version = run.environments?.[target]?.version;
     let revision: string | undefined;
     try {
       const current = await publishing.get();
       // Older API versions ignore unknown body keys. Require opt-in before
       // sending any mutation, and never substitute a newly attached domain.
-      if (targets.some((key) => !destinations[key] || current.destinations?.[key] !== destinations[key])) {
+      if (targets.some((key) => !destinations[key] || current.destinations?.[key] !== destinations[key] ||
+        current.environments?.[key]?.version !== run.environments?.[key]?.version)) {
         return { ok: false, completed, target, reason: unavailable, retry };
       }
       if (reviewed) {
         if (completed.length === 0 && await run.beforePublish?.() === false) {
           throw new Error("Save or resolve the open record before publishing.");
         }
-        const result = await backend.data.publishQueued(undefined, reviewed, target);
+        const result = await backend.data.publishQueued(undefined, reviewed, target, version);
         revision = result.revision;
         if (target === "production" && result.published > 0) run.onPublished?.();
       }
@@ -79,7 +82,7 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
 
     run.onProgress(target, "building");
     try {
-      const trigger = await publishing.deploy(revision, target);
+      const trigger = await publishing.deploy(revision, target, version);
       if (!trigger.triggered) return { ok: false, completed, target, reason: "The build could not start.", retry: "deployment" };
       const status = await confirmBuild(publishing, target, trigger, run.wait ?? sleep);
       if (status === "unconfirmed") {

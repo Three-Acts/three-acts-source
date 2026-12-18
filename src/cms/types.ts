@@ -8,27 +8,45 @@ export * from "@three-acts/authoring/cms";
 import type {
   CmsBackend as SharedBackend,
   CmsDataAdapter as SharedData,
-  CmsPublishingAdapter as SharedPublishing,
+  SiteDomain,
+  SiteDomainAction,
   PublishBody as SharedPublishBody,
   ReviewedRecord,
   SiteDeployStatusQuery as SharedStatusQuery,
   SiteDeployStatus,
-  SiteDeployTrigger,
+  SiteDeployTrigger as SharedTrigger,
   SitePublishing as SharedSitePublishing
 } from "@three-acts/authoring/cms";
 
 export type PublishTarget = "staging" | "production";
-export type PublishBody = SharedPublishBody & { target?: PublishTarget };
+export type PublishBody = SharedPublishBody & { version?: string; target?: PublishTarget };
 export type SiteDeployStatusQuery = SharedStatusQuery & { target?: PublishTarget };
+export type PublishingEnvironment = {
+  /** Vercel project domains, including its managed vercel.app address. */
+  domains: SiteDomain[];
+  repository: string | null;
+  branch: string | null;
+  /** Opaque guard against changing the reviewed project, branch or address. */
+  version: string;
+  issue?: string;
+};
+
+export type SiteDeployTrigger = SharedTrigger & { deploymentId?: string };
 export type SitePublishing = SharedSitePublishing & {
+  environments?: Partial<Record<PublishTarget, PublishingEnvironment>>;
   destinations?: Record<PublishTarget, string | null>;
 };
 export type CmsDataAdapter = Omit<SharedData, "publishQueued"> & {
-  publishQueued: (collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget) => ReturnType<SharedData["publishQueued"]>;
+  publishQueued: (collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget, version?: string) => ReturnType<SharedData["publishQueued"]>;
 };
-export type CmsPublishingAdapter = Omit<SharedPublishing, "get" | "deploy" | "deployStatus"> & {
+export type CmsPublishingAdapter = {
   get: () => Promise<SitePublishing>;
-  deploy: (revision?: string, target?: PublishTarget) => Promise<SiteDeployTrigger>;
+  addDomain: (name: string, target?: PublishTarget) => Promise<SitePublishing>;
+  domainAction: (name: string, action: SiteDomainAction, target?: PublishTarget) => Promise<SitePublishing>;
+  removeDomain: (name: string, target?: PublishTarget) => Promise<SitePublishing>;
+  branches: (target: PublishTarget) => Promise<string[]>;
+  setBranch: (target: PublishTarget, branch: string, version: string) => Promise<SitePublishing>;
+  deploy: (revision?: string, target?: PublishTarget, version?: string) => Promise<SiteDeployTrigger>;
   deployStatus: (query: SiteDeployStatusQuery) => Promise<SiteDeployStatus>;
 };
 export type CmsBackend = Omit<SharedBackend, "data" | "publishing"> & {
