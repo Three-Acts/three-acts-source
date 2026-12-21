@@ -8,6 +8,8 @@ import { formatDateTime } from "./format";
  * Vercel setup. Kept apart from the components so the copy can be read and
  * tested in one place.
  */
+export const launchCopyNotice = "The main site shows content bundled with the website code. Your first CMS publish to Production replaces that content.";
+
 export type PublishToast =
   | { kind: "starting"; mode: "publish" | "rebuild" }
   | { kind: "preparing" | "building"; target: PublishTarget }

@@ -7,7 +7,7 @@ import { useCmsConnection } from "../../cms/backend-context";
 import { describeCmsError } from "../../cms/errors";
 import type { SiteDomain, SiteDomainAction, SitePublishing } from "../../cms/types";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
-import { domainNote, lastPublishText, primaryImpact, removalImpact } from "../../lib/publishing-copy";
+import { domainNote, lastPublishText, launchCopyNotice, primaryImpact, removalImpact } from "../../lib/publishing-copy";
 import { destinationUrl } from "../workspace/publish-review-data";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { Button, ConfirmDialog, eyebrowClass, IconButton, Input, ScrollArea, Tooltip, useToast } from "../atoms";
@@ -268,6 +268,7 @@ export function PublishingSettings() {
         </EditorSection>
 
         <EditorSection title="Production">
+          {info.homepageSource === "launch" ? <p className="m-0 mb-3 text-ui text-cms-text">{launchCopyNotice}</p> : null}
           {productionUrl ? (
             <FactList>
               <SiteAddress addressRef={productionAddress} url={productionUrl} />
@@ -285,7 +286,7 @@ export function PublishingSettings() {
                 )}
               </Fact>
               <Fact label="Last published">
-                <span className="tabular-nums">{info.connected && !info.lastPublish ? "Unconfirmed" : lastPublishText(info.lastPublish)}</span>
+                <span className="tabular-nums">{info.homepageSource === "launch" ? "No CMS publication yet" : info.connected && !info.lastPublish ? "Unconfirmed" : lastPublishText(info.lastPublish)}</span>
               </Fact>
             </FactList>
           ) : info.domainSettings?.verificationOrigin !== undefined && info.domains.some((domain) => domain.primary && domain.status === "valid") ? (

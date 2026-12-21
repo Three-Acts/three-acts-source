@@ -143,6 +143,7 @@ export function SiteTopBar({ localReview, onOpenRecord, onOpenWorkspace, onPrevi
         ) : null}
       </Bar>
       <PublishReview
+        homepageSource={info?.homepageSource}
         localReview={info?.localSchedule ? localReview : undefined}
         destinations={destinations}
         initialTargets={review.initialTargets}
