@@ -4,6 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useCmsBackend } from "../../cms/backend-context";
 import type { PublishTarget, ReviewedRecord } from "../../cms/types";
 import { describeCmsError } from "../../cms/errors";
+import { launchCopyNotice } from "../../lib/publishing-copy";
 import { cn } from "../../lib/class-names";
 import { BareIconButton, Button, Checkbox, Counter, focusRing, insetFocusRing, PopoverFooter, PopoverHeader, PopoverPopup, ScrollArea } from "../atoms";
 import { collectionArea } from "../site/site-areas";
@@ -21,6 +22,7 @@ export type PublishDestination = {
 };
 
 type PublishReviewProps = {
+  homepageSource?: "launch";
   localReview?: LocalReviewActions;
   destinations: PublishDestination[];
   initialTargets?: PublishTarget[];
@@ -100,7 +102,7 @@ export function PublishReview(props: PublishReviewProps) {
   return <DestinationReview {...props} />;
 }
 
-function DestinationReview({ destinations, initialTargets = ["staging"], mode, onClose, onConfirm, onOpenRecord, open }: PublishReviewProps) {
+function DestinationReview({ homepageSource, destinations, initialTargets = ["staging"], mode, onClose, onConfirm, onOpenRecord, open }: PublishReviewProps) {
   const { data } = useCmsBackend();
   const [review, setReview] = useState<QueueReview>({ state: "loading" });
   const [revision, setRevision] = useState(0);
@@ -179,6 +181,10 @@ function DestinationReview({ destinations, initialTargets = ["staging"], mode, o
               {reason ? <span className="ml-auto text-right text-cms-subtle">{reason}</span> : null}
             </div>
           ))}
+          {homepageSource === "launch" ? <p className="m-0 mt-2 text-cms-muted">{launchCopyNotice}</p> : null}
+          {mode === "publish" && review.state === "ready" && review.changes.length > 0 && options.some(option => option.id === "staging" && !option.reason) ? (
+            <p className="m-0 mt-2 text-cms-muted">Publishing to Staging keeps changes in the queue until you publish to Production.</p>
+          ) : null}
         </section>
         {mode === "deployment" ? (
           <Popover.Description className="m-0 border-t border-cms-line p-3 text-cms-muted">Rebuild with the last published content.</Popover.Description>

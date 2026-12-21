@@ -1,4 +1,4 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import { useState, type MouseEventHandler, type ReactNode } from "react";
 import { GlobeIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { websiteHost } from "../../lib/format";
@@ -27,6 +27,15 @@ const cardClass = cn(
 );
 
 
+function Thumbnail({ src, large }: { src?: string; large?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <DashboardIcon name={large ? "monitor-32" : "monitor"} />;
+  return (
+    <img alt="" className="size-full object-cover object-top" decoding="async" loading="lazy"
+      onError={() => setFailed(true)} referrerPolicy="no-referrer" src={src} />
+  );
+}
+
 /** A client workspace or a site on the dashboard, as a grid card or a list row. */
 export function DirectoryCard(props: DirectoryCardProps) {
   const { detail, href, menu, name, onOpen, view } = props;
@@ -34,7 +43,7 @@ export function DirectoryCard(props: DirectoryCardProps) {
   const mark = props.kind === "workspace"
     ? <Avatar name={name} shape="workspace" size={view === "grid" ? "md" : "lg"} src={props.logoUrl} />
     : view === "list"
-      ? <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-cms border border-cms-line-strong bg-cms-raised text-cms-muted">{props.previewImageUrl ? <img alt="" className="size-full object-cover" src={props.previewImageUrl} /> : <DashboardIcon name="monitor" />}</span>
+      ? <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-cms border border-cms-line-strong bg-cms-raised text-cms-muted"><Thumbnail key={props.previewImageUrl} src={props.previewImageUrl} /></span>
       : <Avatar name={name} shape="workspace" size="md" />;
 
   const text = (
@@ -75,13 +84,13 @@ export function DirectoryCard(props: DirectoryCardProps) {
         <div className="grid aspect-[336/212] grid-cols-2 content-start gap-1 border-b border-cms-line-strong bg-cms-raised p-1">
           {props.tiles.slice(0, 4).map((image, index) => (
             <span className="grid aspect-[13/8] place-items-center overflow-hidden rounded-cms-sm bg-cms-surface text-cms-muted" key={index}>
-              {image ? <img alt="" className="size-full object-cover" src={image} /> : <DashboardIcon name="monitor" />}
+              <Thumbnail key={image} src={image} />
             </span>
           ))}
         </div>
       ) : (
         <div className="grid aspect-[336/210] place-items-center overflow-hidden border-b border-cms-line-strong bg-cms-raised text-cms-muted">
-          {props.previewImageUrl ? <img alt="" className="size-full object-cover" src={props.previewImageUrl} /> : <DashboardIcon name="monitor-32" />}
+          <Thumbnail key={props.previewImageUrl} large src={props.previewImageUrl} />
         </div>
       )}
       <div className="flex items-center gap-3 px-3 py-2">

@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRightIcon, CopyIcon, GlobeIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, ImageIcon, GlobeIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
 import type { AuthUser } from "@three-acts/sdk/auth";
 import type { MeView, WorkspaceCapabilities } from "@three-acts/authoring/agency";
 import type { AgencyClient } from "../cms/agency-client";
 import { copyText } from "../lib/copy-text";
+import { siteThumbnail } from "../lib/site-thumbnail";
 import { websiteHost } from "../lib/format";
 import type { ClientSite, ClientWorkspace } from "../cms/resolve-backend";
 import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, sitePath, workspacePath, workspaceTabPath, type WorkspaceTab } from "../cms/workspace-paths";
@@ -116,6 +117,18 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const [unread, setUnread] = useState(me?.unreadNotifications ?? 0);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<DirectoryView>(storedView);
+  const [stagingPreview, setStagingPreview] = useState<string>();
+  const [refresh, setRefresh] = useState(0);
+  const [siteRefresh, setSiteRefresh] = useState<Record<string, number>>({});
+  useEffect(() => {
+    // Recheck deployment aliases when returning from a build or publish.
+    const onFocus = () => {
+      const now = Date.now();
+      setRefresh(previous => now - previous >= 30_000 ? now : previous);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
   const newWorkspace = useDialog(canCreateWorkspace);
   const canAddSite = canAddSiteHere && workspace?.setup?.allowed !== false;
   const newSite = useDialog<string>(canAddSite);
@@ -398,10 +411,11 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
                 <ul aria-label={`Sites in ${project?.name ?? workspace.name}`} className={listClass(view)}>
                   {sites.map((site) => {
                     const href = sitePath(workspace.slug, site.slug);
+                    const thumbnail = siteThumbnail(site, stagingPreview === href, Math.max(refresh, siteRefresh[href] ?? 0));
                     const legacyProject = legacyProjects.get(site.projectKey ?? site.slug);
                     return (
                       <DirectoryCard
-                        detail={retrying === site.slug || site.hosting?.state === "working" ? "Setting up hosting…" : site.hosting?.state === "reconcile" ? "Hosting needs review" : site.hosting?.state === "failed" ? "Setup paused · " + site.hosting.step : site.siteUrl ? websiteHost(site.siteUrl) : "CMS only"}
+                        detail={thumbnail.staging && thumbnail.siteUrl ? "Staging · " + websiteHost(thumbnail.siteUrl) : retrying === site.slug || site.hosting?.state === "working" ? "Setting up hosting…" : site.hosting?.state === "reconcile" ? "Hosting needs review" : site.hosting?.state === "failed" ? "Setup paused · " + site.hosting.step : site.siteUrl ? websiteHost(site.siteUrl) : "CMS only"}
                         href={href}
                         key={site.slug}
                         kind="site"
@@ -412,6 +426,8 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
                               ...(canAddSite && site.hosting?.state === "failed" ? [{ label: "Retry setup", icon: <ArrowRightIcon aria-hidden="true" size={13} />, disabled: Boolean(retrying), onSelect: () => void resume(workspace, site) }] : []),
                               ...(site.hosting?.repository ? [{ label: "Open GitHub repository", icon: <GlobeIcon aria-hidden="true" size={13} />, onSelect: () => window.open(site.hosting?.repository, "_blank", "noopener") }] : []),
                               ...(site.hosting?.stagingUrl && site.hosting.state === "ready" ? [{ label: "Visit staging", icon: <GlobeIcon aria-hidden="true" size={13} />, onSelect: () => window.open(site.hosting?.stagingUrl, "_blank", "noopener") }] : []),
+                              ...(thumbnail.canSwitch ? [{ label: thumbnail.staging ? "Show main thumbnail" : "Show staging thumbnail", icon: <ImageIcon aria-hidden="true" size={13} />, onSelect: () => setStagingPreview(thumbnail.staging ? undefined : href) }] : []),
+                              ...(thumbnail.generated ? [{ label: "Refresh thumbnail", icon: <ArrowsClockwiseIcon aria-hidden="true" size={13} />, onSelect: () => { const now = Date.now(); setSiteRefresh(current => ({ ...current, [href]: now })); } }] : []),
                               { label: "Visit website", icon: <GlobeIcon aria-hidden="true" size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && window.open(site.siteUrl, "_blank", "noopener") },
                               { label: "Copy website address", icon: <CopyIcon aria-hidden="true" size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && void copyAddress(site.siteUrl) },
                               { label: "Site settings", icon: <SlidersHorizontalIcon aria-hidden="true" size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) },
@@ -423,8 +439,8 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
                           />
                         )}
                         name={site.name}
-                        previewImageUrl={site.previewImageUrl}
-                        siteUrl={site.siteUrl}
+                        previewImageUrl={thumbnail.src}
+                        siteUrl={thumbnail.siteUrl}
                         view={view}
                       />
                     );
@@ -480,7 +496,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
                   menu={<CardMenu items={items} label={`${item.name} actions`} />}
                   name={item.name}
                   onOpen={linkClick(href, navigate)}
-                  tiles={item.sites.map((site) => site.previewImageUrl)}
+                  tiles={item.sites.map((site) => siteThumbnail(site, false, refresh).src)}
                   view={view}
                 />
               );

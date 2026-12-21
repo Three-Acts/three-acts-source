@@ -21,6 +21,7 @@ export type PublishTarget = "staging" | "production";
 export type PublishBody = SharedPublishBody & { target?: PublishTarget };
 export type SiteDeployStatusQuery = SharedStatusQuery & { target?: PublishTarget };
 export type SitePublishing = SharedSitePublishing & {
+  homepageSource?: "launch";
   destinations?: Record<PublishTarget, string | null>;
 };
 export type CmsDataAdapter = Omit<SharedData, "publishQueued"> & {
