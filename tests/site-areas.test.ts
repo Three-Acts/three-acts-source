@@ -16,6 +16,27 @@ for (const collection of collectionRegistry.filter((entry) => !entry.settingsVie
 }
 
 describe("site areas", () => {
+  it("keeps the CMS empty until a site collection is registered, even when settings are available", async () => {
+    const items = collectionRegistry.filter(item => item.settingsView)
+      .map(item => ({ ...item, count: 0, queuedCount: 0 }));
+    const data = { async listCollections() { return [...items]; } } as CmsDataAdapter;
+    const { actions, store, views } = createWorkspaceController({ data, storage: {} as CmsStorageAdapter });
+    actions.collections.load();
+    await new Promise<void>(resolve => setImmediate(resolve));
+    const empty = views.collections(store.get());
+    assert.equal(empty.active, undefined);
+    assert.equal(empty.activeId, "");
+    assert.equal(empty.isLoading, false);
+    assert.equal(store.get().list.isLoading, false);
+    assert.deepEqual(empty.groups, []);
+    assert.deepEqual(empty.settingsCollections.map(item => item.settingsView).sort(), ["media", "pages", "redirects", "site"]);
+    items.push({ ...collectionRegistry.find(item => item.id === "authors")!, id: "custom-speakers", label: "Speakers", count: 0, queuedCount: 0 });
+    await actions.collections.refresh();
+    const refreshed = views.collections(store.get());
+    assert.equal(refreshed.active?.id, "custom-speakers");
+    assert.deepEqual(refreshed.groups.flatMap(group => group.collections.map(item => item.id)), ["custom-speakers"]);
+  });
+
   it("keeps initial registry failures available for retry and leaves confirmed collections in place on later errors", async () => {
     let offline = true;
     const items = collectionRegistry.filter(({ id }) => id === "media-library" || id === "articles")

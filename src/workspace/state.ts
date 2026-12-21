@@ -196,7 +196,7 @@ export function updateSlice<K extends keyof WorkspaceState>(state: WorkspaceStat
  */
 export function createSelectors(resolveReference?: ReferenceLabelResolver) {
   const activeCollection = memoizeOne((items: CmsCollectionSummary[], activeId: string) =>
-    items.find((collection) => collection.id === activeId) ?? items[0]
+    items.find((collection) => collection.id === activeId)
   );
 
   const filteredRecords = memoizeOne(
