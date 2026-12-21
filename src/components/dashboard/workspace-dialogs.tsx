@@ -1,6 +1,8 @@
-import { useId, useState, type FormEvent } from "react";
+import type { AgencyClient, SiteAvailability, SiteInput } from "../../cms/agency-client";
+import type { ClientWorkspace } from "../../cms/resolve-backend";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { slugify } from "@three-acts/authoring/agency";
-import { FormField, Input, Modal, Select } from "../atoms";
+import { Button, FormField, Input, Modal, Select } from "../atoms";
 import { DialogFooter, DialogForm } from "./dialog-form";
 import { useDialogForm } from "./use-dialog-form";
 
@@ -150,17 +152,18 @@ function RenameNamedDialog({ current, entity, onClose, onFailure, open, rename }
 type ProjectChoice = { key: string; name: string; legacy: boolean };
 
 type NewSiteDialogProps = {
-  create: (input: { name: string; slug: string; siteUrl?: string; projectKey?: string }) => Promise<void>;
+  availability?: AgencyClient["availability"];
+  create: (input: SiteInput) => Promise<void>;
   initialProjectKey?: string;
   projects?: readonly ProjectChoice[];
   onClose: () => void;
   onFailure: (name: string, retry: () => void) => void;
   open: boolean;
-  workspace: { name: string; slug: string };
+  workspace: Pick<ClientWorkspace, "name" | "slug" | "setup"> & { key?: string };
 };
 
 /** Add a site to a client workspace. A site without a website yet reads “CMS only”. */
-export function NewSiteDialog({ create, initialProjectKey, onClose, onFailure, open, projects, workspace }: NewSiteDialogProps) {
+export function NewSiteDialog({ availability, create, initialProjectKey, onClose, onFailure, open, projects, workspace }: NewSiteDialogProps) {
   const formId = useId();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -169,13 +172,32 @@ export function NewSiteDialog({ create, initialProjectKey, onClose, onFailure, o
   const [project, setProject] = useState(initialProjectKey ?? "");
   const projectOptions = (projects ?? []).filter(({ legacy }) => !legacy).map(({ key, name }) => ({ label: name, value: key }));
   const projectKey = projectOptions.some(({ value }) => value === project) ? project : undefined;
+  const [attempt, setAttempt] = useState(0);
+  const [checked, setChecked] = useState<{ key: string; result?: SiteAvailability }>();
+  const managed = Boolean(workspace.setup);
+  const valid = SLUG.test(slug) && slug.length <= 48;
+  const key = JSON.stringify([workspace.key, slug, projectKey, attempt]);
+  const check = checked?.key === key ? checked : undefined;
+  const result = check?.result;
+  useEffect(() => {
+    if (!open || !managed || !valid || !workspace.key || !availability) return;
+    const workspaceKey = workspace.key;
+    let current = true;
+    const timer = setTimeout(() => {
+      availability(workspaceKey, slug, projectKey).then(
+        result => { if (current) setChecked({ key, result }); },
+        () => { if (current) setChecked({ key }); }
+      );
+    }, 400);
+    return () => { current = false; clearTimeout(timer); };
+  }, [open, managed, valid, workspace.key, availability, key, slug, projectKey]);
   const website = siteUrl.trim() && siteUrl.trim() !== "https://" ? siteUrl.trim() : undefined;
   const form = useDialogForm({
     fields: SITE_FIELDS,
     submit: () => create({
       name: name.trim(),
       slug,
-      ...(website ? { siteUrl: website } : {}),
+      ...(managed && result ? { confirm: true, visibility: result.visibility } : website ? { siteUrl: website } : {}),
       ...(projectKey ? { projectKey } : {})
     }),
     onDone: () => onClose(),
@@ -185,6 +207,7 @@ export function NewSiteDialog({ create, initialProjectKey, onClose, onFailure, o
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!SLUG.test(slug)) return form.setErrors({ slug: SLUG_HINT });
+    if (managed && !result?.available) return;
     if (website && !/^https:\/\/[^\s/]+\.[^\s/]+\/?$/.test(website) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(website)) {
       return form.setErrors({ siteUrl: "Enter the full address, starting with https://" });
     }
@@ -192,7 +215,7 @@ export function NewSiteDialog({ create, initialProjectKey, onClose, onFailure, o
   }
 
   return (
-    <Modal className="w-110" footer={<DialogFooter busy={form.busy} busyLabel="Creating…" canSubmit={Boolean(name.trim() && slug)} formId={formId} onCancel={onClose} submitLabel="Create site" />} onClose={onClose} open={open} title={`New site in ${workspace.name}`}>
+    <Modal className="w-110" footer={<DialogFooter busy={form.busy} busyLabel="Creating…" canSubmit={Boolean(name.trim() && slug && (!managed || result?.available))} formId={formId} onCancel={onClose} submitLabel={managed ? "Create site and repo" : "Create site"} />} onClose={onClose} open={open} title={`New site in ${workspace.name}`}>
       <DialogForm busy={form.busy} busyLabel="Creating…" formId={formId} onSubmit={submit}>
         {projectOptions.length ? (
           <FormField className="mb-0" error={form.errors.projectKey} label="Project">
@@ -234,7 +257,39 @@ export function NewSiteDialog({ create, initialProjectKey, onClose, onFailure, o
             value={slug}
           />
         </FormField>
-        <FormField className="mb-0" description={form.errors.siteUrl ? undefined : "Leave empty if the site isn’t live yet. Its card then reads “CMS only”."} error={form.errors.siteUrl} label="Website address">
+        {managed ? (
+          <div aria-live="polite" className="flex min-w-0 flex-col gap-1.5 rounded-cms-lg border border-cms-line-strong px-3 py-2.5 text-ui text-cms-subtle [overflow-wrap:anywhere]">
+            {form.busy ? <span>Connecting GitHub and both Vercel projects…</span>
+              : !valid ? <span>{slug ? "Use up to 48 lowercase letters, numbers and single hyphens." : "Enter a site name to check GitHub and Vercel."}</span>
+              : !check ? <span>Checking Source, GitHub and Vercel…</span>
+              : !result ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Couldn’t check this address.</span>
+                  <Button onClick={() => setAttempt(n => n + 1)} type="button">Try again</Button>
+                </div>
+              ) : !result.available ? (
+                <>
+                  <span className="text-cms-text">Already in use on {[
+                    !result.checks.source && "Source", !result.checks.github && "GitHub",
+                    !result.checks.vercel && "Vercel", !result.checks.domain && "vercel.app"
+                  ].filter(Boolean).join(", ")}.</span>
+                  {result.alternative ? <Button className="max-w-full self-start" type="button" onClick={() => {
+                    setSlug(result.alternative!);
+                    setSlugEdited(true);
+                    form.setErrors({});
+                  }}>Use {result.alternative}</Button> : <span>Try another address. Your site name can stay the same.</span>}
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-cms-text">Available · {result.visibility === "public" ? "Public" : "Private"} GitHub repository</span>
+                  <span>{result.org}/{slug}</span>
+                  <span>Website · {slug}.vercel.app</span>
+                  <span>Staging · {slug}-staging.vercel.app</span>
+                  {result.visibility === "public" ? <span>Anyone can see the code and commit history.</span> : null}
+                </>
+              )}
+          </div>
+        ) : <FormField className="mb-0" description={form.errors.siteUrl ? undefined : "Leave empty if the site isn’t live yet. Its card then reads “CMS only”."} error={form.errors.siteUrl} label="Website address">
           <Input
             disabled={form.busy}
             inputMode="url"
@@ -246,7 +301,7 @@ export function NewSiteDialog({ create, initialProjectKey, onClose, onFailure, o
             type="url"
             value={siteUrl}
           />
-        </FormField>
+        </FormField>}
       </DialogForm>
     </Modal>
   );

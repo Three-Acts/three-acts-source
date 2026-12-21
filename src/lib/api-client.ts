@@ -8,11 +8,14 @@ const baseUrl = import.meta.env?.VITE_API_URL;
 const onUnauthorized = (token: string) => clearRejectedSession(sessionStore, token);
 const client = createApiClient({ baseUrl, getAuthToken: sessionStore.getToken, onUnauthorized });
 
+const setup = createApiClient({ baseUrl, getAuthToken: sessionStore.getToken, onUnauthorized, timeoutMs: 90_000 });
+
 export const apiFetch: ApiFetch = (path, init) => {
   if (isEditorLocked() && !path.startsWith("/auth/") && path !== "/cms/workspaces") {
     return Promise.reject(new ApiRequestError("api", "unauthorized", "Sign in to continue editing.", 401));
   }
-  return client.apiFetch(path, init);
+  const provisioning = init?.method === "POST" && /^\/cms\/agency\/workspaces\/[^/]+\/sites(\/availability|\/[^/]+\/provision)?$/.test(path);
+  return (provisioning ? setup : client).apiFetch(path, init);
 };
 
 export function createSiteApiFetch(workspace: string, site: string, editorId: string): ApiFetch {

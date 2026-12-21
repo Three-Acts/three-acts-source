@@ -117,7 +117,8 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const [query, setQuery] = useState("");
   const [view, setView] = useState<DirectoryView>(storedView);
   const newWorkspace = useDialog(canCreateWorkspace);
-  const newSite = useDialog<string>(canAddSiteHere);
+  const canAddSite = canAddSiteHere && workspace?.setup?.allowed !== false;
+  const newSite = useDialog<string>(canAddSite);
   const newProject = useDialog(canAddSiteHere);
   const renameProject = useDialog<{ key: string; name: string }>(canAddSiteHere);
   const inviteDialog = useDialog(Boolean(workspace?.capabilities.invite));
@@ -155,8 +156,8 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   useEffect(() => {
     if (window.location.hash !== "#new-site" || directory.status !== "ready") return;
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    if (canAddSiteHere) showNewSite();
-  }, [canAddSiteHere, directory.status, showNewSite]);
+    if (canAddSite) showNewSite();
+  }, [canAddSite, directory.status, showNewSite]);
   // Each notice toasts once, even when React runs the effect twice in development.
   const shownNotice = useRef<DashboardNotice>(undefined);
   useEffect(() => {
@@ -189,6 +190,33 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const failed = directory.status === "error";
 
   const replace = (next: DirectoryWorkspace) => updateWorkspaces((current) => current.map((item) => item.key === next.key ? { ...item, ...next } : item));
+
+  const [retrying, setRetrying] = useState<string>();
+  function showSetup(next: DirectoryWorkspace, slug: string) {
+    replace(next);
+    const site = next.sites.find(s => s.slug === slug);
+    if (!site?.hosting) return false;
+    if (site.hosting.state === "ready") {
+      toast.push({ tone: "success", title: site.name + " connected", description: "GitHub is linked. Vercel is building the website and staging site.", duration: 6500 });
+    } else if (site.hosting.state === "reconcile") {
+      toast.push({ tone: "warning", title: "Website saved. Hosting needs review.", description: "Ask your agency to check the last provider request before continuing.", duration: 9000 });
+    } else {
+      toast.push({ tone: "warning", title: "Website saved. Setup paused at " + site.hosting.step + ".", description: "Choose Retry setup in the site menu to continue.", duration: 9000 });
+    }
+    return true;
+  }
+
+  async function resume(target: DirectoryWorkspace, site: ClientSite) {
+    if (!agency.retrySetup || retrying) return;
+    setRetrying(site.slug);
+    try {
+      showSetup(await agency.retrySetup(target.key, site.slug), site.slug);
+    } catch {
+      failure("Setup couldn’t resume", () => void resume(target, site), "Refresh this workspace to check the latest status.");
+    } finally {
+      setRetrying(undefined);
+    }
+  }
 
   async function deleteWorkspace(target: DirectoryWorkspace) {
     try {
@@ -311,8 +339,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     const sections = workspace ? siteSections(workspace, query) : [];
     const legacyProjects = new Map(workspace?.projects?.filter(({ legacy }) => legacy).map((project) => [project.key, project]));
     const showStandaloneHeading = Boolean(workspace?.projects?.some(({ legacy }) => !legacy));
-    const canAddSite = Boolean(workspace?.capabilities.manageSites);
-    const canManageProjects = canAddSite && workspace?.projects !== undefined;
+    const canManageProjects = canAddSiteHere && workspace?.projects !== undefined;
     const hasSitesOrProjects = Boolean(workspace?.sites.length || workspace?.projects?.length);
     const searchLabel = workspace?.projects === undefined ? "Find a site" : "Find a site or project";
     content = (
@@ -374,7 +401,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
                     const legacyProject = legacyProjects.get(site.projectKey ?? site.slug);
                     return (
                       <DirectoryCard
-                        detail={site.siteUrl ? websiteHost(site.siteUrl) : "CMS only"}
+                        detail={retrying === site.slug || site.hosting?.state === "working" ? "Setting up hosting…" : site.hosting?.state === "reconcile" ? "Hosting needs review" : site.hosting?.state === "failed" ? "Setup paused · " + site.hosting.step : site.siteUrl ? websiteHost(site.siteUrl) : "CMS only"}
                         href={href}
                         key={site.slug}
                         kind="site"
@@ -382,10 +409,13 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
                           <CardMenu
                             items={[
                               { label: "Open CMS", icon: <ArrowRightIcon aria-hidden="true" size={13} />, onSelect: () => window.location.assign(href) },
+                              ...(canAddSite && site.hosting?.state === "failed" ? [{ label: "Retry setup", icon: <ArrowRightIcon aria-hidden="true" size={13} />, disabled: Boolean(retrying), onSelect: () => void resume(workspace, site) }] : []),
+                              ...(site.hosting?.repository ? [{ label: "Open GitHub repository", icon: <GlobeIcon aria-hidden="true" size={13} />, onSelect: () => window.open(site.hosting?.repository, "_blank", "noopener") }] : []),
+                              ...(site.hosting?.stagingUrl && site.hosting.state === "ready" ? [{ label: "Visit staging", icon: <GlobeIcon aria-hidden="true" size={13} />, onSelect: () => window.open(site.hosting?.stagingUrl, "_blank", "noopener") }] : []),
                               { label: "Visit website", icon: <GlobeIcon aria-hidden="true" size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && window.open(site.siteUrl, "_blank", "noopener") },
                               { label: "Copy website address", icon: <CopyIcon aria-hidden="true" size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && void copyAddress(site.siteUrl) },
                               { label: "Site settings", icon: <SlidersHorizontalIcon aria-hidden="true" size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) },
-                              ...(canAddSite ? [{ label: "Manage capabilities…", icon: <SlidersHorizontalIcon aria-hidden="true" size={13} />, onSelect: () => featureDialog.show({ workspaceKey: workspace.key, site }) }] : []),
+                              ...(canAddSiteHere ? [{ label: "Manage capabilities…", icon: <SlidersHorizontalIcon aria-hidden="true" size={13} />, onSelect: () => featureDialog.show({ workspaceKey: workspace.key, site }) }] : []),
                               ...(canManageProjects && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon aria-hidden="true" size={13} />, onSelect: () => renameProject.show(legacyProject) }] : []),
                               ...(workspace.capabilities.manageSites ? [{ label: "Remove site…", icon: <TrashIcon aria-hidden="true" size={13} />, danger: true, onSelect: () => removeDialog.show(site) }] : [])
                             ]}
@@ -521,8 +551,10 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
       ) : null}
       {workspace ? (
         <NewSiteDialog
+          availability={agency.availability}
           create={async (input) => {
-            replace(await agency.createSite(workspace.key, input));
+            const next = await agency.createSite(workspace.key, input);
+            if (showSetup(next, input.slug)) return;
             settled(`${input.name} couldn’t be created`);
             toast.push({ tone: "success", title: `${input.name} added`, description: "Open it to start adding content.", duration: 6000 });
           }}

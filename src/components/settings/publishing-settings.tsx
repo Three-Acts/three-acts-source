@@ -261,7 +261,7 @@ export function PublishingSettings() {
         <EditorSection title="Staging">
           <p className="m-0 mb-4 text-ui text-cms-muted">Publish to Staging to share changes for review. They stay in the queue until you publish to Production.</p>
           <FactList>
-            {stageUrl ? <SiteAddress addressRef={stagingAddress} url={stageUrl} /> : <Fact label="Address">Staging isn’t connected yet.</Fact>}
+            {stageUrl ? <SiteAddress addressRef={stagingAddress} url={stageUrl} /> : <Fact label="Address">Staging needs a separate Vercel project. The website address on the dashboard opens the main site.</Fact>}
             {activeTarget === "staging" ? <Fact label="Status"><StatusText spinning tone="pending">Rebuilding</StatusText></Fact> : null}
           </FactList>
           <BuildCheck target="staging" addressRef={stagingAddress} />
@@ -291,7 +291,7 @@ export function PublishingSettings() {
           ) : info.domainSettings?.verificationOrigin !== undefined && info.domains.some((domain) => domain.primary && domain.status === "valid") ? (
             <p className="m-0 text-ui font-medium text-cms-text">Production publishing unavailable</p>
           ) : (
-            <p className="m-0 text-ui text-cms-muted">Verify a custom domain and connect publishing to enable Production.</p>
+            <p className="m-0 text-ui text-cms-muted">{info.connected ? "The main Vercel project is connected. Verify a custom domain to enable Production publishing." : "Connect the website and verify a custom domain to enable Production publishing."}</p>
           )}
           <ProductionReadiness
             addressRef={productionAddress}

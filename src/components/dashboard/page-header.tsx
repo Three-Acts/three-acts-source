@@ -56,7 +56,7 @@ export function PageHeader({ actions, description, kind, loading, mark, search, 
           {title && description ? <p className="m-0 truncate text-ui text-cms-muted">{description}</p> : null}
         </div>
       </div>
-      <div className={cn("flex items-center", kind === "directory" ? "gap-1" : "gap-2")}>
+      <div className={cn("flex items-center", kind === "directory" ? "min-w-0 max-w-full flex-wrap gap-1 gap-y-2" : "gap-2")}>
         {/* Always mounted on a tab so the change is announced; empty, it leaves the flex flow and adds no gap. */}
         {kind === "tab" ? <p aria-live="polite" className="m-0 whitespace-nowrap text-ui text-cms-subtle empty:absolute">{status}</p> : null}
         {search ? (
@@ -64,7 +64,7 @@ export function PageHeader({ actions, description, kind, loading, mark, search, 
             <Input
               aria-label={search.label}
               disabled={searchDisabled}
-              frameClassName="w-60"
+              frameClassName={kind === "directory" ? "w-60 max-w-[calc(100%-4rem)]" : "w-60"}
               onChange={(event) => search.onQuery(event.target.value)}
               placeholder={search.placeholder}
               type="search"
