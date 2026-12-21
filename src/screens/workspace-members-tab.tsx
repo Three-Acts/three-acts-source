@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { PencilLineIcon, PlusIcon, TrashIcon, UserCircleIcon } from "@phosphor-icons/react";
 import type { InvitationView, MembersView, MemberView, WorkspaceRole } from "@three-acts/authoring/agency";
-import type { AgencyClient } from "../cms/agency-client";
+import { EditorAccessDialog } from "../components/dashboard/member-dialogs";
+import type { AgencyClient, EditorAccess } from "../cms/agency-client";
 import { Button, ConfirmDialog } from "../components/atoms";
 import {
   CardMenu,
@@ -63,6 +64,7 @@ export function WorkspaceMembersTab({ agency, navigate, onMemberCount, workspace
   const { state, update: setState, reload } = useMemberList(read, capabilities);
   const [query, setQuery] = useState("");
   const invite = useDialog(canInvite);
+  const accessDialog = useDialog<MemberView & { access?: EditorAccess }>(Boolean(manage && capabilities.editorAccess && agency.setEditorAccess));
   const remove = useDialog<MemberView>(manage);
   const revoke = useDialog<InvitationView>(canInvite);
   const [roleFor, setRoleFor] = useState<MemberView>();
@@ -218,6 +220,9 @@ export function WorkspaceMembersTab({ agency, navigate, onMemberCount, workspace
                   actions={manage && !member.isYou ? (
                     <CardMenu
                       items={[
+                        ...(capabilities.editorAccess && agency.setEditorAccess && member.role === "editor" ? [
+                          { label: "Manage site access", icon: <PencilLineIcon aria-hidden="true" size={13} />, onSelect: () => accessDialog.show(member) }
+                        ] : []),
                         { label: "Change role", icon: <UserCircleIcon aria-hidden="true" size={13} />, onSelect: () => setRoleFor(member) },
                         { label: `Remove from ${workspaceName}…`, icon: <TrashIcon aria-hidden="true" size={13} />, danger: true, onSelect: () => remove.show(member) }
                       ]}
@@ -229,7 +234,7 @@ export function WorkspaceMembersTab({ agency, navigate, onMemberCount, workspace
                   highlighted={roleFor?.id === member.id}
                   key={member.id}
                   name={member.name}
-                  role={roleLabel(member.role)}
+                  role={"access" in member && member.access ? "Editor · Limited" : roleLabel(member.role)}
                   roleRef={(element) => {
                     rows.current.set(member.id, { ...rows.current.get(member.id), role: element });
                   }}
@@ -243,7 +248,7 @@ export function WorkspaceMembersTab({ agency, navigate, onMemberCount, workspace
               ))}
               {invitations.map((invitation) => (
                 <InvitationRow
-                  detail="—"
+                  detail={"access" in invitation && invitation.access ? "Selected sites" : "—"}
                   invitation={invitation}
                   key={invitation.id}
                   onCopy={invitationToasts.copyLink}
@@ -257,6 +262,23 @@ export function WorkspaceMembersTab({ agency, navigate, onMemberCount, workspace
         </MemberTable>
       )}
 
+      {manage && capabilities.editorAccess && agency.setEditorAccess && accessDialog.subject ? (
+        <EditorAccessDialog
+          key={`access-${key}-${accessDialog.key}`}
+          current={accessDialog.subject.access ?? null}
+          name={accessDialog.subject.name}
+          options={workspace}
+          open={accessDialog.open}
+          onClose={accessDialog.hide}
+          onFailure={(error, retry) => failed("Site access couldn’t be saved", error, retry, KEPT_COPY)}
+          save={async access => {
+            if (!accessDialog.subject || !agency.setEditorAccess) return;
+            await agency.setEditorAccess(key, accessDialog.subject.id, access);
+            settled("Site access couldn’t be saved");
+            reload();
+          }}
+        />
+      ) : null}
       {manage ? (
         <RoleMenu
           anchor={roleAnchor}
@@ -271,13 +293,14 @@ export function WorkspaceMembersTab({ agency, navigate, onMemberCount, workspace
 
       {canInvite ? (
         <InviteMemberDialog
+          accessOptions={capabilities.editorAccess ? workspace : undefined}
           invite={async (input) => {
             const sent = await agency.inviteMember(key, input);
             settled("Invitation couldn’t be sent");
             invitationToasts.sent(input.email, sent, { title: `Invitation sent to ${input.email}`, description: memberInvitationSentCopy(workspaceName, input.role) });
             reload();
           }}
-          key={`invite-${invite.key}`}
+          key={`invite-${key}-${invite.key}-${capabilities.editorAccess}`}
           onClose={invite.hide}
           onFailure={(_email, error, retry) => failed("Invitation couldn’t be sent", error, retry, KEPT_COPY)}
           open={invite.open}

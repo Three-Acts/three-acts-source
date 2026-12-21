@@ -47,7 +47,7 @@ import { WorkspaceSettingsTab } from "./workspace-settings-tab";
 const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
-export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities };
+export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true } };
 
 export type WorkspaceDirectory =
   /** `me` is set when the agency store is on: roles, notifications and management. A retry keeps it while the list reloads. */
@@ -548,12 +548,13 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
       ) : null}
       {workspace?.capabilities.invite ? (
         <InviteMemberDialog
+          accessOptions={workspace.capabilities.editorAccess ? workspace : undefined}
           invite={async (input) => {
             const sent = await agency.inviteMember(workspace.key, input);
             settled("Invitation couldn’t be sent");
             invitationToasts.sent(input.email, sent, { title: `Invitation sent to ${input.email}`, description: memberInvitationSentCopy(workspace.name, input.role) });
           }}
-          key={`invite-${inviteDialog.key}`}
+          key={`invite-${workspace.key}-${inviteDialog.key}-${workspace.capabilities.editorAccess}`}
           onClose={inviteDialog.hide}
           onFailure={(_email, error, retry) => actionFailed("Invitation couldn’t be sent", error, retry, KEPT_COPY)}
           open={inviteDialog.open}

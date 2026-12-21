@@ -54,3 +54,35 @@ test("Source preserves the workspace response from a pre-project API", async () 
   assert.deepEqual(await agency.workspaces(), [legacy]);
   assert.equal(await agency.workspace("cedar-house"), legacy);
 });
+
+test("editor invitations apply restrictions immediately and only explicit null restores workspace access", async () => {
+  const requests: unknown[] = [];
+  const agency = createRestAgencyClient(async <T>(path: `/${string}`, init?: RequestInit) => {
+    requests.push([path, init?.method, JSON.parse(String(init?.body))]);
+    return {} as T;
+  });
+  const access = { sites: ["blog"], projects: ["retail"] };
+  const input = { email: "member@example.test", role: "editor" as const };
+  await agency.inviteMember("studio", { ...input, access });
+  await agency.inviteMember("studio", input);
+  await agency.setEditorAccess?.("studio", "person/1", access);
+  await agency.setEditorAccess?.("studio", "person/1", null);
+  assert.deepEqual(requests, [
+    ["/cms/agency/workspaces/studio/invitations/scoped", "POST", { ...input, access }],
+    ["/cms/agency/workspaces/studio/invitations", "POST", input],
+    ["/cms/agency/workspaces/studio/members/person%2F1/access", "PATCH", { access }],
+    ["/cms/agency/workspaces/studio/members/person%2F1/access", "PATCH", { access: null }]
+  ]);
+});
+
+test("a rejected restricted invitation is never retried with wider access", async () => {
+  const requests: string[] = [];
+  const agency = createRestAgencyClient(async path => {
+    requests.push(path);
+    throw new Error("Unsupported");
+  });
+  await assert.rejects(agency.inviteMember("studio", {
+    role: "editor", email: "person@example.test", access: { projects: [], sites: ["blog"] }
+  }), /Unsupported/);
+  assert.deepEqual(requests, ["/cms/agency/workspaces/studio/invitations/scoped"]);
+});
