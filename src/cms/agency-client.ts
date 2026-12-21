@@ -15,6 +15,8 @@ import type {
 } from "@three-acts/authoring/agency";
 import { readFileAsBase64 } from "../lib/read-file";
 
+export type EditorAccess = { projects: string[]; sites: string[] };
+export type WorkspaceInvitation = { email: string; role: WorkspaceRole; access?: EditorAccess };
 export type SettingsPatch = Partial<{ name: string; replyTo: string; teamDomains: string[]; clientsCanInvite: boolean }>;
 export type TeammatePatch = { role?: TeamRole; workspaceKeys?: string[] };
 export type WorkspacePatch = Partial<{ name: string; slug: string; logoUrl: string | null }>;
@@ -59,7 +61,8 @@ export interface AgencyClient {
   updateSiteFeatures(key: string, siteSlug: string, features: readonly SiteFeature[] | null): Promise<SiteFeatureSettings>;
 
   members(key: string): Promise<MembersView>;
-  inviteMember(key: string, input: { email: string; role: WorkspaceRole }): Promise<InvitationSent>;
+  inviteMember(key: string, input: WorkspaceInvitation): Promise<InvitationSent>;
+  setEditorAccess?(key: string, personId: string, access: EditorAccess | null): Promise<{ access: EditorAccess | null }>;
   changeMemberRole(key: string, personId: string, role: WorkspaceRole): Promise<MembersView | null>;
   removeMember(key: string, personId: string): Promise<MembersView | null>;
 
@@ -127,7 +130,9 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
       method: "PATCH", body: JSON.stringify({ features })
     }).then(readSiteFeatureSettings),
     members: (key) => call("GET", `workspaces/${segment(key)}/members`),
-    inviteMember: (key, input) => call("POST", `workspaces/${segment(key)}/invitations`, input),
+    // Never fall back to the older route if a scoped invitation is rejected.
+    inviteMember: (key, input) => call("POST", `workspaces/${segment(key)}/invitations${input.access ? "/scoped" : ""}`, input),
+    setEditorAccess: (key, personId, access) => call("PATCH", `workspaces/${segment(key)}/members/${segment(personId)}/access`, { access }),
     changeMemberRole: (key, personId, role) => call("PATCH", `workspaces/${segment(key)}/members/${segment(personId)}`, { role }),
     removeMember: (key, personId) => call("DELETE", `workspaces/${segment(key)}/members/${segment(personId)}`),
     notifications: () => call("GET", "notifications"),
