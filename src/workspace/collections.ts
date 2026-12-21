@@ -122,19 +122,15 @@ export function createCollections(
         .listCollections()
         .then((items) => {
           if (!active || editor !== editorGeneration() || isEditorLocked()) return;
-          store.set((state) => ({
-            ...state,
-            collections: {
-              ...state.collections,
-              items,
-              loadError: undefined,
-              // Land on a regular collection; settings collections have their own workspace tabs.
-              activeId: state.collections.activeId || (items.find((collection) => !collection.settingsView) ?? items[0])?.id || ""
-            },
-            // Only flip on the records spinner when a collection is actually about
-            // to be fetched — otherwise it never gets cleared when the registry is empty.
-            list: items.length > 0 ? { ...state.list, isLoading: true } : state.list
-          }));
+          store.set((state) => {
+            // Pages, assets and settings have their own screens. A site can have only those.
+            const activeId = state.collections.activeId || items.find((item) => !item.settingsView)?.id || "";
+            return {
+              ...state,
+              collections: { ...state.collections, items, activeId, loadError: undefined },
+              list: { ...state.list, isLoading: Boolean(activeId) }
+            };
+          });
         })
         .catch((error) => {
           if (!active || editor !== editorGeneration() || isEditorLocked()) return;

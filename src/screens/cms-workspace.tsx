@@ -17,6 +17,7 @@ import { useCmsBackend, useCmsConnection } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
 import { Button, ConfirmDialog, focusRing, NavItem, ToastProvider, useToast, ViewportBarrier } from "../components/atoms";
 import { CollectionSidebar, RecordListPane, Toolbar, RecordTable } from "../components/workspace";
+import { EmptyState } from "../components/dashboard/empty-state";
 import { CollectionLoadState } from "../components/workspace/collection-load-state";
 import { SiteRail } from "../components/site/site-rail";
 import { SiteTopBar } from "../components/site/site-top-bar";
@@ -192,6 +193,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const pageSettingsCollection = settingsCollections.find((collection) => collection.settingsView === "pages");
   const settingsCollection = area === "settings" ? siteSettingsCollection : area === "pages" ? pageSettingsCollection : area === "assets" ? mediaCollection : undefined;
   const collectionView = isCollectionArea(area);
+  const emptyCms = area === "cms" && !activeCollection;
   const [retrying, setRetrying] = useState(false);
   const missingSection = !collectionView && !settingsCollection;
   const registryStatus = area === "people" ? undefined
@@ -439,7 +441,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
-        {collectionView && !collectionStatus ? <Sidebar area={area} /> : null}
+        {collectionView && !collectionStatus && !emptyCms ? <Sidebar area={area} /> : null}
 
         {collectionStatus ? (
           <main className="grid flex-1 place-items-center p-8 text-center">
@@ -520,7 +522,17 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         ) : (
           <main className="grid flex-1 place-items-center p-8 text-center">
-            <p className="m-0 text-ui text-cms-subtle">No collections are registered yet. Add one to the Collection Registry to start editing.</p>
+            <div className="w-full max-w-lg">
+              <EmptyState
+                action={<Button onClick={() => {
+                  setRetrying(true);
+                  void actions.collections.refresh().finally(() => setRetrying(false));
+                }}>Refresh collections</Button>}
+                description="Collections will appear here when they’re added to this website."
+                icon="rail-database"
+                title="No collections yet"
+              />
+            </div>
           </main>
         )}
       </div>
