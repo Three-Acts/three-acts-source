@@ -93,7 +93,8 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
         checks.update(check, true);
         return { ok: false, completed, target, reason: "The build could not start.", retry: "deployment" };
       }
-      check = { ...check, revision: trigger.revision, triggeredAt: trigger.triggeredAt, baselineDeploymentId: trigger.baselineDeploymentId };
+      const id = trigger.jobId && /^dpl_[a-z0-9]+$/i.test(trigger.jobId) ? trigger.jobId : undefined;
+      check = { ...check, ...(id && { id }), revision: trigger.revision, triggeredAt: trigger.triggeredAt, baselineDeploymentId: trigger.baselineDeploymentId };
       const status = checks.update(check) ? await confirmBuild(publishing, check, checks, run.wait ?? sleep) : "superseded";
       if (status === "unconfirmed" || status === "superseded") {
         return { ok: false, completed, target, reason: "Check the existing build before starting another.", retry: null };

@@ -15,6 +15,14 @@ import type {
 } from "@three-acts/authoring/agency";
 import { readFileAsBase64 } from "../lib/read-file";
 
+export type SiteAvailability = {
+  slug: string; org: string; visibility: "public" | "private"; available: boolean; alternative?: string;
+  checks: { source: boolean; github: boolean; vercel: boolean; domain: boolean };
+};
+export type SiteInput = {
+  name: string; slug: string; siteUrl?: string; projectKey?: string;
+  confirm?: boolean; visibility?: SiteAvailability["visibility"];
+};
 export type EditorAccess = { projects: string[]; sites: string[] };
 export type WorkspaceInvitation = { email: string; role: WorkspaceRole; access?: EditorAccess };
 export type SettingsPatch = Partial<{ name: string; replyTo: string; teamDomains: string[]; clientsCanInvite: boolean }>;
@@ -55,7 +63,9 @@ export interface AgencyClient {
   createProject(key: string, input: { name: string; slug: string }): Promise<WorkspaceView>;
   renameProject(key: string, projectKey: string, input: { name: string }): Promise<WorkspaceView>;
   projectSharing?(key: string, projectKey: string, signal?: AbortSignal): Promise<ProjectSharingView>;
-  createSite(key: string, input: { name: string; slug: string; siteUrl?: string; projectKey?: string }): Promise<WorkspaceView>;
+  availability?(key: string, slug: string, projectKey?: string): Promise<SiteAvailability>;
+  retrySetup?(key: string, slug: string): Promise<WorkspaceView>;
+  createSite(key: string, input: SiteInput): Promise<WorkspaceView>;
   removeSite(key: string, siteSlug: string): Promise<WorkspaceView>;
   siteFeatures(key: string, siteSlug: string, signal?: AbortSignal): Promise<SiteFeatureSettings>;
   updateSiteFeatures(key: string, siteSlug: string, features: readonly SiteFeature[] | null): Promise<SiteFeatureSettings>;
@@ -122,6 +132,8 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     renameProject: (key, projectKey, input) => call("PATCH", `workspaces/${segment(key)}/projects/${segment(projectKey)}`, input),
     projectSharing: (key, projectKey, signal) =>
       apiFetch<ProjectSharingView>(`/cms/agency/workspaces/${segment(key)}/projects/${segment(projectKey)}/sharing`, { signal }),
+    availability: (key, slug, projectKey) => call("POST", `workspaces/${segment(key)}/sites/availability`, { slug, projectKey }),
+    retrySetup: (key, slug) => call("POST", `workspaces/${segment(key)}/sites/${segment(slug)}/provision`, { confirm: true }),
     createSite: (key, input) => call("POST", `workspaces/${segment(key)}/sites`, input),
     removeSite: (key, siteSlug) => call("DELETE", `workspaces/${segment(key)}/sites/${segment(siteSlug)}`),
     siteFeatures: (key, siteSlug, signal) => apiFetch<unknown>(siteApiPaths.agencyFeatures(key, siteSlug), { method: "GET", signal })

@@ -12,6 +12,10 @@ import { createRestCmsBackend } from "./rest-backend";
 import type { CmsBackend } from "./types";
 
 export type ClientSite = {
+  hosting?: {
+    state: "working" | "failed" | "ready" | "reconcile"; step: string; repository?: string;
+    visibility: "public" | "private"; stagingUrl?: string; productionUrl?: string;
+  };
   slug: string;
   name: string;
   siteUrl?: string;
@@ -20,6 +24,7 @@ export type ClientSite = {
 };
 
 export type ClientWorkspace = {
+  setup?: { allowed: boolean; org: string; visibility: "public" | "private" };
   /** Immutable identity: the API's `X-Workspace` header, storage and environment names. */
   key: string;
   /** The workspace's address in CMS links. Agency admins can change it. */

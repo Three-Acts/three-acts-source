@@ -221,7 +221,7 @@ export function ClientWorkspaces({
             autoFocus: restoreFocus,
             onAllWorkspaces: () => window.setTimeout(() => window.location.assign(WORKSPACES_PATH), 0),
             onChange: (slug) => selectSite(workspace.slug, slug),
-            onNewSite: workspace.capabilities.manageSites ? () => window.setTimeout(() => window.location.assign(`${workspacePath(workspace.slug)}#new-site`), 0) : undefined,
+            onNewSite: workspace.capabilities.manageSites && workspace.setup?.allowed !== false ? () => window.setTimeout(() => window.location.assign(`${workspacePath(workspace.slug)}#new-site`), 0) : undefined,
             sites: workspace.sites
           }}
         />

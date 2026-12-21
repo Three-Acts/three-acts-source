@@ -11,6 +11,7 @@ const reviewed = [{ collectionId: "articles", id: "a-1", modifiedAt: "2026-12-12
 function fixture(options: {
   journalRebuildFailures?: JournalRebuildFailure[];
   fail?: PublishTarget;
+  direct?: boolean;
   unavailable?: boolean;
   current?: SitePublishing["destinations"] | null;
   blocked?: boolean;
@@ -31,7 +32,7 @@ function fixture(options: {
       if (path === "/deploy") {
         calls.push("deploy " + body.target);
         assert.ok(!body.revision || body.revision === body.target + "-snapshot");
-        return { triggered: true, triggeredAt: "2026-12-12T06:16:00Z", baselineDeploymentId: "base", revision: body.target + "-build" } as T;
+        return { triggered: true, jobId: options.direct ? "dpl_" + body.target : undefined, triggeredAt: "2026-12-12T06:16:00Z", baselineDeploymentId: "base", revision: body.target + "-build" } as T;
       }
       assert.equal(url.pathname, "/deploy-status");
       const target = url.searchParams.get("target");
@@ -128,4 +129,10 @@ test("staging in the mock preserves the live snapshot and reviewed queue", async
   assert.deepEqual((await data.listRecords("articles")).records, records);
   assert.equal((await data.publishQueued("articles", versions, "production")).published, queued.length);
   assert.equal((await data.getRecord("articles", queued[0].id)).publishStatus, "published");
+});
+
+test("managed publishing follows the exact returned deployment even during another push", async () => {
+  const { calls, run } = fixture({ direct: true });
+  assert.equal((await run(["staging"])).ok, true);
+  assert.deepEqual(calls, ["save", "publish staging", "deploy staging", "status staging"]);
 });
