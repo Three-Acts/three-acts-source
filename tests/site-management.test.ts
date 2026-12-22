@@ -4,7 +4,7 @@ import { ApiRequestError, createApiClient } from "@three-acts/sdk";
 import type { ApiFetch } from "@three-acts/sdk/auth";
 import { createRestAgencyClient } from "../src/cms/agency-client.ts";
 import { createMockAgencyClient, resetMockAgency } from "../src/cms/mock-agency.ts";
-import { archiveSiteCopy, duplicateSiteCopy, siteManagement } from "../src/components/dashboard/site-text.ts";
+import { archiveSiteCopy, deleteWorkspaceCopy, duplicateSiteCopy, siteManagement } from "../src/components/dashboard/site-text.ts";
 
 const key = "cedar-house";
 const refused = (status: number, code?: string) => (error: unknown) =>
@@ -117,4 +117,16 @@ test("usage limits tell shared sites from dedicated ones", async () => {
 test("the copy says what duplicating leaves out and that archiving keeps the website online", () => {
   assert.match(duplicateSiteCopy("Shop"), /Content, media, website addresses and saved keys aren’t copied/);
   assert.match(archiveSiteCopy("Shop"), /public website stays online/);
+});
+
+test("deleting a workspace counts its archived sites and says they can’t come back", async () => {
+  const workspace = await owner.workspace(key);
+  const after = "The websites stop receiving content, forms and orders from the CMS; their databases and media stay with your hosting.";
+  assert.equal(deleteWorkspaceCopy(workspace), `Cedar House and its 4 sites leave the CMS, and everyone in it loses access. ${after}`);
+  assert.equal(deleteWorkspaceCopy(await owner.archiveSite(key, "journal")),
+    `Cedar House, its 3 sites and 1 archived site leave the CMS, and everyone in it loses access. ${after} The archived site can’t be restored afterwards.`);
+  const archived = { slug: "a", name: "A", archivedAt: "2026-12-01" };
+  assert.equal(deleteWorkspaceCopy({ name: "Cedar House", sites: [], archivedSites: [archived, { ...archived, slug: "b" }] }),
+    "Cedar House and its 2 archived sites leave the CMS, and everyone in it loses access. The archived sites can’t be restored afterwards.");
+  assert.equal(deleteWorkspaceCopy({ name: "Cedar House", sites: [] }), "Cedar House leaves the CMS, and everyone in it loses access.");
 });

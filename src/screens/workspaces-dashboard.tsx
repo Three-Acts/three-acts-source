@@ -34,6 +34,7 @@ import {
   RenameWorkspaceDialog,
   SettingsSkeleton,
   archiveSiteCopy,
+  deleteWorkspaceCopy,
   hostingProblem,
   hostingProblemTitle,
   linkClick,
@@ -739,13 +740,5 @@ function siteSections(workspace: ClientWorkspace, query: string): SiteSection[] 
 
 function listClass(view: DirectoryView): string {
   return view === "grid" ? "m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3" : "m-0 flex list-none flex-col gap-2 p-0";
-}
-
-function deleteWorkspaceCopy(workspace: DirectoryWorkspace): string {
-  const sites = workspace.sites.length;
-  const what = sites ? `${workspace.name} and its ${plural(sites, "site", "sites")} leave the CMS, and everyone in it loses access.` : `${workspace.name} leaves the CMS, and everyone in it loses access.`;
-  return sites
-    ? `${what} The websites stop receiving content, forms and orders from the CMS; their databases and media stay with your hosting.`
-    : what;
 }
 
