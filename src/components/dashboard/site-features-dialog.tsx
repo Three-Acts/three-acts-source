@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiRequestError, parseSiteFeatures, SITE_FEATURES, type SiteFeature } from "@three-acts/sdk";
-import { SHARED_SITE_FEATURES, type AgencyClient, type SiteFeatureSettings } from "../../cms/agency-client";
+import { loadSiteCapabilities, type AgencyClient, type SiteFeatureSettings } from "../../cms/agency-client";
 import { Button, Checkbox, Modal } from "../atoms";
 import { DialogFooter, DialogForm } from "./dialog-form";
 
@@ -41,14 +41,10 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
     if (!open) return;
     const controller = new AbortController();
     active.current = controller;
-    void Promise.all([
-      agency.siteFeatures(workspaceKey, site.slug, controller.signal),
-      // Without an answer, ask to try again: offering everything could offer what won't save.
-      agency.sharedSite(workspaceKey, site.slug, controller.signal)
-    ]).then(
-      ([next, shared]) => {
+    // Without an answer, ask to try again: offering everything could offer what won't save.
+    void loadSiteCapabilities(agency, workspaceKey, site.slug, controller.signal).then(
+      ({ available, ...next }) => {
         if (controller.signal.aborted) return;
-        const available = shared ? SHARED_SITE_FEATURES : SITE_FEATURES;
         const usable = (features: readonly SiteFeature[]) => features.filter((feature) => available.includes(feature));
         setOffered(available);
         setSettings({ ...next, features: usable(next.features) });
@@ -67,7 +63,9 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
   const canSave = Boolean(settings && !sameSelection(selection, settings.override));
   const enabled = selection ?? settings?.features ?? [];
   const authEnabled = enabled.includes("auth");
-  const offersHistory = offered.includes("order-history");
+  const missing = SITE_FEATURES.filter((feature) => !offered.includes(feature)).map((feature) => featureLabels[feature]);
+  // The first time, the API installs the shop's database.
+  const installs = selection?.some((feature) => (feature === "auth" || feature === "commerce") && !settings?.features.includes(feature));
   const automaticHistory = authEnabled && enabled.includes("commerce");
 
   function changeFeature(feature: SiteFeature, checked: boolean) {
@@ -148,9 +146,8 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
                 </label>
               );
             })}
-            {!offersHistory ? (
-              <p className="m-0 text-cms-muted">Accounts, checkout and order history need the site to have its own database.</p>
-            ) : selection !== null && (automaticHistory || !authEnabled) ? (
+            {missing.length ? <p className="m-0 text-cms-muted">Not available on this site: {missing.join(", ").toLowerCase()}.</p> : null}
+            {offered.includes("order-history") && selection !== null && (automaticHistory || !authEnabled) ? (
               <p className="m-0 text-cms-muted">
                 {automaticHistory ? "Order history is included when accounts and checkout are both enabled." : "Order history requires shopper accounts."}
               </p>
@@ -161,6 +158,7 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
               ? "Saving uses the platform defaults for this site."
               : "Publish and rebuild the website after changing its capabilities."}
           </p>
+          {installs ? <p className="m-0 text-cms-muted">Turning on accounts or checkout for the first time can take a few seconds.</p> : null}
           {saveError && <p className="m-0 text-cms-danger" role="alert">{saveError}</p>}
         </DialogForm>
       )}

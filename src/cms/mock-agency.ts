@@ -50,10 +50,10 @@ import {
 import { sampleAgency } from "@three-acts/authoring/agency/sample";
 import { ApiRequestError } from "@three-acts/sdk";
 import { readFileAsDataUrl } from "../lib/read-file";
-import { SHARED_SITE_FEATURES, type AgencyClient } from "./agency-client";
+import { type AgencyClient } from "./agency-client";
 import { readSiteConfig, updateSiteConfig } from "./mock-site-config";
 import {
-  archiveSite, checkAccess, duplicateSite, managedWorkspace, mockSharedSites, restoreSite, retrySetup, setEditorAccess, updateSite, withAccess, withSites,
+  archiveSite, checkAccess, duplicateSite, managedWorkspace, mockAvailableFeatures, mockSharedSites, restoreSite, retrySetup, setEditorAccess, updateSite, withAccess, withSites,
   type MockWorkspace as ManagedWorkspace
 } from "./mock-sites";
 
@@ -322,12 +322,13 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     sharedSite: () => settle(mockSharedSites),
     siteFeatures: (key, siteSlug, signal) => settle(() => {
       if (signal?.aborted) throw new ApiRequestError("aborted", "aborted", "The API request was cancelled.");
-      return siteFeatureSettings(doc, commandContext(actor()), { key, siteSlug });
+      return { ...siteFeatureSettings(doc, commandContext(actor()), { key, siteSlug }), available: mockAvailableFeatures() };
     }),
     updateSiteFeatures: (key, siteSlug, features) => settle(() => run(setSiteFeatures, {
       key, siteSlug, features,
       validate: (_workspace, _site, enabled) => {
-        if (mockSharedSites() && enabled.some((feature) => !SHARED_SITE_FEATURES.includes(feature))) {
+        const available = mockAvailableFeatures();
+        if (enabled.some((feature) => !available.includes(feature))) {
           throw invalid("features", "Shared sites currently support editorial content, forms and analytics only.");
         }
       }

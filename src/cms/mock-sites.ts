@@ -15,7 +15,8 @@ import {
   type MembersView,
   type WorkspaceView
 } from "@three-acts/authoring/agency";
-import type { EditorAccess } from "./agency-client";
+import { SITE_FEATURES, type SiteFeature } from "@three-acts/sdk";
+import { SHARED_SITE_FEATURES, type EditorAccess } from "./agency-client";
 import type { SavedConfig } from "./mock-site-config";
 import { mockSetting } from "./mock-faults";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
@@ -28,7 +29,7 @@ import { EMAIL_KEY, PAUSE_SETTLES_MS, type AffectedPayments, type SitePayments }
  * Switches (sessionStorage), to see hosting and shared-site states:
  * - `three-acts:mock-hosting`: turns on managed hosting. Lists sites as
  *   `workspace/site=reconcile`, separated by commas; or just `on`.
- * - `three-acts:mock-shared`: `on` puts every site on the shared CMS.
+ * - `three-acts:mock-shared`: `on` puts every site on the shared CMS, `shop` on one where shops and accounts work too.
  * - `three-acts:mock-open-payments`: how many payments are still open.
  */
 export const MOCK_HOSTING_KEY = "three-acts:mock-hosting";
@@ -44,7 +45,9 @@ export type MockWorkspace = Omit<DocWorkspace, "sites" | "members"> & {
 };
 type Target = { key: string; siteSlug: string };
 
-export const mockSharedSites = () => mockSetting(MOCK_SHARED_KEY) === "on";
+export const mockSharedSites = () => ["on", "shop"].includes(mockSetting(MOCK_SHARED_KEY) ?? "");
+export const mockAvailableFeatures = (): SiteFeature[] =>
+  SITE_FEATURES.filter((feature) => mockSetting(MOCK_SHARED_KEY) !== "on" || SHARED_SITE_FEATURES.includes(feature));
 
 function hostingStates(): Map<string, string> | undefined {
   const setting = mockSetting(MOCK_HOSTING_KEY);

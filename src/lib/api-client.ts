@@ -2,6 +2,7 @@ import { clearRejectedSession, type ApiFetch } from "@three-acts/sdk/auth";
 import { isEditorLocked } from "../auth/editor-lock";
 import { ApiRequestError, createApiClient } from "@three-acts/sdk";
 import { sessionStore } from "../auth/session-store";
+import { isSetupRequest } from "./setup-requests";
 
 const baseUrl = import.meta.env?.VITE_API_URL;
 
@@ -14,8 +15,7 @@ export const apiFetch: ApiFetch = (path, init) => {
   if (isEditorLocked() && !path.startsWith("/auth/") && path !== "/cms/workspaces") {
     return Promise.reject(new ApiRequestError("api", "unauthorized", "Sign in to continue editing.", 401));
   }
-  const provisioning = init?.method === "POST" && /^\/cms\/agency\/workspaces\/[^/]+\/sites(\/availability|\/[^/]+\/(provision|duplicate))?$/.test(path);
-  return (provisioning ? setup : client).apiFetch(path, init);
+  return (isSetupRequest(path, init?.method) ? setup : client).apiFetch(path, init);
 };
 
 export function createSiteApiFetch(workspace: string, site: string, editorId: string): ApiFetch {

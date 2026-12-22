@@ -1,4 +1,4 @@
-import { ApiRequestError, parseSiteFeatures, siteApiPaths, type SiteFeature, type SiteFeatureSettings } from "@three-acts/sdk";
+import { ApiRequestError, parseSiteFeatures, SITE_FEATURES, siteApiPaths, type SiteFeature, type SiteFeatureSettings as SavedFeatureSettings } from "@three-acts/sdk";
 import type { ApiFetch, Session } from "@three-acts/sdk/auth";
 import type {
   AgencySettingsView,
@@ -26,7 +26,7 @@ export type SiteInput = {
   confirm?: boolean; visibility?: SiteAvailability["visibility"];
 };
 export type DuplicateSiteInput = Pick<SiteInput, "name" | "slug" | "confirm" | "visibility">;
-/** What a site on the shared CMS supports. The API refuses to save anything else. */
+/** What a site on the shared CMS supports when an older API doesn't say what's available. */
 export const SHARED_SITE_FEATURES: readonly SiteFeature[] = ["forms", "analytics"];
 export type EditorAccess = { projects: string[]; sites: string[] };
 export type WorkspaceInvitation = { email: string; role: WorkspaceRole; access?: EditorAccess };
@@ -34,7 +34,8 @@ export type SettingsPatch = Partial<{ name: string; replyTo: string; teamDomains
 export type TeammatePatch = { role?: TeamRole; workspaceKeys?: string[] };
 export type WorkspacePatch = Partial<{ name: string; slug: string; logoUrl: string | null }>;
 export type AcceptInvitationInput = { name?: string; password: string };
-export type { SiteFeatureSettings } from "@three-acts/sdk";
+/** `available` is what the site can turn on. Older APIs leave it out, and so does the answer to a save. */
+export type SiteFeatureSettings = SavedFeatureSettings & { available?: SiteFeature[] };
 
 /**
  * People, roles, workspaces, projects and settings. The REST client calls
@@ -108,13 +109,26 @@ function readSiteFeatureSettings(data: unknown): SiteFeatureSettings {
     if (!data || typeof data !== "object" || !("features" in data) || !("override" in data)) {
       throw new Error("Missing capability settings.");
     }
+    const available = "available" in data ? data.available : undefined;
+    if (available !== undefined && !Array.isArray(available)) throw new Error("Invalid available capabilities.");
     return {
       features: parseSiteFeatures(data.features),
-      override: data.override === null ? null : parseSiteFeatures(data.override)
+      override: data.override === null ? null : parseSiteFeatures(data.override),
+      // A capability this version doesn't know yet can't be offered.
+      ...(available ? { available: SITE_FEATURES.filter((feature) => available.includes(feature)) } : {})
     };
   } catch {
     throw new ApiRequestError("unreadable", "invalid_response", "The API returned invalid website capability settings.");
   }
+}
+
+/** A site's capabilities with what it can turn on, worked out from its hosting when an older API doesn't say. */
+export async function loadSiteCapabilities(
+  agency: Pick<AgencyClient, "siteFeatures" | "sharedSite">, key: string, siteSlug: string, signal?: AbortSignal
+): Promise<Required<SiteFeatureSettings>> {
+  const settings = await agency.siteFeatures(key, siteSlug, signal);
+  const available = settings.available ?? [...await agency.sharedSite(key, siteSlug, signal) ? SHARED_SITE_FEATURES : SITE_FEATURES];
+  return { ...settings, available };
 }
 
 export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
