@@ -46,10 +46,11 @@ export function collectionArea(collectionId: string): CollectionArea | null {
 
 type RecordDestination =
   | { area: CollectionArea }
-  | { area: "settings" | "pages"; entry: { recordId: string } | { redirectId: string } };
+  | { area: "settings" | "pages" | "assets"; entry: { recordId: string } | { redirectId: string } };
 
 /** Assets and the publish review link into editors. A redirect ID belongs to the nested list, never the site singleton. */
 export function recordDestination(collection: CmsCollection, recordId: string): RecordDestination | null {
+  if (collection.settingsView === "media") return { area: "assets", entry: { recordId } };
   if (collection.settingsView === "redirects" && collection.mode === "data") {
     return { area: "settings", entry: { redirectId: recordId } };
   }

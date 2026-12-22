@@ -24,7 +24,7 @@ export function destinationUrl(value?: string): string | undefined {
 /** Some adapters ignore status filters. Advance by actual rows read, including unqueued ones. */
 export async function loadQueuedChanges(data: Pick<CmsDataAdapter, "listCollections" | "listRecords">, signal: AbortSignal) {
   const collections = await data.listCollections();
-  const queued = collections.filter((collection) => hasPublishWorkflow(collection) && collection.queuedCount > 0);
+  const queued = collections.filter((collection) => (hasPublishWorkflow(collection) || collection.id === "media-library") && collection.queuedCount > 0);
   const changes = await Promise.all(queued.map(async (collection) => {
     const rows = new Map<string, QueuedChange>();
     const changed = new Error("The queue changed while it was loading. Try again.");

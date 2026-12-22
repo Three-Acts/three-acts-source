@@ -337,7 +337,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         const target = landingCollection(next, views.collections(store.get()).groups, lastOpen[next]);
         if (target) actions.collections.select(target);
       }
-      if (next === "pages" || next === "settings") setSettingsEntry(({ revision }) => ({ revision }));
+      if (next === "pages" || next === "settings" || next === "assets") setSettingsEntry(({ revision }) => ({ revision }));
       setArea(next);
     });
   }
@@ -468,7 +468,12 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           <main className="relative flex min-h-0 min-w-0 flex-1">
             <Suspense fallback={settingsFallback}>
             {area === "assets" ? (
-              <AssetsView collection={settingsCollection} key={settingsCollection.id} onOpenRecord={openWorkspaceRecord} />
+              <AssetsView
+                collection={settingsCollection}
+                initialRecordId={settingsEntry.recordId}
+                key={`${settingsCollection.id}-${settingsEntry.revision}`}
+                onOpenRecord={openWorkspaceRecord}
+              />
             ) : area === "pages" ? (
               <PageSettingsView
                 collection={settingsCollection}

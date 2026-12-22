@@ -2,7 +2,7 @@ import { describeCmsError } from "../../cms/errors";
 import { isCmsError, type CmsDataAdapter, type CmsRecord } from "../../cms/types";
 
 type Patch = CmsRecord["values"];
-type Replacement = { prepare: () => Promise<Patch>; onSaved: () => void };
+type Replacement = { prepare: () => Promise<Patch>; onSaved: (saved: CmsRecord) => void };
 const conflictMessage = "This asset changed elsewhere. Your changes are still shown.";
 
 export type AssetEdit = {
@@ -53,7 +53,7 @@ export function createAssetEdits(data: Pick<CmsDataAdapter, "getRecord" | "saveR
     if (sent.file && edit.replacement) {
       const replacement = edit.replacement;
       edit.replacement = undefined;
-      replacement.onSaved();
+      replacement.onSaved(saved);
     }
   }
 

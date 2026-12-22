@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { ArrowUpRightIcon, CaretDownIcon, CaretRightIcon, DatabaseIcon, FileIcon, GearSixIcon, ShoppingCartIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, CaretDownIcon, CaretRightIcon, DatabaseIcon, FileIcon, GearSixIcon, ImageIcon, ShoppingCartIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { Popover } from "@base-ui/react/popover";
 import { useCmsBackend } from "../../cms/backend-context";
 import type { PublishTarget, ReviewedRecord } from "../../cms/types";
@@ -34,6 +34,7 @@ type PublishReviewProps = {
 };
 
 function changeSource({ collection }: QueuedChange) {
+  if (collection.id === "media-library") return { Icon: ImageIcon, label: "Image replacement" };
   if (collection.settingsView === "pages") return { Icon: FileIcon, label: "Pages" };
   if (collection.settingsView) return { Icon: GearSixIcon, label: collection.label };
   if (collectionArea(collection.id) === "ecommerce") return { Icon: ShoppingCartIcon, label: `Ecommerce · ${collection.label}` };
