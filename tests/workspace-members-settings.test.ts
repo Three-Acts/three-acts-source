@@ -113,7 +113,9 @@ describe("workspace settings form", () => {
     assert.equal(changeAddressCopy("cedar-house", "cedar"), "Links to /workspaces/cedar-house stop working. People need the new link: /workspaces/cedar.");
     assert.deepEqual(workspaceSavedCopy("Cedar House", "cedar", true), { title: "Settings saved", description: "Cedar House is now at /workspaces/cedar." });
     assert.deepEqual(workspaceSavedCopy("Cedar House", "cedar", false), { title: "Settings saved" });
-    assert.match(deleteWorkspaceSummary(4), /^Its 4 sites leave the CMS/);
+    assert.match(deleteWorkspaceSummary(4), /^Its 4 sites leave the CMS .* stay with your hosting\.$/);
+    assert.match(deleteWorkspaceSummary(1, 2), /^Its 1 site leaves the CMS .* Its 2 archived sites can’t be restored afterwards\.$/);
+    assert.equal(deleteWorkspaceSummary(0, 1), "It leaves the CMS and everyone in it loses access. Its 1 archived site can’t be restored afterwards.");
     assert.equal(workspaceDiscardCopy(["slug"]), "Your change to the workspace address will be lost.");
   });
 });

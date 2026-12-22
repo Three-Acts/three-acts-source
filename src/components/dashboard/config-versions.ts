@@ -26,6 +26,8 @@ export function configVersions() {
       else if (current) started[section] ??= current.version;
     },
     expected: (section: ConfigSection) => started[section] ?? current?.version ?? 0,
+    /** Sections beside the one reloading that have no unsaved edits. What they still hold came from older settings. */
+    unedited: (reloading: ConfigSection) => CONFIG_SECTIONS.filter((section) => section !== reloading && started[section] === undefined),
     /** Newer settings arrived, either loaded or as the answer to a section's own save. */
     received(next: SiteConfig, savedBy?: ConfigSection) {
       for (const section of CONFIG_SECTIONS) {
