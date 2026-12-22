@@ -76,6 +76,26 @@ async page => {
     await message.waitFor({ state: 'detached' });
     check(true, 'the message and its Undo go once the field is written again');
     await until((record) => record.values.description === 'Written after the reset.' && record.publishStatus === 'draft', 'the newer text is kept, and not queued');
+
+    // Only a reset leaves the queue: passing through the live text while typing does not.
+    await page.getByRole('button', { name: 'Queue to publish', exact: true }).click();
+    await until((record) => record.publishStatus === 'queued_to_publish', 'the item is queued again');
+    await description.fill(live.description);
+    await until((record) => record.values.description === live.description && record.publishStatus === 'queued_to_publish', 'typing back to the live text keeps the item queued');
+    await description.fill('Finished typing.');
+    await until((record) => record.values.description === 'Finished typing.' && record.publishStatus === 'queued_to_publish', 'and the finished text is still queued');
+
+    // A change made again by hand is a draft, so undoing its reset gives a draft.
+    await changed('Description').click({ modifiers: ['Alt'] });
+    await until((record) => record.publishStatus === 'published', 'the reset leaves the queue');
+    await description.fill('Finished typing.');
+    await until((record) => record.values.description === 'Finished typing.' && record.publishStatus === 'draft', 'the same change made by hand is a draft');
+    await changed('Description').click({ modifiers: ['Alt'] });
+    await until((record) => record.publishStatus === 'published', 'and can be reset');
+    await page.getByRole('dialog').filter({ hasText: 'Description reset' }).getByRole('button', { name: 'Undo', exact: true }).last().click();
+    await until((record) => record.values.description === 'Finished typing.' && record.publishStatus === 'draft', 'Undo returns it to a draft, not to the queue');
+    await page.waitForTimeout(1000);
+    check((await stored()).publishStatus === 'draft', 'and it stays a draft');
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results };
   } finally {
     if (fixture && headers) await page.request.delete(`${base}/${fixture.id}`, { headers }).catch(() => {});
