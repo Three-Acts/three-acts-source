@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ApiRequestError } from "@three-acts/sdk";
 import { mockCmsBackend, mockSiteHistory } from "../src/cms/mock-adapter.ts";
 import { itemState, restSiteHistory } from "../src/cms/site-history.ts";
-import { notOnThisSite, restoreFailure } from "../src/components/site-content/content-errors.ts";
+import { contentFailure, historyFailure, notOnThisSite, restoreFailure } from "../src/components/site-content/content-errors.ts";
 
 Object.assign(globalThis, { window: globalThis });
 const { data } = mockCmsBackend;
@@ -66,4 +67,16 @@ test("a refused restore says what to do next", () => {
   assert.match(restoreFailure(new Error("x")).message, /try again/);
   assert.equal(notOnThisSite({ code: "feature_disabled" }), true);
   assert.equal(notOnThisSite(new Error("offline")), false);
+});
+
+test("an API without these routes hides them, and never reads as lost access or a bad connection", () => {
+  const missing = new ApiRequestError("api", "not_found", "Route not found.", 404);
+  assert.equal(notOnThisSite(missing), true);
+  assert.equal(notOnThisSite(new ApiRequestError("api", "internal", "Oops.", 500)), false);
+  for (const failure of [historyFailure(missing, "Not on this website.", "fallback"), contentFailure(missing, "fallback")]) {
+    assert.equal(failure.final, true);
+    assert.doesNotMatch(failure.message, /access|connection|fallback/i);
+  }
+  assert.match(historyFailure({ code: "forbidden", status: 403 }, "missing", "fallback").message, /access/);
+  assert.deepEqual(historyFailure(new Error("offline"), "missing", "fallback"), { message: "fallback" });
 });

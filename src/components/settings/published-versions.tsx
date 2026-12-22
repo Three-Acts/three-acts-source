@@ -9,7 +9,7 @@ import { getRecordTitle } from "../../lib/records";
 import { Button, ConfirmDialog, ScrollArea, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { EditorSection } from "../editor";
-import { restoreFailure, type ContentFailure } from "../site-content/content-errors";
+import { historyFailure, restoreFailure, type ContentFailure } from "../site-content/content-errors";
 import { ContentStatus, SaveFailure } from "../site-content/content-status";
 
 const VERSIONS = 25;
@@ -30,7 +30,7 @@ export function PublishedVersions({ administration: { members: loadMembers }, on
     : Promise.resolve(restSiteHistory(apiFetch)), [apiFetch, backend.name]);
   const [versions, setVersions] = useState<PublishedVersion[]>();
   const [more, setMore] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<ContentFailure>();
   const [loading, setLoading] = useState(true);
   const [offset, setOffset] = useState({ value: 0 });
   const [open, setOpen] = useState<PublishedVersion>();
@@ -47,8 +47,10 @@ export function PublishedVersions({ administration: { members: loadMembers }, on
         return [...(offset.value ? previous ?? [] : []), ...next.filter(({ revision }) => !known.has(revision))];
       });
       setMore(next.length === VERSIONS);
-      setFailed(false);
-    }, () => { if (current) setFailed(true); }).finally(() => { if (current) setLoading(false); });
+      setFailure(undefined);
+    }, (error: unknown) => {
+      if (current) setFailure(historyFailure(error, "Published versions aren’t available on this website.", "Published versions couldn’t be loaded. Check your connection and try again."));
+    }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [client, offset]);
   useEffect(() => {
@@ -65,7 +67,7 @@ export function PublishedVersions({ administration: { members: loadMembers }, on
 
   function load(value: number) {
     setLoading(true);
-    setFailed(false);
+    setFailure(undefined);
     setOffset({ value });
   }
   const nameOf = (id: string | null) => id && [...(members?.members ?? []), ...(members?.agencyAdmins ?? [])].find((person) => person.id === id)?.name;
@@ -74,7 +76,7 @@ export function PublishedVersions({ administration: { members: loadMembers }, on
     return <VersionItems client={client} key={open.revision} onBack={() => { returnTo.current = open.revision; setOpen(undefined); }} onOpenRecord={onOpenRecord} onRestored={onRestored} version={open} />;
   }
   if (!versions) {
-    return <div className="p-4"><ContentStatus failure={failed ? { message: "Published versions couldn’t be loaded. Check your connection and try again." } : undefined} label="Loading published versions…" onRetry={() => load(0)} /></div>;
+    return <div className="p-4"><ContentStatus failure={failure} label="Loading published versions…" onRetry={() => load(0)} /></div>;
   }
   return (
     <ScrollArea className="min-h-0 flex-1">
@@ -98,8 +100,8 @@ export function PublishedVersions({ administration: { members: loadMembers }, on
             })}
           </ul>
         ) : <p className="m-0 text-cms-text">Nothing has been published yet. Your first publish appears here.</p>}
-        {failed ? <p className="m-0 mt-3 text-cms-danger" role="alert">Older versions couldn’t be loaded. Try again.</p> : null}
-        {more || failed ? <Button className="mt-3" disabled={loading} onClick={() => load(versions.length)}>{loading ? "Loading…" : "Show older versions"}</Button> : null}
+        {failure ? <p className="m-0 mt-3 text-cms-danger" role="alert">{failure.final ? failure.message : "Older versions couldn’t be loaded. Try again."}</p> : null}
+        {(more || failure) && !failure?.final ? <Button className="mt-3" disabled={loading} onClick={() => load(versions.length)}>{loading ? "Loading…" : "Show older versions"}</Button> : null}
       </EditorSection>
     </ScrollArea>
   );
@@ -119,7 +121,7 @@ function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
   const toast = useToast();
   const [rows, setRows] = useState<Row[]>();
   const [skipped, setSkipped] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [loadFailure, setLoadFailure] = useState<ContentFailure>();
   const [attempt, setAttempt] = useState(0);
   const [all, setAll] = useState(false);
   const [asking, setAsking] = useState<Row>();
@@ -157,15 +159,17 @@ function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
       if (!current) return;
       setRows(next.rows);
       setSkipped(next.skipped);
-      setFailed(false);
-    }, () => { if (current) setFailed(true); });
+      setLoadFailure(undefined);
+    }, (error: unknown) => {
+      if (current) setLoadFailure(historyFailure(error, "This version is no longer available. Go back and choose another.", "This version couldn’t be loaded. Check your connection and try again."));
+    });
     return () => { current = false; };
   }, [attempt, read]);
   useEffect(() => heading.current?.focus(), []);
 
   function reload() {
     setFailure(undefined);
-    setFailed(false);
+    setLoadFailure(undefined);
     setRows(undefined);
     setAttempt((count) => count + 1);
   }
@@ -202,7 +206,7 @@ function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
         <Button className="-ml-2 justify-self-start" onClick={onBack} variant="ghost"><ArrowLeftIcon aria-hidden="true" size={13} /> All versions</Button>
         <h2 className="m-0 text-ui-lg font-semibold text-cms-text outline-none" ref={heading} tabIndex={-1}>Published {formatDateTime(version.publishedAt)}</h2>
         {failure ? <SaveFailure failure={failure} onReload={reload} /> : null}
-        {!rows ? <ContentStatus failure={failed ? { message: "This version couldn’t be loaded. Check your connection and try again." } : undefined} label="Comparing with your content now…" onRetry={reload} /> : (
+        {!rows ? <ContentStatus failure={loadFailure} label="Comparing with your content now…" onRetry={reload} /> : (
           <>
             <div className="flex items-center justify-between gap-3">
               <p className="m-0 text-cms-muted">Items that have changed or been deleted since then. Restoring one makes a draft, so your live site stays the same until you publish.</p>
