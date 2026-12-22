@@ -13,8 +13,8 @@ export type ShopPricing = {
     delivery?: boolean;
     domestic: number;
     international: number;
-    /** 0 makes delivery free on every order. */
-    freeOverInclVat: number;
+    /** 0 makes delivery free on every order, and null on none. */
+    freeOverInclVat: number | null;
     collection?: 0;
   };
 };

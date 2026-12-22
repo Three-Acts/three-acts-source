@@ -74,8 +74,8 @@ export const readSiteConfig: Command<{ key: string; siteSlug: string }, SiteConf
 };
 
 function checkShop({ currency, shipping, vatRate }: ShopPricing) {
-  const money = [shipping.domestic, shipping.international, shipping.freeOverInclVat];
-  if (!/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(shipping.domesticCountry) || !(vatRate >= 0 && vatRate <= 1) || !money.every((amount) => amount >= 0)) {
+  const money = [shipping.domestic, shipping.international, shipping.freeOverInclVat ?? 0];
+  if (!/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(shipping.domesticCountry) || !(vatRate >= 0 && vatRate <= 1) || shipping.freeOverInclVat === undefined || !money.every((amount) => amount >= 0)) {
     throw invalid("shop", "Complete the currency, VAT and delivery settings. Amounts use up to two decimal places.");
   }
 }

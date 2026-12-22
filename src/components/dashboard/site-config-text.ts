@@ -39,11 +39,25 @@ const percent = (rate: number) => String(Math.round(rate * 1_000_000) / 10_000);
 export function shopDraft(shop: ShopPricing | null): ShopDraft {
   if (!shop) return EMPTY_SHOP;
   const { shipping } = shop;
+  // Zeros saved because delivery was off aren't fees anyone chose. Turning it on starts empty.
+  const unset = !shipping.delivery && !shipping.domestic && !shipping.international;
+  const amount = (value: number | null) => unset || value === null ? "" : String(value);
   return {
     currency: shop.currency, vat: percent(shop.vatRate), pricesIncludeVat: shop.pricesIncludeVat,
     country: shipping.domesticCountry, delivery: Boolean(shipping.delivery),
-    domestic: String(shipping.domestic), international: String(shipping.international), freeOver: String(shipping.freeOverInclVat)
+    domestic: amount(shipping.domestic), international: amount(shipping.international), freeOver: amount(shipping.freeOverInclVat)
   };
+}
+
+/** Amounts hidden while delivery is off don't count as a change. */
+export function sameShopDraft(left: ShopDraft, right: ShopDraft): boolean {
+  const shown = (draft: ShopDraft) => JSON.stringify(draft.delivery ? draft : { ...draft, domestic: "", international: "", freeOver: "" });
+  return shown(left) === shown(right);
+}
+
+/** The API charges saved fees whether or not the shop asks for a delivery address. */
+export function chargesHiddenDelivery(shop: ShopPricing | null): boolean {
+  return Boolean(shop && !shop.shipping.delivery && shop.shipping.freeOverInclVat !== 0 && (shop.shipping.domestic || shop.shipping.international));
 }
 
 /** A plain number. "79,50" is read as 79.50; "1,000" is refused rather than guessed at. */
@@ -58,7 +72,8 @@ export function validateShop(draft: ShopDraft): ConfigErrors {
   if (!draft.country) errors.country = "Choose a country.";
   const vat = decimal(draft.vat, 2);
   if (vat === undefined || vat > 100) errors.vat = "Enter a percentage from 0 to 100, like 15.";
-  for (const key of ["domestic", "international", "freeOver"] as const) {
+  for (const key of draft.delivery ? ["domestic", "international", "freeOver"] as const : []) {
+    if (key === "freeOver" && !draft.freeOver.trim()) continue;
     if (decimal(draft[key], 2) === undefined) errors[key] = "Enter an amount like 80 or 79.50, without spaces or symbols.";
   }
   return errors;
@@ -67,6 +82,8 @@ export function validateShop(draft: ShopDraft): ConfigErrors {
 /** The whole section, keeping settings this screen doesn't show. Call after `validateShop` finds nothing. */
 export function shopFromDraft(draft: ShopDraft, saved: ShopPricing | null): ShopPricing {
   const money = (text: string) => decimal(text, 2) ?? 0;
+  // With delivery off the fees are hidden, so they're saved as zeros: the API would charge them.
+  const fee = (text: string) => draft.delivery ? money(text) : 0;
   return {
     currency: draft.currency,
     vatRate: Math.round(money(draft.vat) * 100) / 10_000,
@@ -75,9 +92,9 @@ export function shopFromDraft(draft: ShopDraft, saved: ShopPricing | null): Shop
       ...saved?.shipping,
       domesticCountry: draft.country,
       delivery: draft.delivery === Boolean(saved?.shipping.delivery) ? saved?.shipping.delivery : draft.delivery,
-      domestic: money(draft.domestic),
-      international: money(draft.international),
-      freeOverInclVat: money(draft.freeOver),
+      domestic: fee(draft.domestic),
+      international: fee(draft.international),
+      freeOverInclVat: draft.delivery && !draft.freeOver.trim() ? null : fee(draft.freeOver),
       collection: 0
     }
   };
