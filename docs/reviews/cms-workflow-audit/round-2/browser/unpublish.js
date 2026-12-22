@@ -37,11 +37,11 @@ async page => {
     await page.reload();
     await page.getByRole('button', { name: /^Article categories\s+\d+$/ }).click();
     await page.getByRole('gridcell', { name, exact: true }).click();
-    await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Unpublish', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     check((await publicRecords()).some(record => record.id === fixture.id), 'canceled unpublish keeps public snapshot');
-    await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+    await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Unpublish', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Unpublish', exact: true }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(el => el.textContent === 'Saved'));

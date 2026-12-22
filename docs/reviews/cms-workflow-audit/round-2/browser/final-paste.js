@@ -1,5 +1,5 @@
 // Final functional review: rich-text paste is reduced to the supported subset, a pasted
-// image is refused visibly, and the Preview tab renders the stored formatting.
+// image is refused visibly, and the editor renders the stored formatting.
 // One "QA final paste" article fixture, created via the API and deleted.
 async page => {
   const env = Object.assign({ cms: 'http://localhost:5196', api: 'http://localhost:5195', tag: 'final' }, page.cmsAuditEnv || {});
@@ -45,15 +45,8 @@ async page => {
     check(msg.length > 0, `a pasted image is refused visibly (${msg.join(' | ')})`);
     await p.waitForTimeout(1500);
     check(String((await (await p.request.get(`${base}/${id}`, { headers })).json()).data.values.body) === before, 'the pasted image did not change the body');
-    await p.getByRole('tab', { name: 'Preview' }).click();
-    await p.waitForTimeout(800);
-    const panel = p.getByRole('tabpanel', { name: 'Preview' }).or(p.locator('[role=tabpanel]:not([hidden])')).first();
-    const prevHtml = await panel.innerHTML();
-    note(`preview: headings=${(prevHtml.match(/<h[1-6]/g) || []).join(',')}; link markup=${(prevHtml.match(/<span class="cms-prose-link">.*?<\/span><\/span>/) || [''])[0]}`);
-    // The CMS preview renders links as non-navigating spans with the target in sr-only text
-    // (body-content.tsx:24-26); the public Prose renders <a rel="noopener noreferrer"> (apps/web prose.tsx:27).
-    check(/<h[2-4]/.test(prevHtml) && /cms-prose-link/.test(prevHtml) && /link to https:\/\/example.com\/ok/.test(prevHtml), 'the Preview tab renders the headings and the link (with its target announced)');
-    await p.screenshot({ path: `${out}/${env.tag}-paste-preview.png` });
+    check(await body.locator('h2, h3').count() >= 1 && await body.locator('a[href="https://example.com/ok"]').count() === 1, 'the editor preserves the headings and safe link');
+    await p.screenshot({ path: `${out}/${env.tag}-paste-editor.png` });
     return { log };
   } finally {
     if (id) await p.request.delete(`${base}/${id}`, { headers }).catch(() => {});

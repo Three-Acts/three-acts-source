@@ -119,7 +119,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
   };
 
   const startReview = (target: CustomerReviewQuery | "lookup") => {
-    // A stale Undo could re-enable sign-in while the operator is deciding what to retain.
+    // Dismiss unrelated account notices while the operator reviews retained records.
     notices.current.forEach((dismiss, id) => { if (dismiss) toast.dismiss(id); });
     setReview(target);
   };
@@ -152,10 +152,13 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
   const selectedPeople = selected ? shown.filter((person) => selected.has(person.id)) : [];
 
   const replace = (next: SitePerson) => setPeople((current) => current?.map((person) => (person.id === next.id ? next : person)) ?? current);
+  // Retire the previous status notice when access changes again.
+  const accessToast = useRef<{ id: string; personId: string } | null>(null);
 
   async function act(person: SitePerson, action: SitePersonAction) {
     if (!active.current) return;
     const sends = action === "password-reset" || action === "invite";
+    if (!sends && accessToast.current) toast.dismiss(accessToast.current.id);
     const pending = sends ? notify({ tone: "loading", title: action === "invite" ? "Sending an invite…" : "Sending a password reset…", description: person.email }) : null;
     setBusy(true);
     try {
@@ -164,14 +167,10 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
       replace(result.person);
       const done = actionToast(result.person, action, result.delivery);
       if (pending) toast.update(pending, done);
-      else
-        notify({
-          ...done,
-          actions:
-            action === "disable"
-              ? [{ label: "Undo", onClick: () => void act(result.person, "enable") }]
-              : undefined
-        }, true);
+      else {
+        const id = notify({ ...done, duration: 6000 }, true);
+        accessToast.current = { id, personId: person.id };
+      }
     } catch (error) {
       if (!active.current || refused(error)) return;
       const failed = { tone: "error" as const, title: failedTitle(action, person), description: describeCmsError(error) };
@@ -234,6 +233,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
     if (!active.current || results.some((result) => result.status === "rejected" && refused(result.reason))) return;
     setBusy(false);
     const removed = new Set(targets.filter((_, index) => results[index].status === "fulfilled").map(({ id }) => id));
+    if (accessToast.current && removed.has(accessToast.current.personId)) toast.dismiss(accessToast.current.id);
     // The row to land on afterwards: the next one still in view.
     const index = shown.findIndex((person) => removed.has(person.id));
     const neighbour = index < 0 ? undefined : (shown.slice(index).find((person) => !removed.has(person.id)) ?? shown.slice(0, index).reverse().find((person) => !removed.has(person.id)));
@@ -449,8 +449,10 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
 
         {open ? (
           <PersonDetail
+            adapter={adapter}
             busy={busy}
             key={open.id}
+            refused={refused}
             onAction={(action) => void act(open, action)}
             onBack={close}
             onDelete={() => setDeleting([open])}
@@ -494,6 +496,8 @@ function PeopleCount({ shown, total }: { shown: number; total: number }) {
 }
 
 function PersonDetail({
+  adapter,
+  refused,
   busy,
   onAction,
   onBack,
@@ -501,6 +505,8 @@ function PersonDetail({
   onReview,
   person
 }: {
+  adapter: CmsPeopleAdapter;
+  refused: (error: unknown) => boolean;
   busy: boolean;
   onAction: (action: SitePersonAction) => void;
   onBack: () => void;
@@ -509,6 +515,7 @@ function PersonDetail({
   person: SitePerson;
 }) {
   const rootRef = useRef<HTMLElement>(null);
+  const [confirmEnable, setConfirmEnable] = useState(false);
   useEffect(() => {
     rootRef.current?.querySelector<HTMLElement>("[data-record-heading]")?.focus({ preventScroll: true });
   }, []);
@@ -519,7 +526,7 @@ function PersonDetail({
   if (sends === "invite") more.push({ label: "Resend invite", icon: <PaperPlaneTiltIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => onAction("invite") });
   more.push(
     person.status === "disabled"
-      ? { label: "Enable account", icon: <CheckCircleIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => onAction("enable") }
+      ? { label: "Enable account", icon: <CheckCircleIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => setConfirmEnable(true) }
       : { label: "Disable account", icon: <ProhibitIcon aria-hidden="true" size={13} />, disabled: busy, onSelect: () => onAction("disable") }
   );
 
@@ -561,26 +568,86 @@ function PersonDetail({
             <DetailRow label="Last signed in"><span className="tabular-nums">{person.lastSignedInAt ? formatDateTime(person.lastSignedInAt) : "Never"}</span></DetailRow>
           </DetailList>
         </Section>
+        <AccessHistory adapter={adapter} key={person.status} personId={person.id} refused={refused} />
         <Section title="Record">
           <DetailList>
             <DetailRow label="Source">{sourceLabels[person.source]}</DetailRow>
             <DetailRow label="Person ID"><code className="font-mono text-ui">{person.id}</code></DetailRow>
           </DetailList>
         </Section>
+        <Layout.Footer
+          className="gap-3"
+          end={
+            <Button disabled={busy} onClick={onDelete} variant="danger-subtle">
+              <TrashIcon aria-hidden="true" size={13} />
+              Delete account
+            </Button>
+          }
+          start={onReview ? (
+            <Button disabled={busy} onClick={onReview}><ClipboardTextIcon aria-hidden="true" size={13} />Review customer data</Button>
+          ) : <p className="m-0 min-w-0 truncate text-ui text-cms-subtle">Editors can send a password reset but never see or set a password.</p>}
+        />
       </ScrollArea>
-      <Layout.Footer
-        className="gap-3"
-        end={
-          <Button disabled={busy} onClick={onDelete} variant="danger-subtle">
-            <TrashIcon aria-hidden="true" size={13} />
-            Delete account
-          </Button>
-        }
-        start={onReview ? (
-          <Button disabled={busy} onClick={onReview}><ClipboardTextIcon aria-hidden="true" size={13} />Review customer data</Button>
-        ) : <p className="m-0 min-w-0 truncate text-ui text-cms-subtle">Editors can send a password reset but never see or set a password.</p>}
+      <ConfirmDialog
+        confirmDisabled={busy || person.status !== "disabled"}
+        confirmLabel="Enable account"
+        confirmVariant="primary"
+        description={`Allow ${person.name} (${person.email}) to sign in again? Previous sessions will stay signed out.`}
+        onConfirm={() => onAction("enable")}
+        onOpenChange={setConfirmEnable}
+        open={confirmEnable}
+        title="Enable this account?"
       />
     </Layout.Root>
+  );
+}
+
+function AccessHistory({ adapter, personId, refused }: {
+  adapter: CmsPeopleAdapter;
+  personId: string;
+  refused: (error: unknown) => boolean;
+}) {
+  const [history, setHistory] = useState<SitePerson["accessHistory"] | "loading" | "error">("loading");
+  const [expanded, setExpanded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void adapter.getPerson(personId).then(
+      (detail: SitePerson) => { if (!cancelled) setHistory(detail.accessHistory); },
+      (error: unknown) => { if (!cancelled && !refused(error)) setHistory("error"); }
+    );
+    return () => { cancelled = true; };
+  }, [adapter, personId, attempt, refused]);
+
+  if (!history) return null;
+  return (
+    <Section title="Access history">
+      {history === "loading" ? (
+        <p className="m-0 text-cms-muted" role="status">Loading changes…</p>
+      ) : history === "error" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="alert">Couldn’t load access history.</span>
+          <Button onClick={() => { setHistory("loading"); setAttempt((n) => n + 1); }}>Try again</Button>
+        </div>
+      ) : history.length === 0 ? (
+        <p className="m-0 text-cms-muted">No access changes recorded.</p>
+      ) : (
+        <>
+          <DetailList>
+            {history.slice(0, expanded ? history.length : 3).map(({ changedAt, disabled }, index) => (
+              <DetailRow key={index} label={disabled ? "Account disabled" : "Account enabled"}>
+                <time className="tabular-nums" dateTime={changedAt} title={changedAt}>{formatDateTime(changedAt)}</time>
+              </DetailRow>
+            ))}
+          </DetailList>
+          {history.length > 3 ? (
+            <Button aria-expanded={expanded} className="mt-3" onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Show fewer changes" : "Show older changes"}
+            </Button>
+          ) : null}
+        </>
+      )}
+    </Section>
   );
 }
 

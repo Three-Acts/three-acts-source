@@ -13,6 +13,7 @@ import { ImportScreen } from "../import";
 import { redirectImport } from "../import/area-imports";
 import * as Toolbar from "../workspace/toolbar";
 import { CollectionLoadState } from "../workspace/collection-load-state";
+import { RecordListPane } from "../workspace/record-list-pane";
 import { RecordTable } from "../workspace/record-table";
 import type { SettingsViewProps } from "./index";
 
@@ -199,14 +200,17 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
     finally { savingRef.current = false; setIsSaving(false); }
   }
 
+  function loadSaved(record: CmsRecord) {
+    setDraft(record);
+    setSaved(record);
+    setRecords((current) => current.map((item) => item.id === record.id ? record : item));
+    resetFeedback();
+  }
+
   async function reloadRecord() {
     if (!draft) return;
     try {
-      const latest = await data.getRecord(collection.id, draft.id);
-      setDraft(latest);
-      setSaved(latest);
-      setRecords((current) => current.map((item) => item.id === latest.id ? latest : item));
-      resetFeedback();
+      loadSaved(await data.getRecord(collection.id, draft.id));
     } catch (cause) { reportError(cause); }
   }
 
@@ -333,6 +337,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
       save: () => void saveRecord(),
       changeStatus: () => undefined,
       reload: () => guardAction(() => void reloadRecord()),
+      onRestored: record => { loadSaved(record); onSaved(); },
       discard: () => guardAction(() => { setDraft(saved); resetFeedback(); }),
       duplicate: () => { if (draft) guardAction(() => void duplicateRecord(saved ?? draft)); },
       delete: () => { if (draft) void deleteRecords([draft.id]); },
@@ -363,29 +368,38 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
   return (
     <>
       {draft ? (
-        <RecordEditor.Provider source={editorSource}>
-          <RecordEditor.Root>
-            <RecordEditor.Header>
-              <RecordEditor.Heading>
-                <RecordEditor.Back />
-                <RecordEditor.Title />
-              </RecordEditor.Heading>
-              <RecordEditor.Actions>
-                <RecordEditor.StatusLine>
-                  <RecordEditor.SaveState />
-                </RecordEditor.StatusLine>
-                <RecordEditor.SaveButton />
-              </RecordEditor.Actions>
-            </RecordEditor.Header>
-            <RecordEditor.IssueToasts />
-            <RecordEditor.Content />
-            <RecordEditor.Footer>
-              <RecordEditor.Duplicate />
-              <RecordEditor.Discard />
-              <RecordEditor.Delete />
-            </RecordEditor.Footer>
-          </RecordEditor.Root>
-        </RecordEditor.Provider>
+        <>
+          <aside aria-label="Redirects" className="hidden w-72 shrink-0 flex-col border-r border-cms-line-strong xl:flex">
+            <RecordListPane
+              collection={collection}
+              onCreate={() => { if (!isSaving && !uploadingField) guardAction(() => void createRecord()); }}
+              onSelectRecord={(id) => {
+                if (id !== draft.id && !isSaving && !uploadingField) guardAction(() => selectRecord(id));
+              }}
+              records={filteredRecords.some(row => row.id === draft.id) ? filteredRecords : [saved ?? draft, ...filteredRecords]}
+              selectedRecordId={draft.id}
+              title={title}
+            />
+          </aside>
+          <RecordEditor.Provider source={editorSource}>
+            <RecordEditor.Root>
+              <RecordEditor.Header>
+                <RecordEditor.Heading>
+                  <RecordEditor.Back />
+                  <RecordEditor.Title />
+                </RecordEditor.Heading>
+                <RecordEditor.Actions>
+                  <RecordEditor.StatusLine>
+                    <RecordEditor.SaveState />
+                  </RecordEditor.StatusLine>
+                  <RecordEditor.PublishActions><RecordEditor.SaveButton /></RecordEditor.PublishActions>
+                </RecordEditor.Actions>
+              </RecordEditor.Header>
+              <RecordEditor.IssueToasts />
+              <RecordEditor.Content />
+            </RecordEditor.Root>
+          </RecordEditor.Provider>
+        </>
       ) : isImportOpen ? (
         <ImportScreen
           checkExisting={redirectImport.checkExisting}

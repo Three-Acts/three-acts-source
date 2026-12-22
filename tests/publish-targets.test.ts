@@ -75,6 +75,37 @@ test("reader rebuild failure names the site and leaves the source deployment ind
   assert.equal(calls.filter((call) => call === "deploy production").length, 1);
 });
 
+test("a selected review stays limited to the saved versions at each destination", async () => {
+  const environments = {
+    staging: { version: "staging-v1", repository: null, branch: null, domains: [] },
+    production: { version: "production-v1", repository: null, branch: null, domains: [] }
+  };
+  const writes: unknown[] = [];
+  const backend = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      if (path === "/cms/publishing") return { destinations, environments } as T;
+      if (path === "/cms/publish") {
+        writes.push(JSON.parse(String(init?.body)));
+        return { published: 1, revision: "approved" } as T;
+      }
+      if (path === "/deploy") return { triggered: true, deploymentId: "deployment" } as T;
+      return { state: "READY", id: "deployment" } as T;
+    }
+  });
+  const run = {
+    backend, destinations, environments, targets: ["staging", "production"] as PublishTarget[],
+    reviewed, scope: "selected" as const, onProgress() {}, wait: async () => {}
+  };
+  await assert.rejects(publishTargets({ ...run, reviewed: [] }), /Select at least/);
+  assert.equal((await publishTargets({ ...run, environments: undefined })).ok, false);
+  assert.deepEqual(writes, []);
+  assert.equal((await publishTargets(run)).ok, true);
+  assert.deepEqual(writes, [
+    { target: "staging", version: "staging-v1", reviewed, scope: "selected" },
+    { target: "production", version: "production-v1", reviewed, scope: "selected" }
+  ]);
+});
+
 test("production only and targeted retries never start a second deployment", async () => {
   const { calls, run } = fixture();
   assert.equal((await run(["production"])).ok, true);
@@ -135,4 +166,85 @@ test("managed publishing follows the exact returned deployment even during anoth
   const { calls, run } = fixture({ direct: true });
   assert.equal((await run(["staging"])).ok, true);
   assert.deepEqual(calls, ["save", "publish staging", "deploy staging", "status staging"]);
+});
+
+test("the REST adapter addresses each project's branch and domains explicitly", async () => {
+  const calls: unknown[] = [];
+  const { publishing } = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      calls.push([path, init?.method ?? "GET", init?.body && JSON.parse(String(init.body))]);
+      return {} as T;
+    }
+  });
+  await publishing!.branches("staging");
+  await publishing!.setBranch("staging", "feature/shop", "v1");
+  await publishing!.addDomain("preview.example.test", "staging");
+  await publishing!.domainAction("preview.example.test", "verify", "staging");
+  await publishing!.domainAction("shop.vercel.app", "primary", "production");
+  await publishing!.removeDomain("preview.example.test", "staging");
+  assert.deepEqual(calls, [
+    ["/cms/publishing/staging/branches", "GET", undefined],
+    ["/cms/publishing/staging/branches", "POST", { branch: "feature/shop", version: "v1" }],
+    ["/cms/publishing/staging/domains", "POST", { name: "preview.example.test" }],
+    ["/cms/publishing/staging/domains/preview.example.test/verify", "POST", undefined],
+    ["/cms/publishing/production/domains/shop.vercel.app/primary", "POST", undefined],
+    ["/cms/publishing/staging/domains/preview.example.test", "DELETE", undefined]
+  ]);
+});
+
+test("a branch change on the same URL blocks promotion and exact Git deployments poll by ID", async () => {
+  const project = { version: "v1", branch: "main", repository: "org/repo", domains: [] };
+  const environments = { production: project };
+  let changed = true;
+  const calls: string[] = [];
+  const backend = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      if (path === "/cms/publishing") return {
+        destinations, environments: changed ? { production: { ...project, version: "v2", branch: "other" } } : environments
+      } as T;
+      calls.push(path);
+      if (init?.body) assert.equal(JSON.parse(String(init.body)).version, "v1");
+      if (path === "/cms/publish") return { published: 1 } as T;
+      if (path === "/deploy") return { triggered: true, deploymentId: "dpl_exact" } as T;
+      return { state: "READY", id: "dpl_exact" } as T;
+    }
+  });
+  const run = () => publishTargets({ backend, destinations, environments, targets: ["production"], reviewed, onProgress() {}, wait: async () => {} });
+  assert.equal((await run()).ok, false);
+  assert.deepEqual(calls, []);
+  changed = false;
+  assert.equal((await run()).ok, true);
+  assert.deepEqual(calls, ["/cms/publish", "/deploy", "/deploy-status?target=production&id=dpl_exact"]);
+});
+
+test("selected media uses the reviewed environment for preparation and verifies only the returned deployment", async () => {
+  const environments = { staging: { version: "v1", repository: "agency/website", branch: "main", domains: [], managed: true } };
+  const selected = [{ ...reviewed[0], collectionId: "media-library" }];
+  const triggeredAt = "2026-12-12T06:16:00.000Z";
+  const calls: string[] = [];
+  const backend = createRestCmsBackend({
+    async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+      calls.push(path);
+      if (path === "/cms/publishing") return { environments, destinations, prepareDeployment: true } as T;
+      if (path === "/cms/publish") {
+        assert.deepEqual(JSON.parse(String(init?.body)), { target: "staging", version: "v1", reviewed: selected, scope: "selected" });
+        return { published: 1, revision: "staged" } as T;
+      }
+      if (path.startsWith("/deploy?")) return { triggeredAt, revision: "staged" } as T;
+      if (path === "/deploy") {
+        assert.deepEqual(JSON.parse(String(init?.body)), { revision: "staged", target: "staging", version: "v1" });
+        return { triggered: true, triggeredAt, deploymentId: "dpl_git", jobId: "dpl_other", revision: "staged" } as T;
+      }
+      return { state: "READY", id: "dpl_git" } as T;
+    }
+  });
+  const result = await publishTargets({
+    backend, environments, targets: ["staging"], reviewed: selected, scope: "selected", destinations,
+    onProgress() {}, wait: async () => {}
+  });
+  assert.deepEqual(result, { ok: true, completed: ["staging"] });
+  assert.deepEqual(calls, [
+    "/cms/publishing", "/cms/publish", "/deploy?target=staging&revision=staged&version=v1",
+    "/deploy", "/deploy-status?target=staging&revision=staged&id=dpl_git"
+  ]);
 });

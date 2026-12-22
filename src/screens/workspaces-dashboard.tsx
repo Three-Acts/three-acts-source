@@ -1,16 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, ImageIcon, GlobeIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
 import type { AuthUser } from "@three-acts/sdk/auth";
 import type { MeView, WorkspaceCapabilities } from "@three-acts/authoring/agency";
 import type { AgencyClient } from "../cms/agency-client";
 import { copyText } from "../lib/copy-text";
 import { siteThumbnail } from "../lib/site-thumbnail";
-import { websiteHost } from "../lib/format";
+import { SiteGroups } from "../components/dashboard/site-groups";
 import type { ClientSite, ClientWorkspace } from "../cms/resolve-backend";
-import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, sitePath, workspacePath, workspaceTabPath, type WorkspaceTab } from "../cms/workspace-paths";
-import { Button, ConfirmDialog } from "../components/atoms";
+import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, workspacePath, workspaceTabPath, type WorkspaceTab } from "../cms/workspace-paths";
+import { Button, ConfirmDialog, SplitButton } from "../components/atoms";
 import { SiteFeaturesDialog } from "../components/dashboard/site-features-dialog";
-import { ProjectSharing } from "../components/dashboard/project-sharing";
 import {
   CardMenu,
   DashboardAccountMenu,
@@ -111,15 +110,13 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const workspace = workspaceSlug ? workspaces.find(({ slug }) => slug === workspaceSlug) : undefined;
   const canCreateWorkspace = Boolean(me?.capabilities.manageWorkspaces);
   const canAddSiteHere = Boolean(workspace?.capabilities.manageSites);
-  const retryScope = JSON.stringify([canCreateWorkspace, workspace?.key, workspaces.map(({ key, capabilities }) => [key, capabilities])]);
+  const retryScope = JSON.stringify([canCreateWorkspace, workspace?.key, workspace?.setup?.allowed, workspaces.map(({ key, capabilities }) => [key, capabilities])]);
   const { toast, settled, failure, failed: actionFailed } = useActionToasts(retryScope);
   const invitationToasts = useInvitationToasts(agency, Boolean(workspace?.capabilities.invite));
   const [unread, setUnread] = useState(me?.unreadNotifications ?? 0);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<DirectoryView>(storedView);
-  const [stagingPreview, setStagingPreview] = useState<string>();
   const [refresh, setRefresh] = useState(0);
-  const [siteRefresh, setSiteRefresh] = useState<Record<string, number>>({});
   useEffect(() => {
     // Recheck deployment aliases when returning from a build or publish.
     const onFocus = () => {
@@ -133,7 +130,8 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const canAddSite = canAddSiteHere && workspace?.setup?.allowed !== false;
   const newSite = useDialog<string>(canAddSite);
   const newProject = useDialog(canAddSiteHere);
-  const renameProject = useDialog<{ key: string; name: string }>(canAddSiteHere);
+  const renameProject = useDialog<Project>(canAddSiteHere);
+  const deleteProjectDialog = useDialog<{ workspaceKey: string; project: Project }>(canAddSiteHere);
   const inviteDialog = useDialog(Boolean(workspace?.capabilities.invite));
   const renameDialog = useDialog<DirectoryWorkspace>();
   const deleteDialog = useDialog<DirectoryWorkspace>();
@@ -199,6 +197,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     }
   }
 
+  const deletingProject = deleteProjectDialog.subject?.workspaceKey === workspace?.key ? deleteProjectDialog.subject?.project : undefined;
   const loading = directory.status === "loading";
   const failed = directory.status === "error";
 
@@ -244,6 +243,17 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
       toast.push({ tone: "success", title: `${target.name} deleted`, duration: 5000 });
     } catch (error) {
       actionFailed(`${target.name} couldn’t be deleted`, error, () => void deleteWorkspace(target));
+    }
+  }
+
+  async function deleteProject(target: DirectoryWorkspace, project: Project) {
+    const message = `${project.name} couldn’t be deleted`;
+    try {
+      replace(await agency.deleteProject(target.key, project.key));
+      settled(message);
+      toast.push({ tone: "success", title: `${project.name} deleted`, duration: 5000 });
+    } catch (error) {
+      actionFailed(message, error, () => deleteProjectDialog.show({ workspaceKey: target.key, project }));
     }
   }
 
@@ -350,19 +360,24 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     );
   } else if (workspaceSlug) {
     const sections = workspace ? siteSections(workspace, query) : [];
-    const legacyProjects = new Map(workspace?.projects?.filter(({ legacy }) => legacy).map((project) => [project.key, project]));
-    const showStandaloneHeading = Boolean(workspace?.projects?.some(({ legacy }) => !legacy));
     const canManageProjects = canAddSiteHere && workspace?.projects !== undefined;
     const hasSitesOrProjects = Boolean(workspace?.sites.length || workspace?.projects?.length);
     const searchLabel = workspace?.projects === undefined ? "Find a site" : "Find a site or project";
     content = (
       <>
         <PageHeader
-          actions={canAddSite || loading || workspace?.capabilities.invite ? (
+          actions={canAddSite || canManageProjects || loading || workspace?.capabilities.invite ? (
             <>
               {workspace?.capabilities.invite ? <Button className="px-2" onClick={() => inviteDialog.show()}><UserIcon aria-hidden="true" size={13} />Invite</Button> : null}
-              {canManageProjects ? <Button className="px-2" onClick={() => newProject.show()}><PlusIcon aria-hidden="true" size={13} />New project</Button> : null}
-              {canAddSite || loading ? <Button disabled={loading} onClick={() => newSite.show()} className="px-2" variant="primary"><PlusIcon aria-hidden="true" size={13} />New site</Button> : null}
+              {canManageProjects && canAddSite ? (
+                <SplitButton label="New site" onClick={() => newSite.show()} options={[
+                  { label: "New project", onSelect: () => newProject.show() }
+                ]} />
+              ) : canManageProjects ? (
+                <Button className="px-2" onClick={() => newProject.show()}><PlusIcon aria-hidden="true" size={13} />New project</Button>
+              ) : canAddSite || loading ? (
+                <Button disabled={loading} onClick={() => newSite.show()} className="px-2" variant="primary"><PlusIcon aria-hidden="true" size={13} />New site</Button>
+              ) : null}
             </>
           ) : null}
           description={workspace ? <WorkspaceCounts members={workspace.memberCount} sites={workspace.sites.length} /> : undefined}
@@ -381,74 +396,25 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
         ) : workspace && !sections.length ? (
           <EmptyState action={<Button onClick={() => setQuery("")}>Clear search</Button>} description={<>Nothing matches “{query.trim()}”. Search by name or website address.</>} icon="magnifying-glass" title="No results" />
         ) : workspace ? (
-          sections.map(({ project, sites }) => (
-            <section
-              aria-label={project?.name ?? (showStandaloneHeading ? "Standalone sites" : undefined)}
-              className="flex flex-col gap-3"
-              key={project ? `project:${project.key}` : "sites"}
-            >
-              {project ? (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="m-0 text-ui-lg font-semibold">{project.name}</h2>
-                  {canManageProjects ? (
-                    <div className="flex items-center gap-2">
-                      {project.sharing && agency.projectSharing ? (
-                        <ProjectSharing key={workspace.key} load={agency.projectSharing} project={project} workspace={workspace} />
-                      ) : null}
-                      <Button aria-label={`Rename project ${project.name}`} className="px-2" onClick={() => renameProject.show(project)}>
-                        <PencilLineIcon aria-hidden="true" size={13} />Rename
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : showStandaloneHeading ? <h2 className="m-0 text-ui-lg font-semibold">Standalone sites</h2> : null}
-              {sites.length === 0 && project ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-cms-lg border border-cms-line-strong bg-cms-surface px-3 py-2">
-                  <p className="m-0 text-ui text-cms-subtle">{query.trim() ? "No matching sites in this project." : "No sites in this project yet."}</p>
-                  {canAddSite && !project.legacy ? <Button aria-label={`Add site to ${project.name}`} onClick={() => newSite.show(project.key)}>Add site</Button> : null}
-                </div>
-              ) : (
-                <ul aria-label={`Sites in ${project?.name ?? workspace.name}`} className={listClass(view)}>
-                  {sites.map((site) => {
-                    const href = sitePath(workspace.slug, site.slug);
-                    const thumbnail = siteThumbnail(site, stagingPreview === href, Math.max(refresh, siteRefresh[href] ?? 0));
-                    const legacyProject = legacyProjects.get(site.projectKey ?? site.slug);
-                    return (
-                      <DirectoryCard
-                        detail={thumbnail.staging && thumbnail.siteUrl ? "Staging · " + websiteHost(thumbnail.siteUrl) : retrying === site.slug || site.hosting?.state === "working" ? "Setting up hosting…" : site.hosting?.state === "reconcile" ? "Hosting needs review" : site.hosting?.state === "failed" ? "Setup paused · " + site.hosting.step : site.siteUrl ? websiteHost(site.siteUrl) : "CMS only"}
-                        href={href}
-                        key={site.slug}
-                        kind="site"
-                        menu={(
-                          <CardMenu
-                            items={[
-                              { label: "Open CMS", icon: <ArrowRightIcon aria-hidden="true" size={13} />, onSelect: () => window.location.assign(href) },
-                              ...(canAddSite && site.hosting?.state === "failed" ? [{ label: "Retry setup", icon: <ArrowRightIcon aria-hidden="true" size={13} />, disabled: Boolean(retrying), onSelect: () => void resume(workspace, site) }] : []),
-                              ...(site.hosting?.repository ? [{ label: "Open GitHub repository", icon: <GlobeIcon aria-hidden="true" size={13} />, onSelect: () => window.open(site.hosting?.repository, "_blank", "noopener") }] : []),
-                              ...(site.hosting?.stagingUrl && site.hosting.state === "ready" ? [{ label: "Visit staging", icon: <GlobeIcon aria-hidden="true" size={13} />, onSelect: () => window.open(site.hosting?.stagingUrl, "_blank", "noopener") }] : []),
-                              ...(thumbnail.canSwitch ? [{ label: thumbnail.staging ? "Show main thumbnail" : "Show staging thumbnail", icon: <ImageIcon aria-hidden="true" size={13} />, onSelect: () => setStagingPreview(thumbnail.staging ? undefined : href) }] : []),
-                              ...(thumbnail.generated ? [{ label: "Refresh thumbnail", icon: <ArrowsClockwiseIcon aria-hidden="true" size={13} />, onSelect: () => { const now = Date.now(); setSiteRefresh(current => ({ ...current, [href]: now })); } }] : []),
-                              { label: "Visit website", icon: <GlobeIcon aria-hidden="true" size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && window.open(site.siteUrl, "_blank", "noopener") },
-                              { label: "Copy website address", icon: <CopyIcon aria-hidden="true" size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && void copyAddress(site.siteUrl) },
-                              { label: "Site settings", icon: <SlidersHorizontalIcon aria-hidden="true" size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) },
-                              ...(canAddSiteHere ? [{ label: "Manage capabilities…", icon: <SlidersHorizontalIcon aria-hidden="true" size={13} />, onSelect: () => featureDialog.show({ workspaceKey: workspace.key, site }) }] : []),
-                              ...(canManageProjects && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon aria-hidden="true" size={13} />, onSelect: () => renameProject.show(legacyProject) }] : []),
-                              ...(workspace.capabilities.manageSites ? [{ label: "Remove site…", icon: <TrashIcon aria-hidden="true" size={13} />, danger: true, onSelect: () => removeDialog.show(site) }] : [])
-                            ]}
-                            label={`${site.name} actions`}
-                          />
-                        )}
-                        name={site.name}
-                        previewImageUrl={thumbnail.src}
-                        siteUrl={thumbnail.siteUrl}
-                        view={view}
-                      />
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          ))
+          <SiteGroups
+            canManage={canAddSiteHere}
+            refresh={refresh}
+            retrying={retrying}
+            loadSharing={agency.projectSharing}
+            key={workspace.key}
+            listClass={listClass(view)}
+            onAdd={canAddSite ? newSite.show : undefined}
+            onResume={canAddSite && agency.retrySetup ? site => void resume(workspace, site) : undefined}
+            onCopy={copyAddress}
+            onDelete={project => deleteProjectDialog.show({ workspaceKey: workspace.key, project })}
+            onFeatures={site => featureDialog.show({ workspaceKey: workspace.key, site })}
+            onMove={async (site, projectKey) => replace(await agency.moveSite(workspace.key, site.slug, projectKey))}
+            onRemove={removeDialog.show}
+            onRename={renameProject.show}
+            sections={sections}
+            view={view}
+            workspace={workspace}
+          />
         ) : null}
       </>
     );
@@ -548,6 +514,14 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
             onClose={newProject.hide}
             onFailure={(name, retry) => failure(`${name} couldn’t be created`, retry, KEPT_COPY)}
             open={newProject.open}
+          />
+          <ConfirmDialog
+            confirmLabel="Delete project"
+            description={`Only the project will be deleted. Its sites will stay in ${workspace.name} with their content and settings intact.`}
+            onConfirm={() => deletingProject && void deleteProject(workspace, deletingProject)}
+            onOpenChange={open => !open && deleteProjectDialog.hide()}
+            open={deleteProjectDialog.open && !!deletingProject}
+            title={`Delete ${deletingProject?.name ?? "project"}?`}
           />
           <RenameProjectDialog
             current={renameProject.subject?.name ?? ""}

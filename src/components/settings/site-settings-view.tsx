@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { SlidersHorizontalIcon, WarningIcon } from "@phosphor-icons/react";
-import { cn } from "../../lib/class-names";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { SchemaMarkupField } from "./page-settings/fields";
 import { useCmsBackend } from "../../cms/backend-context";
 import type { CmsField, ImageField } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
@@ -9,7 +9,7 @@ import { checkAnalyticsId, isAnalyticsProvider, validateFieldValue } from "@thre
 import { formatDateTime } from "../../lib/format";
 import { useSettingsRecord } from "../../hooks/use-settings-record";
 import { SettingsHeader } from "../editor/settings-header";
-import { Button, ConfirmDialog, FormField, NavItem, ScrollArea, StatusBadge, Textarea } from "../atoms";
+import { Button, ConfirmDialog, NavItem, ScrollArea, StatusBadge } from "../atoms";
 import { EditorSection, FieldControl } from "../editor";
 import { Fact, FactList } from "./fact-list";
 import * as SitePanel from "../site/site-panel";
@@ -31,15 +31,16 @@ const RECORD_PAGES: Record<"general" | "analytics", FieldGroup[]> = {
     { title: "Brand", keys: ["favicon"] }
   ],
   analytics: [
-    { title: "Analytics", keys: ["analyticsProvider", "analyticsId", "analyticsConsent"] },
+    { title: "Analytics & consent", keys: ["analyticsProvider", "analyticsId", "analyticsPaused", "analyticsConsent"] },
     { title: "Search engines", keys: ["defaultMetaDescription", "allowIndexing"] },
+    { title: "AI crawlers & discovery", keys: ["blockAiSearch", "blockAiTraining", "hideLlmsTxt"] },
     { title: "Social", keys: ["defaultOgImage", "twitterHandle"] }
   ]
 };
 
 const SCHEMA_KEY = "schemaMarkup";
 const HIDDEN_KEYS = new Set(["titleTemplate"]);
-const ANALYTICS_KEYS = { provider: "analyticsProvider", id: "analyticsId", consent: "analyticsConsent" } as const;
+const ANALYTICS_KEYS = { provider: "analyticsProvider", id: "analyticsId", consent: "analyticsConsent", paused: "analyticsPaused" } as const;
 const ignoreDirtyChange = () => {};
 
 /** The ID field's words follow the provider: each names it differently. */
@@ -257,9 +258,16 @@ export function SiteSettingsView({
   /** The field as this page shows it: the analytics ID renamed for its provider, and hidden (with consent) when there's no provider. */
   function presentedField(field: CmsField): CmsField | null {
     if (!analyticsEnabled && field.key === ANALYTICS_KEYS.provider) return null;
-    if (field.key === ANALYTICS_KEYS.id || field.key === ANALYTICS_KEYS.consent) {
+    if (field.key === ANALYTICS_KEYS.id || field.key === ANALYTICS_KEYS.consent || field.key === ANALYTICS_KEYS.paused) {
       if (!analyticsIdCopy) return null;
       if (field.key === ANALYTICS_KEYS.id) return { ...field, label: analyticsIdCopy.label, helpText: analyticsIdCopy.helpText, required: true };
+      if (field.key === ANALYTICS_KEYS.consent) return {
+        ...field, label: "Open consent preferences on first visit",
+        helpText: "Show the footer choices expanded until a visitor decides. Tracking always requires permission. Visitors can withdraw it in the footer."
+      };
+    }
+    if (field.key === "allowIndexing") {
+      return { ...field, helpText: "Turn off to add noindex to every page and omit the sitemap and llms.txt. Crawlers can still read the noindex instruction." };
     }
     return field;
   }
@@ -309,13 +317,6 @@ export function SiteSettingsView({
     );
   }
 
-  function handleFormatSchema() {
-    if (schemaResult.ok && schemaResult.value.length > 0) {
-      const value = schemaResult.value.length === 1 ? schemaResult.value[0] : schemaResult.value;
-      updateValue(SCHEMA_KEY, JSON.stringify(value, null, 2));
-    }
-  }
-
   // The API rejects invalid JSON-LD on every save, so block it here: the
   // header names the reason, and Save / Queue / ⌘S take the editor to the field
   // (on Analytics & SEO, where it lives). A provider with no ID is blocked the same way.
@@ -334,7 +335,7 @@ export function SiteSettingsView({
     : !schemaResult.ok
     ? {
         reason: "Fix the structured data before saving: it must be valid JSON-LD.",
-        show: showField("analytics", SCHEMA_KEY, "textarea")
+        show: showField("analytics", SCHEMA_KEY, '[role="textbox"]')
       }
     : analyticsId && analyticsIdCopy && !analyticsId.id
       ? {
@@ -377,41 +378,13 @@ export function SiteSettingsView({
           {schemaField ? (
             <EditorSection title="Structured data">
               <div data-settings-field={SCHEMA_KEY}>
-              <FormField description={schemaField.helpText} label={schemaField.label} required={schemaField.required}>
-                <Textarea
-                  aria-invalid={!schemaResult.ok || undefined}
-                  className={cn(
-                    "min-h-44 resize-y font-mono leading-5",
-                    !schemaResult.ok && "border-cms-danger focus-visible:border-cms-danger"
-                  )}
-                  onChange={(event) => updateValue(SCHEMA_KEY, event.target.value)}
-                  placeholder={'{\n  "@context": "https://schema.org",\n  "@type": "Organization",\n  "name": "Three Acts"\n}'}
-                  spellCheck={false}
+                <SchemaMarkupField
+                  description={schemaField.helpText}
+                  label={schemaField.label}
+                  onChange={value => updateValue(SCHEMA_KEY, value)}
+                  required={schemaField.required}
                   value={schemaText}
                 />
-                <div className="flex min-h-6 flex-wrap items-center justify-between gap-3">
-                  {schemaResult.ok ? (
-                    <span className="text-ui text-cms-subtle">
-                      {schemaResult.value.length === 0
-                        ? "No structured data."
-                        : `Valid JSON-LD · ${schemaResult.value.length} object${schemaResult.value.length === 1 ? "" : "s"}`}
-                    </span>
-                  ) : (
-                    <span className="inline-flex min-w-0 items-start gap-1.5 text-ui text-cms-danger" role="alert">
-                      <WarningIcon aria-hidden="true" className="mt-0.5 shrink-0" size={12} />
-                      {schemaResult.error}
-                    </span>
-                  )}
-                  <Button
-                    className="shrink-0"
-                    disabled={!schemaResult.ok || schemaResult.value.length === 0}
-                    onClick={handleFormatSchema}
-                    variant="ghost"
-                  >
-                    Format
-                  </Button>
-                </div>
-              </FormField>
               </div>
             </EditorSection>
           ) : null}

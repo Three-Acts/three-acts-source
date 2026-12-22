@@ -1,3 +1,4 @@
+import { lazy, Suspense, useId } from "react";
 import { Field } from "@base-ui/react/field";
 import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { cn } from "../../../lib/class-names";
@@ -66,28 +67,39 @@ export function SeoTextField({ countValue, error, hint, label, limit, mono, mult
   );
 }
 
+const CodeEditor = lazy(() => import("../../atoms/code-editor").then(module => ({ default: module.CodeEditor })));
+
 const SCHEMA_PLACEHOLDER = `{
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "About"
 }`;
 
-/** JSON-LD for one page, validated as it is typed with the same parser the site build uses. */
-export function SchemaMarkupField({ onChange, value }: { onChange: (value: string) => void; value: string }) {
+/** Both page and site markup use the same validation as the website build. */
+export function SchemaMarkupField({ onChange, value, label = "JSON-LD", description, readOnly, required }: {
+  onChange: (value: string) => void;
+  value: string;
+  label?: string;
+  description?: string;
+  readOnly?: boolean;
+  required?: boolean;
+}) {
+  const id = useId();
   const result = parseSchemaMarkup(value);
   const isEmpty = value.trim().length === 0;
 
   return (
-    <FormField label="JSON-LD">
+    <FormField htmlFor={id} label={label} labelId={id + "-label"} description={description} descriptionId={id + "-help"} required={required}>
       <div className="flex min-h-6 items-center justify-between gap-3 text-ui">
         <Field.Description
+          id={id + "-status"}
           className={cn(
             "m-0 flex min-w-0 items-start gap-1.5",
             isEmpty ? "text-cms-subtle" : result.ok ? "text-cms-success" : "text-cms-danger"
           )}
         >
           {isEmpty ? (
-            "Optional. Added to this page’s structured data alongside the sitewide markup."
+            description ? "No structured data." : "Optional. Added to this page’s structured data alongside the sitewide markup."
           ) : result.ok ? (
             <>
               <CheckCircleIcon aria-hidden="true" className="mt-0.5 shrink-0" size={12} />
@@ -100,7 +112,7 @@ export function SchemaMarkupField({ onChange, value }: { onChange: (value: strin
             </>
           )}
         </Field.Description>
-        {result.ok && !isEmpty ? (
+        {result.ok && !isEmpty && !readOnly ? (
           <Button
             onClick={() => onChange(JSON.stringify(result.value.length === 1 ? result.value[0] : result.value, null, 2))}
             variant="ghost"
@@ -109,14 +121,21 @@ export function SchemaMarkupField({ onChange, value }: { onChange: (value: strin
           </Button>
         ) : null}
       </div>
-      <Textarea
-        aria-invalid={result.ok ? undefined : true}
-        className={cn("min-h-40 resize-y font-mono leading-5", !result.ok && "border-cms-danger")}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={SCHEMA_PLACEHOLDER}
-        spellCheck={false}
-        value={value}
-      />
+      <Suspense fallback={<div className="min-h-40 text-cms-subtle" role="status">Loading code editor…</div>}>
+        <CodeEditor
+          describedBy={(description ? id + "-help " : "") + id + "-status"}
+          id={id}
+          invalid={!result.ok}
+          jsonLd
+          labelledBy={id + "-label"}
+          onChange={onChange}
+          placeholder={SCHEMA_PLACEHOLDER}
+          readOnly={readOnly}
+          required={required}
+          value={value}
+        />
+      </Suspense>
+      {!readOnly ? <span className="text-ui text-cms-subtle">Ctrl + Space for suggestions · Tab to indent · Esc then Tab to leave the editor</span> : null}
     </FormField>
   );
 }

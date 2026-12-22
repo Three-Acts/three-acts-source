@@ -4,6 +4,7 @@ export type DeploymentCheck = Pick<SiteDeployTrigger, "triggeredAt" | "baselineD
   token: string;
   target: PublishTarget;
   destination: string;
+  version?: string;
   id?: string;
   savedAt: number;
 };
@@ -15,6 +16,7 @@ function storedCheck(value: string, target: PublishTarget, destination: string):
     const entry = JSON.parse(value);
     const optionalId = (id: unknown) => id === undefined || (typeof id === "string" && /^dpl_[a-z0-9]{1,120}$/i.test(id));
     if (entry?.target !== target || entry.destination !== destination || typeof entry.token !== "string" || !entry.token ||
+        (entry.version !== undefined && typeof entry.version !== "string") ||
         !Number.isSafeInteger(entry.savedAt) || entry.savedAt > Date.now() + 60_000 ||
         typeof entry.triggeredAt !== "string" || !Number.isFinite(Date.parse(entry.triggeredAt)) ||
         !optionalId(entry.id) || (entry.baselineDeploymentId !== undefined &&

@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
-import { useCmsBackend } from "../../cms/backend-context";
+import { useCmsConnection } from "../../cms/backend-context";
+import { assetFileUrls } from "../../cms/types";
 import { useCollections, type CollectionsView } from "../../workspace";
-import { loadAssetUses, type AssetUseLookup } from "./asset-uses";
+import { loadAssetUses, loadSiteAssetUses, type AssetUseLookup } from "./asset-uses";
+import type { Asset } from "./asset-files";
 
 const selectCollections = (view: CollectionsView) => view.items;
 
-/** Only return results for this site and these versions. Preserve confirmed uses on a partial read. */
-export function useAssetUses(urls: string[]) {
-  const { data } = useCmsBackend();
+/** Keep the result scoped to the active site, files, versions and lookup attempt. */
+export function useAssetUses(assets: Asset[]) {
+  const { apiFetch, backend } = useCmsConnection();
   const collections = useCollections(selectCollections);
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([...new Set(urls.filter(Boolean))].sort());
+  const key = JSON.stringify(assets.map(({ id, record }) => [id, assetFileUrls(record.values)]));
   const [result, setResult] = useState<{
     key: string;
-    data: typeof data;
+    backend: typeof backend;
     collections: typeof collections;
     attempt: number;
     lookup: AssetUseLookup;
@@ -21,16 +23,24 @@ export function useAssetUses(urls: string[]) {
 
   useEffect(() => {
     if (key === "[]") return;
-    let active = true;
-    void loadAssetUses(data, collections, JSON.parse(key)).then((lookup) => {
-      if (active) setResult({ key, data, collections, attempt, lookup });
+    const controller = new AbortController();
+    async function check(): Promise<AssetUseLookup> {
+      const entries: [string, string[]][] = JSON.parse(key);
+      if (backend.name !== "mock") {
+        return loadSiteAssetUses(apiFetch, collections, entries.map(([id]) => id), controller.signal);
+      }
+      const urls = [...new Set(entries.flatMap(([, files]) => files))];
+      const { mockStageUses } = await import("../../cms/mock-asset-uses");
+      const { uses, complete } = await loadAssetUses(backend.data, collections, urls);
+      return { uses: [...uses, ...mockStageUses(urls)], complete };
+    }
+    void check().catch(() => ({ uses: [], complete: false })).then(lookup => {
+      if (!controller.signal.aborted) setResult({ key, backend, collections, attempt, lookup });
     });
-    return () => {
-      active = false;
-    };
-  }, [collections, data, key, attempt]);
+    return () => controller.abort();
+  }, [apiFetch, backend, collections, key, attempt]);
 
-  const ready = result?.key === key && result.collections === collections && result.data === data && result.attempt === attempt;
+  const ready = result?.key === key && result.collections === collections && result.backend === backend && result.attempt === attempt;
   const lookup = key === "[]" ? { uses: [], complete: true } : ready ? result.lookup : null;
   return { lookup, retry: () => setAttempt(current => current + 1) };
 }

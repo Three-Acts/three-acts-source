@@ -78,12 +78,15 @@ export function cmsHelpers(env) {
 
   // CI uses disposable file data with no hosting account. These addresses
   // exercise destination selection while the individual tests intercept deploy.
-  async function stubPublishing(page, { production = true } = {}) {
+  async function stubPublishing(page, { production = true, versionedStaging = false } = {}) {
     const stagingUrl = "https://preview-fixture.vercel.app";
     await page.route("**/api/cms/publishing", (route) => route.fulfill({
       json: { ok: true, data: {
         connected: true, rebuild: true, stagingUrl, status: "none", lastPublish: null,
         domains: production ? [{ name: "shop.example.test", primary: true, status: "valid", redirectTo: null, records: [] }] : [],
+        ...(versionedStaging && {
+          environments: { staging: { domains: [], repository: "example/site", branch: "main", version: "a".repeat(64) } }
+        }),
         destinations: { staging: stagingUrl, production: production ? "https://shop.example.test" : null }
       } }
     }));

@@ -1,9 +1,4 @@
-/*
- * Long-form content typography for the CMS: one stylesheet for the editor
- * (ProseMirror's DOM) and the content preview (the shared body AST), so what
- * an editor writes looks the same in both. Values come from the theme tokens
- * in src/theme.css.
- */
+/* Long-form content typography for the ProseMirror editor. */
 .cms-prose {
   color: var(--color-cms-text);
   font-size: var(--text-field);
@@ -19,24 +14,24 @@
   margin-top: 8px;
 }
 
-.cms-prose :is(h2, .cms-prose-h2) {
+.cms-prose h2 {
   font-size: 15px;
   line-height: 22px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.cms-prose :is(h3, .cms-prose-h3) {
+.cms-prose h3 {
   font-size: 13px;
   line-height: 20px;
   font-weight: 600;
 }
 
-.cms-prose > * + :is(h2, .cms-prose-h2) {
+.cms-prose > * + h2 {
   margin-top: 24px;
 }
 
-.cms-prose > * + :is(h3, .cms-prose-h3) {
+.cms-prose > * + h3 {
   margin-top: 18px;
 }
 
@@ -93,8 +88,7 @@
   padding: 1px 4px;
 }
 
-.cms-prose a,
-.cms-prose .cms-prose-link {
+.cms-prose a {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--color-cms-pending);

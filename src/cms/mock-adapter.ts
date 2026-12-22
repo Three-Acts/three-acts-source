@@ -1,6 +1,6 @@
-import { assetAddress, assetFileUrls, assetUseSources, findAssetUses, trackAssetReplacement } from "./types";
+import { assetAddress, assetFileUrls, trackAssetReplacement } from "./types";
 import { collectionRegistry } from "./registry";
-import { validateRouteChanges } from "./types";
+import { validateArticleRoutes, validateRouteChanges } from "./types";
 import { assertTypedDeleteAllowed, withTypedReferenceLock } from "@three-acts/authoring/cms";
 import { cloneSeedCollections, seedBrand } from "@three-acts/authoring/cms/seed";
 import { discountCodeKey, validateStockAvailability } from "./types";
@@ -25,8 +25,12 @@ import { normalizeDateTime } from "../lib/format";
 import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { restoreDigest } from "../lib/restore-operation";
 import { createMockPeople } from "./mock-people";
+import { createMockHistory } from "./mock-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
+import { assertNotScheduled } from "./mock-schedules";
+import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
 import { withMockFailures } from "./mock-faults";
+import { assertManagedPathsKept, matchingRedirects, slugPaths, type SlugChange } from "./slug-redirect";
 
 function matchesAccept(file: File, accept?: string): boolean {
   const patterns = (accept ?? "")
@@ -51,10 +55,74 @@ function matchesAccept(file: File, accept?: string): boolean {
  */
 const records: Record<string, CmsRecord[]> = cloneSeedCollections();
 
+// Linked rules only become active when their target is published. The pinned
+// route validator treats all its inputs as independent, immediately active rules.
+const independent = (row: CmsRecord) => !String(row.values.ruleId).startsWith("slug:");
 function checkRoutes(collectionId: string, rows: CmsRecord[]) {
-  validateRouteChanges(collectionId, rows, records.articles ?? [], records["redirect-rules"] ?? [], "https://" + seedBrand.domain);
+  validateRouteChanges(collectionId, collectionId === "redirect-rules" ? rows.filter(independent) : rows,
+    records.articles ?? [], (records["redirect-rules"] ?? []).filter(independent), "https://" + seedBrand.domain);
 }
 const restores = new Map<string, { input: string; ids: string[] }>();
+
+// Older seed archives predate these switches. Treat absent flags like the
+// database's false values, including when comparing a draft to its live copy.
+for (const settings of records["site-settings"] ?? []) {
+  for (const values of [settings.values, settings.liveValues]) {
+    if (!values) continue;
+    for (const key of ["analyticsPaused", "blockAiSearch", "blockAiTraining", "hideLlmsTxt"]) values[key] ??= false;
+  }
+}
+
+/** Only the system action can assign a linked rule ID, just like the API. */
+export async function createMockSlugRedirect(change: SlugChange) {
+  const { collectionId, recordId, liveSlug, slug, replaceModifiedAt } = change;
+  const field = getCollection(collectionId).fields.find(field => field.key === "slug");
+  const paths = field?.type === "slug" && field.urlPrefix && slugPaths(field.urlPrefix, change);
+  if (!paths) throw new CmsError("validation", "Choose a page with a new, valid slug.");
+  const record = records[collectionId]?.find(row => row.id === recordId);
+  if (record?.liveValues?.slug !== liveSlug || record.values.slug !== slug) {
+    throw new CmsError("conflict", "The saved or published slug changed.");
+  }
+  const rules = records["redirect-rules"];
+  const matches = matchingRedirects(rules, paths.sourcePath);
+  const existing = matches[0];
+  if (existing) {
+    if (matches.length > 1 || existing.values.ruleId !== paths.ruleId || existing.values.statusCode !== "301") {
+      throw new CmsError("conflict", "This path already has a rule. Review it in Settings → Redirects.");
+    }
+    if (existing.values.targetUrl === paths.targetUrl) return cloneRecord(existing);
+    if (replaceModifiedAt !== existing.modifiedAt) throw new CmsError("conflict", "The redirect changed.");
+    // Only a second confirmed slug change can revise a generated target.
+    const updated = {
+      ...existing, values: { ...existing.values, targetUrl: paths.targetUrl },
+      modifiedAt: new Date(Math.max(Date.now(), Date.parse(existing.modifiedAt) + 1)).toISOString()
+    };
+    rules[rules.indexOf(existing)] = updated;
+    return delay(cloneRecord(updated));
+  }
+  if (replaceModifiedAt) throw new CmsError("conflict", "The redirect was removed.");
+  const rule = createEmptyRecord(getCollection("redirect-rules"));
+  Object.assign(rule.values, paths, { statusCode: "301", permanent: true });
+  rules.unshift(rule);
+  return delay(cloneRecord(rule));
+}
+
+/** Project the latest saved mock values just as the authenticated API does.
+ * Keep private operational collections, analytics and live snapshots out. */
+export function mockPreviewSnapshot(target?: { collectionId: string; recordId: string }, features: readonly string[] = ["commerce"]) {
+  const collections: Record<string, CmsRecord[]> = {};
+  for (const collection of collectionRegistry.filter(hasPublishWorkflow)) {
+    if (!features.includes("commerce") && ["products", "product-categories"].includes(collection.id)) continue;
+    const fields = collection.fields.filter(field => !field.key.startsWith("analytics"));
+    collections[collection.id] = (records[collection.id] ?? [])
+      .filter(row => row.publishStatus !== "not_published" || (target?.collectionId === collection.id && row.id === target.recordId))
+      .map(({ id, createdAt, modifiedAt, publishStatus, values }) => ({
+        id, createdAt, modifiedAt, publishStatus,
+        values: Object.fromEntries(fields.filter(({ key }) => Object.hasOwn(values, key)).map(({ key }) => [key, values[key]]))
+      }));
+  }
+  return collections;
+}
 
 /**
  * Files the mock "stores" (uploads), and the deleted assets' files waiting for
@@ -68,10 +136,6 @@ const fileDeletions = new Map<string, { requestedAt: number; publishedAt?: numbe
 
 function libraryUses(url: string): boolean {
   return (records["media-library"] ?? []).some(({ values }) => assetFileUrls(values).some(file => assetAddress(file) === assetAddress(url)));
-}
-
-function contentUses(urls: string[]): boolean {
-  return assetUseSources(collectionRegistry).some(collection => findAssetUses(collection, records[collection.id] ?? [], urls).length > 0);
 }
 
 function queueAssetFile(asset: CmsRecord | undefined) {
@@ -89,8 +153,32 @@ function markFileDeletionsPublished(publishedAt: number) {
 function collectDeletedFiles(liveSince: number) {
   for (const [url, { publishedAt }] of fileDeletions) {
     if (publishedAt === undefined || publishedAt > liveSince) continue;
-    if (!libraryUses(url) && !contentUses([url])) storedFiles.delete(url);
+    if (!libraryUses(url) && !mockFileInUse(records, url)) storedFiles.delete(url);
     fileDeletions.delete(url);
+  }
+}
+
+function mockFileLinks(values: CmsRecord["values"]) {
+  const links = new Set<string>();
+  for (const value of Object.values(values)) {
+    if (typeof value !== "string") continue;
+    for (const [url] of value.replace(/\\+\//g, "/").matchAll(/\/mock-storage\/[^\s"'<>\\)\]},?#]+/g)) links.add(url);
+  }
+  return links;
+}
+
+function requireAvailableMockFiles(values: CmsRecord["values"], previous?: CmsRecord["values"]) {
+  const links = mockFileLinks(values);
+  if (previous && links.size) for (const url of mockFileLinks(previous)) links.delete(url);
+  for (const url of links) {
+    if (fileDeletions.has(url)) throw new CmsError("validation", "This file is queued for deletion. Upload it again or choose another file.");
+  }
+  return links;
+}
+
+export function assertRestorableMockAssets(values: CmsRecord["values"], previous?: CmsRecord["values"]) {
+  for (const url of requireAvailableMockFiles(values, previous)) {
+    if (!storedFiles.has(url)) throw new CmsError("validation", "A file used by this version is missing. Choose another version or upload the file again.");
   }
 }
 
@@ -176,6 +264,7 @@ const backend = {
       }
 
       const values = { ...record.values };
+      assertManagedPathsKept(collectionId, stored, values);
       // `format: "json"` fields must be "" or valid JSON on every save — check
       // the incoming values before a read-only field's are overwritten below,
       // so a malformed submission is rejected rather than silently discarded.
@@ -196,14 +285,25 @@ const backend = {
         ...cloneRecord(stored),
         ...resolveSavedStatus(collection, stored, record.publishStatus, values),
         values,
-        modifiedAt: new Date().toISOString()
+        // Two mock writes can land in the same millisecond. A stale restore
+        // must still see a different modification time on the second one.
+        modifiedAt: new Date(Math.max(Date.now(), Date.parse(stored.modifiedAt) + 1)).toISOString()
       };
 
       validateUniqueFieldValues(collection, [nextRecord], collectionRecords);
       await assertReferencesKept(collection, stored.values, values, (referencing) => records[referencing.id] ?? []);
+      // A restore, edit or delete can win the race while validation is pending.
+      const current = records[collectionId];
+      const position = current.indexOf(stored);
+      if (position < 0) throw new CmsError("conflict", "This record changed during validation.");
       checkRoutes(collectionId, [nextRecord]);
-      collectionRecords[index] = nextRecord;
-      records[collectionId] = collectionRecords;
+      requireAvailableMockFiles(values, stored.values);
+      const replacing = collectionId === "media-library" && stored.values.file !== values.file;
+      // A site upload keeps its predecessor in file history. An arbitrary
+      // external address must not bypass the in-use guard.
+      if (replacing && !storedFiles.has(String(values.file))) requireUnusedMockAsset(records, stored);
+      history.capture(collection, stored, nextRecord);
+      current[position] = nextRecord;
       return delay(cloneRecord(nextRecord), 220);
     },
 
@@ -225,6 +325,7 @@ const backend = {
 
       validateUniqueFieldValues(collection, [record], records[collectionId] ?? []);
       checkRoutes(collectionId, [record]);
+      requireAvailableMockFiles(record.values);
       records[collectionId] = [record, ...(records[collectionId] ?? [])];
       return delay(cloneRecord(record), 160);
     },
@@ -235,10 +336,11 @@ const backend = {
       // Intentionally does NOT call assertWritable: readonly collections still
       // allow delete ("view, export, delete only" — see CollectionMode in types.ts).
       const deleted = (records[collectionId] ?? []).find((item) => item.id === recordId);
-      if (collectionId === "media-library" && deleted && contentUses(assetFileUrls(deleted.values))) {
+      if (collectionId === "media-library" && deleted && assetFileUrls(deleted.values).some(url => mockFileInUse(records, url))) {
         throw new CmsError("validation", "This asset or a previous file is still in use. Update the affected records and publish any live changes before deleting it.");
       }
       records[collectionId] = (records[collectionId] ?? []).filter((item) => item.id !== recordId);
+      history.forget(collectionId, recordId);
       // An asset leaves the library at once; its file waits for the next live publish.
       if (collectionId === "media-library") queueAssetFile(deleted);
       return delay(undefined, 160);
@@ -316,6 +418,7 @@ const backend = {
       assertSingletonCapacity(collection, kept.length);
       validateUniqueFieldValues(collection, kept, records[collectionId] ?? []);
       checkRoutes(collectionId, kept);
+      for (const row of kept) requireAvailableMockFiles(row.values);
       if (options?.downloadImages) {
         // The mock can't fetch, so the "downloaded" copy is the link itself, added to Assets like an upload.
         const keptIndexes = new Set(kept.map((record) => imported.indexOf(record)));
@@ -369,6 +472,7 @@ const backend = {
           }
         }
         const publishStatus = hasPublishWorkflow(collection) ? importUpdateStatus(record.publishStatus) : record.publishStatus;
+        assertManagedPathsKept(collectionId, record, values);
         await assertValidFormats(collection, values, !hasPublishWorkflow(collection) || publishStatus === "published" || publishStatus === "queued_to_publish");
         updates.set(record.id, values);
       }
@@ -383,63 +487,73 @@ const backend = {
       return delay({ records: saved, unmatched }, 120);
     },
 
-    async publishQueued(collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget) {
-      const targets = collectionId ? [getCollection(collectionId)] : collectionRegistry;
-      const normalizedByCollection = new Map<string, Map<string, Record<string, CmsRecordValue>>>();
-      // Validate every queued record before promoting any of them, so a bad
-      // required or typed value cannot leave a partially published batch behind.
-      for (const collection of targets) {
-        if (!hasPublishWorkflow(collection)) continue;
-        const normalizedById = new Map<string, Record<string, CmsRecordValue>>();
-        for (const record of records[collection.id] ?? []) {
-          if (record.publishStatus !== "queued_to_publish") continue;
-          const values = { ...record.values };
-          await assertValidFormats(collection, values, true);
-          normalizedById.set(record.id, values);
-        }
-        validateUniqueFieldValues(collection, (records[collection.id] ?? []).filter((record) => normalizedById.has(record.id)), records[collection.id] ?? []);
-        normalizedByCollection.set(collection.id, normalizedById);
+    async publishQueued(collectionId?: string, reviewed?: ReviewedRecord[], target: PublishTarget = "production", version?: string, scope?: "selected") {
+      if (scope === "selected" && !reviewed?.length) throw new CmsError("validation", "Review at least one saved change.");
+      if (version && (await backend.publishing.get()).environments?.[target]?.version !== version) {
+        throw new CmsError("conflict", "Review the publishing setup again.");
       }
-
-      // The staging snapshot must never consume the production queue or
-      // release any assets that a live build might still need.
-      const queued = targets.filter(hasPublishWorkflow).flatMap(({ id }) =>
-        (records[id] ?? []).filter((row) => row.publishStatus === "queued_to_publish").map((row) => ({ collectionId: id, ...row }))
+      const targets = (collectionId ? [getCollection(collectionId)] : collectionRegistry).filter(hasPublishWorkflow);
+      const key = ({ collectionId, id, modifiedAt }: ReviewedRecord) => JSON.stringify([collectionId, id, modifiedAt]);
+      const expected = new Set(reviewed?.map(key));
+      const planned = () => targets.flatMap(collection =>
+        (records[collection.id] ?? []).filter(row => scope === "selected"
+          ? ["draft", "queued_to_publish"].includes(row.publishStatus) && expected.has(key({ collectionId: collection.id, ...row }))
+          : row.publishStatus === "queued_to_publish"
+        ).map(row => ({ collection, row, collectionId: collection.id, id: row.id, modifiedAt: row.modifiedAt }))
       );
-      if (reviewed) {
-        const key = ({ collectionId, id, modifiedAt }: ReviewedRecord) => JSON.stringify([collectionId, id, modifiedAt]);
-        const expected = new Set(reviewed.map(key));
-        if (expected.size !== reviewed.length || reviewed.length !== queued.length || queued.some((row) => !expected.has(key(row)))) {
-          throw new CmsError("conflict", "The queue changed. Review it again before publishing.");
+      const queued = planned();
+      const stale = () => new CmsError("conflict", "The queue changed. Review it again before publishing.");
+      if (reviewed && (expected.size !== reviewed.length || reviewed.length !== queued.length || queued.some(row => !expected.has(key(row))))) {
+        throw stale();
+      }
+
+      // Stage over live versions, even when unrelated items have queued edits.
+      const normalized = new Map<CmsRecord, CmsRecord["values"]>();
+      for (const { collection, row } of queued) {
+        const values = { ...row.values };
+        await assertValidFormats(collection, values, true);
+        normalized.set(row, values);
+      }
+      const overlay: Record<string, CmsRecord[]> = {};
+      for (const collection of collectionRegistry.filter(hasPublishWorkflow)) {
+        const all = records[collection.id] ?? [];
+        const changes = all.filter(row => normalized.has(row));
+        validateUniqueFieldValues(collection, changes, all);
+        overlay[collection.id] = all.flatMap(row => {
+          const values = normalized.get(row) ?? row.liveValues;
+          return values ? [{ ...row, values: { ...values }, liveValues: null, publishStatus: "published" as const }] : [];
+        });
+        validateUniqueFieldValues(collection, changes, overlay[collection.id]);
+      }
+      for (const { collection, row } of queued) {
+        if (row.liveValues) await assertReferencesKept(collection, row.liveValues, row.values, related => overlay[related.id] ?? records[related.id] ?? []);
+        await validateReferences(collection.fields, row.values, async (id, recordId) =>
+          (overlay[id] ?? []).some(candidate => candidate.id === recordId));
+        for (const field of collection.fields) {
+          const reference = "reference" in field && field.reference;
+          const value = row.values[field.key];
+          if (reference && value && !overlay[reference.collectionId]?.some(candidate => candidate.values[reference.valueField] === value)) {
+            throw new CmsError("validation", `${field.label} “${value}” isn't on the site. Publish the referenced item first or review both items together.`);
+          }
         }
       }
-      checkRoutes("articles", queued.filter((row) => row.collectionId === "articles"));
-      if (target === "staging") return delay({ published: queued.length }, 200);
-      let published = 0;
 
-      for (const collection of targets) {
-        // Only collections with a publish workflow have anything to flip —
-        // "data"/"readonly" collections never carry queued_to_publish records.
-        if (!hasPublishWorkflow(collection)) {
-          continue;
-        }
-
-        const collectionRecords = records[collection.id] ?? [];
-        records[collection.id] = collectionRecords.map((record) => {
-          if (record.publishStatus !== "queued_to_publish") {
-            return record;
-          }
-
-          published += 1;
-          // Promotion: the working values become the live snapshot the site renders.
-          return {
-            ...record,
-            values: normalizedByCollection.get(collection.id)?.get(record.id) ?? record.values,
-            publishStatus: "published" as PublishStatus,
-            liveValues: { ...(normalizedByCollection.get(collection.id)?.get(record.id) ?? record.values) },
-            modifiedAt: new Date().toISOString()
-          };
-        });
+      const current = planned();
+      if (current.length !== queued.length || current.some(({ row }) => !normalized.has(row))) throw stale();
+      // Validate the release that will actually be sent, including selected
+      // drafts and the still-live versions of unselected queued articles.
+      validateArticleRoutes(overlay.articles ?? [], (records["redirect-rules"] ?? []).filter(independent), "https://" + seedBrand.domain);
+      assertNotScheduled(queued, target);
+      if (target === "staging") {
+        captureMockStage(overlay, records["redirect-rules"]);
+        return delay({ published: queued.length }, 200);
+      }
+      const published = queued.length;
+      for (const [row, values] of normalized) {
+        row.values = values;
+        row.publishStatus = "published";
+        row.liveValues = { ...values };
+        row.modifiedAt = new Date(Math.max(Date.now(), Date.parse(row.modifiedAt) + 1)).toISOString();
       }
 
       // Without a site to rebuild the new snapshot is live now; otherwise the READY deployment collects.
@@ -532,9 +646,9 @@ const backend = {
 
       const bucket = (field as { bucket: string }).bucket;
       const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+      const path = `${bucket}/${collection.tableName}/${fieldKey}/${crypto.randomUUID()}-${safeName}`;
       const result: AssetUploadResult = {
-        path: `${bucket}/${collection.tableName}/${fieldKey}/${Date.now()}-${safeName}`,
-        url: `${MOCK_STORAGE}${bucket}/${collection.tableName}/${fieldKey}/${safeName}`,
+        path, url: `${MOCK_STORAGE}${path}`,
         fileName: file.name,
         size: file.size
       };
@@ -568,6 +682,9 @@ export const mockCmsBackend: CmsBackend = {
   people: withMockFailures(backend.people, "people."),
   publishing: withMockFailures(backend.publishing, "publishing.")
 };
+
+const history = createMockHistory(getCollection, mockCmsBackend.data, assertRestorableMockAssets);
+export const mockVersionHistory = history.client;
 
 /** What the live site holds, as the publishing settings count it: published pages and every other published record. */
 function countPublished(): { records: number; pages: number } {

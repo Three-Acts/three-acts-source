@@ -116,11 +116,6 @@ async page => {
       await ed.locator('h2').waitFor();
       const writes = []; const h = r => { if (r.method() === 'PUT') writes.push(r.url()); }; p.on('request', h);
       check(await ed.locator('h2').innerText() === 'Imported heading' && await ed.locator('h3').count() === 1 && await ed.locator('strong').count() === 1 && await ed.locator('em').count() === 1 && await ed.locator('code').count() === 1 && await ed.locator('ul li').count() === 2 && await ed.locator('ol li').count() === 2 && await ed.locator('blockquote').count() === 1 && await ed.locator('a[href="https://threeacts.dev/docs"]').count() === 1, 'the imported record renders H2, H3, bold, italic, code, both lists, quote and link');
-      await p.getByRole('tab', { name: 'Preview' }).click().catch(() => {});
-      await p.waitForTimeout(500);
-      const prev = p.getByRole('tabpanel').last();
-      note(`preview tab: h2=${await prev.locator('h2').count()} strong=${await prev.locator('strong').count()} a[rel]=${await prev.locator('a[rel]').evaluateAll(as => as.map(a => a.rel).join(';'))}`);
-      await p.getByRole('tab', { name: 'Write' }).click().catch(() => {});
       await p.waitForTimeout(2000);
       p.off('request', h);
       check(writes.length === 0, 'opening the imported record writes nothing');

@@ -24,7 +24,6 @@ import { SiteTopBar } from "../components/site/site-top-bar";
 import { SitePreview } from "../components/site/site-preview";
 import { preparePreview, type PreviewTarget } from "../components/site/preview-document";
 import type { SiteSwitcherProps } from "../components/site/site-switcher";
-import type { PreviewWidth } from "../components/site/preview-widths";
 import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isCollectionArea, landingCollection, recordDestination, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
 import * as SitePanel from "../components/site/site-panel";
 import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
@@ -179,7 +178,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
     features.includes("forms") && areaFromHash(window.location.hash) === "forms" ? "forms" : openingArea(availableAreas)
   );
   const requestedSubmission = useRef(/^#forms\/([a-f0-9-]{36})$/i.exec(window.location.hash)?.[1]);
-  const [preview, setPreview] = useState<{ width: PreviewWidth; target?: PreviewTarget } | null>(null);
+  const [preview, setPreview] = useState<{ target?: PreviewTarget } | null>(null);
   const [selectedSettingsId, setSelectedSettingsId] = useState<string | null>(null);
   const [preparingPreview, setPreparingPreview] = useState(false);
   const previewRequest = useRef<AbortController | null>(null);
@@ -271,8 +270,8 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const handlePublished = useCallback(() => {
     void actions.list.refresh();
     void actions.collections.refresh();
-    if (!isSettingsDirty) setSettingsEntry(({ revision }) => ({ revision: revision + 1 }));
-  }, [actions, isSettingsDirty]);
+    if (!isSettingsDirty) setSettingsEntry(({ revision }) => ({ revision: revision + 1, recordId: selectedSettingsId ?? undefined }));
+  }, [actions, isSettingsDirty, selectedSettingsId]);
 
   // A link to an area (`#ecommerce`) lands on one of its collections once they load.
   useEffect(() => {
@@ -290,9 +289,9 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
 
   useEffect(() => () => previewRequest.current?.abort(), [activeId, area, isSettingsDirty, selectedSettingsId]);
 
-  async function changePreview(width: PreviewWidth | null) {
-    if (!width || preview) {
-      setPreview(width ? { ...preview, width } : null);
+  async function togglePreview() {
+    if (preview) {
+      setPreview(null);
       return;
     }
     if (previewRequest.current) return;
@@ -313,7 +312,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       const settingsTarget = (area === "pages" || area === "settings") && selectedSettingsId && settingsCollection
         ? { collectionId: settingsCollection.id, recordId: selectedSettingsId }
         : undefined;
-      setPreview({ width, target: settingsTarget ?? target });
+      setPreview({ target: settingsTarget ?? target });
     } catch {
       if (!controller.signal.aborted) {
         toast.push({
@@ -377,7 +376,8 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
     onAllWorkspaces: siteSwitcher.onAllWorkspaces && (() => guard(() => siteSwitcher.onAllWorkspaces?.()))
   };
 
-  function renderTopBar(pageControls?: ReactNode) {
+  function renderTopBar(pageControls?: ReactNode, deviceControls?: ReactNode) {
+    const loadingItem = !preview && collectionView && selectedRecordId && !hasRecord;
     return (
       <SiteTopBar
         localReview={{
@@ -389,11 +389,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         }}
         onOpenRecord={openWorkspaceRecord}
         onOpenWorkspace={onOpenWorkspace ? () => guard(onOpenWorkspace) : undefined}
-        onPreviewChange={(width) => void changePreview(width)}
+        onTogglePreview={loadingItem ? undefined : () => void togglePreview()}
         onSignOut={handleSignOutRequest}
         pageControls={pageControls}
         preparingPreview={preparingPreview}
-        preview={preview?.width ?? null}
+        deviceControls={deviceControls}
         switcher={guardedSwitcher}
         user={user}
       />
@@ -437,7 +437,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           <Button onClick={retryAccess} onFocus={() => { retryFocused.current = true; }} ref={accessRetry}>Try again</Button>
         </div>
       )}
-      {preview ? <SitePreview renderTopBar={renderTopBar} target={preview.target} width={preview.width} /> : renderTopBar()}
+      {preview ? <SitePreview features={features} renderTopBar={renderTopBar} target={preview.target} /> : renderTopBar()}
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />

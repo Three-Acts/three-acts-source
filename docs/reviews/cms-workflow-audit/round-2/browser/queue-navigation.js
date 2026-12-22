@@ -12,7 +12,7 @@ async page => {
   const queue = review.getByRole('button', { name: 'Queued changes (4)', exact: true });
   const writes = [];
   try {
-    await env.stubPublishing(p, { production: false });
+    await env.stubPublishing(p, { production: false, versionedStaging: true });
     const { headers } = await env.signIn(p);
     const selected = new Map();
     for (const id of ['articles', 'products', 'page-settings', 'site-settings']) {
@@ -54,8 +54,21 @@ async page => {
     const siteName = selected.get('site-settings').values.siteName;
     await button('Publish site').click();
     await queue.waitFor();
-    check(await review.getByRole('checkbox', { name: 'Production' }).isDisabled(), 'a missing custom domain disables Production');
+    check(await review.getByRole('checkbox', { name: 'Production' }).isDisabled(), 'a disconnected destination disables Production');
     check(await review.getByRole('link').count() === 1, 'only staging links to a website');
+    await queue.click();
+    const chooseAll = review.getByRole('checkbox', { name: 'Select all queued changes' });
+    await chooseAll.uncheck();
+    const confirm = review.getByRole('button', { name: 'Publish', exact: true });
+    check(await confirm.isDisabled(), 'clearing a non-empty queue selection cannot trigger a rebuild');
+    const one = review.getByRole('checkbox', { name: /^Include / }).first();
+    await one.focus();
+    await p.keyboard.press('Space');
+    check(await confirm.isEnabled() && await review.getByText('1 of 4 selected').isVisible(),
+      'keyboard selection scopes publication to one item');
+    await queue.click();
+    await queue.click();
+    check(await one.isChecked(), 'collapsing the queue preserves its selection');
     await review.getByRole('button', { name: 'Cancel' }).click();
     await review.waitFor({ state: 'hidden' });
     await env.openSection(p, 'Pages');

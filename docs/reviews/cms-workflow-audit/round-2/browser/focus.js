@@ -104,28 +104,45 @@ async page => {
     check(!afterDelete.isBody && Boolean(afterDelete.recordId) && afterDelete.recordId !== newId, 'after Delete, focus is on a neighbouring row');
     if (newId) createdIds.splice(createdIds.indexOf(newId), 1);
 
-    // A successful queue → focus on the replacement control; Move to draft → back on Queue.
+    // A successful queue transfers focus to the persistent actions menu.
     const template = (await (await page.request.get(base, { headers })).json()).data.records.find(record => record.publishStatus === 'published' && record.values.coverImage);
     const fixtureTitle = `Focus queue ${Date.now()}`;
     const created = await (await page.request.post(base, { headers, data: { values: { ...template.values, title: fixtureTitle, slug: `focus-queue-${Date.now()}` } } })).json();
     createdIds.push(created.data.id);
-    await page.reload();
-    await page.getByRole('gridcell', { name: fixtureTitle, exact: true }).click();
-    const queue = page.locator('header').getByRole('button', { name: 'Queue to publish', exact: true });
-    await queue.focus();
-    await page.keyboard.press('Enter');
-    // The live-site line is the status badge's tooltip and screen-reader text since b2ff1bd.
-    await page.locator('header').getByText('Queued — goes live at the next publish').waitFor();
-    await page.waitForTimeout(150);
-    const afterQueue = await active();
-    check(afterQueue.name === 'More publish options', `after queueing, focus moves to the replacement control (${afterQueue.name})`);
-    await page.keyboard.press('Enter');
-    await page.getByRole('menuitem', { name: 'Move to draft', exact: true }).waitFor();
-    await page.keyboard.press('Enter');
-    await queue.waitFor();
-    await page.waitForTimeout(150);
-    const afterDraft = await active();
-    check(afterDraft.name === 'Queue to publish', `after Move to draft, focus is on Queue to publish (${afterDraft.name})`);
+    async function checkQueuedFocus(versioned) {
+      await page.reload();
+      await page.getByRole('gridcell', { name: fixtureTitle, exact: true }).click();
+      const queue = page.locator('header').getByRole('button', { name: 'Queue to publish', exact: true });
+      await queue.focus();
+      await page.keyboard.press('Enter');
+      await page.locator('header').getByText('Queued — goes live at the next publish').waitFor();
+      const trigger = page.getByRole('button', { name: 'More actions', exact: true });
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'More actions');
+      check(await trigger.evaluate(el => el === document.activeElement), 'after queueing, focus moves to the actions menu');
+      await page.keyboard.press('Enter');
+      const moveToDraft = page.getByRole('menuitem', { name: 'Move to draft', exact: true });
+      const publish = page.getByRole('menuitem', { name: 'Publish this item…', exact: true });
+      await moveToDraft.waitFor();
+      await page.keyboard.press('Home');
+      if (versioned) {
+        check(await publish.evaluate(el => document.activeElement === el), 'the first keyboard action can publish just this item');
+        await page.keyboard.press('ArrowDown');
+      } else {
+        check(await publish.count() === 0, 'a local file site only offers whole-queue publishing');
+      }
+      check(await moveToDraft.evaluate(el => document.activeElement === el),
+        versioned ? 'Move to draft follows the individual publish action' : 'Move to draft is first for a local site');
+      await page.keyboard.press('Enter');
+      await queue.waitFor();
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'More actions');
+      check(await trigger.evaluate(el => el === document.activeElement), 'after Move to draft, focus returns to the persistent menu trigger');
+    }
+
+    await checkQueuedFocus(false);
+    // The file backend has no versioned destination. Simulate only the hosting
+    // metadata for a second pass. All record and status writes still use the API.
+    await env.stubPublishing(page, { production: false, versionedStaging: true });
+    await checkQueuedFocus(true);
     await page.screenshot({ path: `${env.out}/${env.tag}-focus.png` });
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results };
   } finally {

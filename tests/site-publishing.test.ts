@@ -109,3 +109,32 @@ describe("mock publishing", () => {
     assert.equal(lastPublish?.pages, 2);
   });
 });
+
+describe("publishing environments", () => {
+  it("keeps branches independent and rejects stale or missing branch choices", async () => {
+    const publishing = createMockPublishing(() => ({ records: 0, pages: 0 }));
+    const initial = await publishing.get();
+    const stage = initial.environments!.staging!;
+    assert.ok((await publishing.branches("staging")).includes("feature/new-navigation"));
+    await assert.rejects(publishing.setBranch("staging", "missing", stage.version), /existing GitHub/);
+    const next = await publishing.setBranch("staging", "feature/new-navigation", stage.version);
+    assert.equal(next.environments?.staging?.branch, "feature/new-navigation");
+    assert.deepEqual(next.environments?.production, initial.environments?.production);
+    await assert.rejects(publishing.setBranch("staging", "main", stage.version), /Refresh/);
+  });
+
+  it("keeps pending staging DNS isolated and falls back to the production project's managed domain", async () => {
+    const publishing = createMockPublishing(() => ({ records: 0, pages: 0 }));
+    const stage = await publishing.addDomain("preview.example.com", "staging");
+    const added = stage.environments?.staging?.domains.find((entry) => entry.name === "preview.example.com");
+    assert.equal(added?.records[0]?.type, "CNAME");
+    assert.equal(added?.status, "pending");
+    assert.equal(stage.destinations?.production, "https://threeacts.dev");
+    await assert.rejects(publishing.domainAction("preview.example.com", "primary", "production"), /isn’t one/);
+    await publishing.removeDomain("threeacts.dev", "production");
+    const next = await publishing.removeDomain("www.threeacts.dev", "production");
+    assert.equal(next.destinations?.production, "https://three-acts-production.vercel.app");
+    assert.equal(next.destinations?.staging, stage.destinations?.staging);
+    await assert.rejects(publishing.removeDomain("three-acts-production.vercel.app", "production"), /Vercel manages/);
+  });
+});

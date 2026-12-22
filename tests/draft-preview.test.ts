@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createApiClient } from "@three-acts/sdk";
-import type { ApiFetch } from "@three-acts/sdk/auth";
-import { previewLoader } from "../src/components/site/preview-loader";
+import { previewNavigation } from "../src/components/site/preview-navigation";
+import { loadPreview } from "../src/components/site/preview-loader";
+import { filterPreviewPages, indexPreviewPages, PAGE_HEADING, PAGE_ROW } from "../src/components/site/preview-page-list";
 import { preparePreview, previewItems, previewPolicy, previewProblem, requestPreview } from "../src/components/site/preview-document";
 
 const target = { collectionId: "articles", recordId: "saved-row" };
@@ -134,66 +135,89 @@ test("preview groups by the actual collection identity, with readable labels and
 
 const settle = () => new Promise<void>(resolve => setImmediate(resolve));
 
-test("page changes coalesce behind an active render, discard stale failures and preserve the most recent anchor", async () => {
-  const requests: { path: string; resolve: (result: unknown) => void; reject: (error: unknown) => void; signal: AbortSignal }[] = [];
-  const api = ((_url: string, init: RequestInit) => new Promise((resolve, reject) => {
-    const data = JSON.parse(String(init.body));
-    assert.equal(data.anchor, undefined);
-    requests.push({ path: data.path, signal: init.signal!, resolve, reject });
-  })) as ApiFetch;
-  const accepted: string[] = [];
-  const loader = previewLoader(api, (result, selection) => accepted.push(result.path + selection.anchor), assert.fail);
-  loader.load({ path: "/first" });
-  await settle();
-  loader.load({ path: "/skipped" });
-  loader.load({ path: "/blog", anchor: "#details" });
-  assert.equal(requests.length, 1);
-  requests[0].reject({ status: 404, code: "preview_page_missing" });
-  await settle();
-  assert.deepEqual(requests.map(item => item.path), ["/first", "/blog"]);
-  requests[1].resolve(page);
-  await settle();
-  assert.deepEqual(accepted, ["/blog#details"]);
-  loader.load({ path: "/blog" });
-  await settle();
-  loader.stop();
-  assert.ok(requests[2].signal.aborted);
-  requests[2].resolve(page);
-  await settle();
-  assert.equal(accepted.length, 1);
+test("page changes coalesce behind an active render, discard stale failures and preserve the most recent anchor", () => {
+  const request = { path: "/first" };
+  const latest = { path: "/blog", anchor: "#details", navigation: true };
+  const first = previewNavigation({}, { type: "open", request });
+  const second = previewNavigation(first, { type: "open", request: { path: "/skipped" } });
+  const third = previewNavigation(second, { type: "open", request: latest });
+  assert.equal(third.request, request);
+  assert.equal(third.queued, latest);
+  const next = previewNavigation(third, { type: "failed", request, error: { status: 404, code: "preview_page_missing" } });
+  assert.equal(next.request, latest);
+  assert.equal(next.failure, undefined);
+  assert.equal(next.queued, undefined);
 });
 
-test("only explicit renderer contention gets a bounded retry. Losing access cancels queued choices", async t => {
+test("losing access clears visible drafts and queued choices even when a new page was selected", () => {
+  const request = { path: "/first" };
+  const current = { selection: { path: "/" }, channel: "old", document: "Private", path: "/", items: previewItems(page) };
+  const queued = { path: "/next" };
+  for (const error of [{ status: 401 }, { status: 403 }, { code: "forbidden" }, { code: "unauthorized" }]) {
+    const next = previewNavigation({ current, request, queued }, { type: "failed", request, error });
+    assert.deepEqual(next, { failure: { request, problem: previewProblem({ code: "forbidden" }) } });
+  }
+});
+
+test("only explicit renderer contention gets a bounded retry. Aborting stops pending builds", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const failures: unknown[] = [];
   let calls = 0;
-  let failure = { status: 429, code: "preview_busy" };
-  const loader = previewLoader(async () => { calls++; throw failure; }, assert.fail, error => failures.push(error));
-  loader.load({ path: "/" });
+  const controller = new AbortController();
+  const failure = { status: 429, code: "preview_busy" };
+  const render = async () => { calls++; throw failure; };
+  const exhausted = assert.rejects(loadPreview(render, controller.signal), failure);
   await settle();
   for (let i = 0; i < 4; i++) {
-    assert.equal(failures.length, 0);
+    assert.equal(calls, i + 1);
     t.mock.timers.tick(5000);
     await settle();
   }
+  await exhausted;
   assert.equal(calls, 5);
-  assert.deepEqual(failures, [failure]);
-  failure = { status: 500, code: "preview_busy" };
-  loader.load({ path: "/blog" });
+  const wrongStatus = { ...failure, status: 500 };
+  await assert.rejects(loadPreview(async () => { calls++; throw wrongStatus; }, controller.signal), wrongStatus);
+  assert.equal(calls, 6);
+  const aborted = assert.rejects(loadPreview(render, controller.signal), { name: "AbortError" });
   await settle();
-  assert.equal(failures.length, 2);
-  failure = { status: 403, code: "forbidden" };
-  loader.load({ path: "/blog" });
-  await Promise.resolve();
-  loader.load({ path: "/" });
-  await settle();
-  assert.equal(failures.length, 3);
+  controller.abort();
+  await aborted;
+  t.mock.timers.tick(5000);
   assert.equal(calls, 7);
+  await assert.rejects(loadPreview(render, controller.signal), { name: "AbortError" });
+  assert.equal(calls, 7);
+});
+
+test("the preview picker groups by collection identity and searches names, collections and routes", () => {
+  const items = previewItems({
+    paths: ["/story", "/coast", "/people", "/help", "/", "/legacy", "/another"],
+    pages: [
+      { kind: "cms", path: "/story", label: "Café", collectionId: "stories", collectionLabel: "Articles" },
+      { kind: "cms", path: "/coast", label: "From the coast", collectionId: "stories", collectionLabel: "Articles" },
+      { kind: "cms", path: "/people", label: "Café", collectionId: "people", collectionLabel: "Writers" },
+      { kind: "cms", path: "/another", label: "Another", collectionId: "other", collectionLabel: "Writers" },
+      { kind: "cms", path: "/legacy", label: "Older page" }
+    ]
+  });
+  const index = indexPreviewPages(items);
+  const all = filterPreviewPages(index, "");
+  assert.deepEqual(all.groups.map(group => group.label), ["Static pages", "Articles", "CMS items", "Writers · 1 of 2", "Writers · 2 of 2"]);
+  assert.deepEqual(all.paths.slice(0, 4), ["/", "/help", "/story", "/coast"]);
+  assert.deepEqual(filterPreviewPages(index, "  cafe ARTICLES  ").paths, ["/story"]);
+  assert.deepEqual(filterPreviewPages(index, "/people").paths, ["/people"]);
+  assert.deepEqual(filterPreviewPages(index, "cafe").paths, ["/story", "/people"]);
+  assert.deepEqual(filterPreviewPages(index, "coast").groups.map(group => group.label), ["Articles"]);
+  assert.deepEqual(filterPreviewPages(index, "missing").groups, []);
+  assert.deepEqual(all.offsets.slice(0, 3), [PAGE_HEADING, PAGE_HEADING + PAGE_ROW, 2 * (PAGE_HEADING + PAGE_ROW)]);
 });
 
 test("preview rejects conflicting, unlisted or malformed page metadata", async () => {
   const item = { path: "/", label: "Home", kind: "page", publishStatus: "published" };
-  for (const pages of [[item, item], [{ ...item, path: "/unknown" }], [{ ...item, publishStatus: "unknown" }], [{ ...item, label: " " }]]) {
+  for (const pages of [
+    [item, item], [{ ...item, path: "/unknown" }], [{ ...item, publishStatus: "unknown" }], [{ ...item, label: " " }],
+    [{ ...item, kind: "cms", collectionId: "a" }], [{ ...item, kind: "cms", collectionId: "x", collectionLabel: 5 }],
+    [{ ...item, kind: "cms", collectionId: "  ", collectionLabel: "Wrong" }],
+    [{ ...item, collectionId: "not-a-page", collectionLabel: "Wrong" }]
+  ]) {
     const { apiFetch } = createApiClient({ fetch: async () => Response.json({ ok: true, data: { ...page, pages } }) });
     await assert.rejects(requestPreview(apiFetch, {}, new AbortController().signal), /Invalid preview pages/);
   }
@@ -233,4 +257,26 @@ test("preview accepts private compiled modules but rejects malformed runtime des
     { modules: { "https://other.example.test/public.js": source }, scripts: [] },
     { modules: { "/_astro/../private.js": source }, scripts: [] }
   ]) await assert.rejects(request(value), /Invalid preview runtime/);
+});
+
+test("the local renderer sees saved working values, excluding private collections and publication metadata", async (t) => {
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout } });
+  t.after(() => { Reflect.deleteProperty(globalThis, "window"); });
+  const { mockCmsBackend, mockPreviewSnapshot } = await import("../src/cms/mock-adapter");
+  const source = await mockCmsBackend.data.getRecord("articles", "article-afternoon-launch");
+  const freshTitle = "A new unpublished title";
+  await mockCmsBackend.data.saveRecord("articles", {
+    ...source, publishStatus: "draft", values: { ...source.values, title: freshTitle }
+  });
+  const snapshot = mockPreviewSnapshot();
+  assert.ok(!("products" in mockPreviewSnapshot(undefined, [])));
+  assert.equal(snapshot.articles.find(row => row.id === source.id)?.values.title, freshTitle);
+  assert.equal(snapshot.articles.some(row => "liveValues" in row), false);
+  assert.equal(snapshot.articles.some(row => row.publishStatus === "not_published"), false);
+  for (const key of ["orders", "redirect-rules", "discounts", "form-submissions"]) assert.ok(!(key in snapshot));
+  assert.equal(Object.keys(snapshot["site-settings"][0].values).some(key => key.startsWith("analytics")), false);
+  const created = await mockCmsBackend.data.createRecord("articles", { title: "Selected only", slug: "selected-only" });
+  assert.equal(created.publishStatus, "not_published");
+  assert.equal(mockPreviewSnapshot().articles.some(row => row.id === created.id), false);
+  assert.equal(mockPreviewSnapshot({ collectionId: "articles", recordId: created.id }).articles.some(row => row.id === created.id), true);
 });

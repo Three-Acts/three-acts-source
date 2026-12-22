@@ -72,6 +72,7 @@ function NewNamedDialog({ create, entity, onClose, onFailure, open }: NewNamedDi
   return (
     <Modal className="w-110" footer={<DialogFooter busy={form.busy} busyLabel="Creating…" canSubmit={Boolean(name.trim() && slug)} formId={formId} onCancel={onClose} submitLabel={`Create ${entity}`} />} onClose={onClose} open={open} title={`New ${entity}`}>
       <DialogForm busy={form.busy} busyLabel="Creating…" formId={formId} onSubmit={submit}>
+        {entity === "project" && <p className="m-0 text-ui text-cms-muted">Group related sites together. You can drag existing sites into this project or create a new site in it.</p>}
         <FormField className="mb-0" error={form.errors.name} label={labels.name} required>
           <Input
             autoFocus
@@ -225,7 +226,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
                 setProject(value);
                 form.setErrors({});
               }}
-              options={[{ label: "Standalone project", value: "" }, ...projectOptions]}
+              options={[{ label: "No project", value: "" }, ...projectOptions]}
               value={projectKey ?? ""}
             />
           </FormField>

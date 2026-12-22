@@ -8,9 +8,12 @@ type Run = {
   backend: CmsBackend;
   checks?: DeploymentChecks;
   destinations: SitePublishing["destinations"];
+  environments?: SitePublishing["environments"];
   targets: PublishTarget[];
   /** An empty array reviews an empty queue. Omit only for an explicit rebuild. */
   reviewed?: ReviewedRecord[];
+  /** Limit promotion to the supplied record versions, even if the queue grows. */
+  scope?: "selected";
   beforePublish?: () => Promise<unknown>;
   onPublished?: () => void;
   onJournalRebuildFailure?: ReportJournalFailures;
@@ -38,7 +41,7 @@ async function confirmBuild(publishing: CmsPublishingAdapter, check: DeploymentC
 }
 
 /**
- * Each destination has its own content revision, deploy hook and status lookup.
+ * Each destination has its own content revision, build and status lookup.
  * Stage first so that a failed or inconclusive build cannot promote the queue.
  * A later production publish must still match the original review.
  */
@@ -48,12 +51,14 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
   const completed: PublishTarget[] = [];
   const targets = (["staging", "production"] as const).filter((target) => run.targets.includes(target));
   if (!targets.length || targets.length !== run.targets.length) throw new Error("Choose one or both destinations.");
+  if (run.scope === "selected" && !reviewed?.length) throw new Error("Select at least one change.");
   const retry = reviewed ? "publish" : "deployment";
   const publishing = backend.publishing;
   const unavailable = "The publishing setup changed. Check the destinations and try again.";
   for (const target of targets) {
     if (!publishing || !destinations?.[target]) return { ok: false, completed, target, reason: unavailable, retry };
     run.onProgress(target, "preparing");
+    const version = run.environments?.[target]?.version;
     let revision: string | undefined;
     let canPrepare = false;
     try {
@@ -61,14 +66,16 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
       canPrepare = Boolean(current.prepareDeployment);
       // Older API versions ignore unknown body keys. Require opt-in before
       // sending any mutation, and never substitute a newly attached domain.
-      if (targets.some((key) => !destinations[key] || current.destinations?.[key] !== destinations[key])) {
+      if (targets.some((key) => !destinations[key] || current.destinations?.[key] !== destinations[key] ||
+        (run.scope === "selected" && !run.environments?.[key]?.version) ||
+        current.environments?.[key]?.version !== run.environments?.[key]?.version)) {
         return { ok: false, completed, target, reason: unavailable, retry };
       }
       if (reviewed) {
         if (completed.length === 0 && await run.beforePublish?.() === false) {
           throw new Error("Save or resolve the open record before publishing.");
         }
-        const result = await backend.data.publishQueued(undefined, reviewed, target);
+        const result = await backend.data.publishQueued(undefined, reviewed, target, version, run.scope);
         revision = result.revision;
         if (result.journalRebuildFailures?.length) run.onJournalRebuildFailure?.(result.journalRebuildFailures);
         if (target === "production" && result.published > 0) run.onPublished?.();
@@ -81,20 +88,20 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
     let check: DeploymentCheck | undefined;
     try {
       const prepared = canPrepare && publishing.prepareDeploy
-        ? await publishing.prepareDeploy(target, revision)
+        ? await publishing.prepareDeploy(target, revision, version)
         : { triggeredAt: new Date().toISOString(), revision };
       check = {
-        target, destination: destinations[target], token: crypto.randomUUID(), savedAt: Date.now(),
+        target, version, destination: destinations[target], token: crypto.randomUUID(), savedAt: Date.now(),
         triggeredAt: prepared.triggeredAt, revision: prepared.revision
       };
       checks.save(check);
-      const trigger = await publishing.deploy(revision, target);
+      const trigger = await publishing.deploy(revision, target, version);
       if (!trigger.triggered) {
         checks.update(check, true);
         return { ok: false, completed, target, reason: "The build could not start.", retry: "deployment" };
       }
-      const id = trigger.jobId && /^dpl_[a-z0-9]+$/i.test(trigger.jobId) ? trigger.jobId : undefined;
-      check = { ...check, ...(id && { id }), revision: trigger.revision, triggeredAt: trigger.triggeredAt, baselineDeploymentId: trigger.baselineDeploymentId };
+      const id = [trigger.deploymentId, trigger.jobId].find(value => value && /^dpl_[a-z0-9]{1,120}$/i.test(value));
+      check = { ...check, ...(id && { id }), revision: trigger.revision ?? prepared.revision, triggeredAt: trigger.triggeredAt ?? prepared.triggeredAt, baselineDeploymentId: trigger.baselineDeploymentId };
       const status = checks.update(check) ? await confirmBuild(publishing, check, checks, run.wait ?? sleep) : "superseded";
       if (status === "unconfirmed" || status === "superseded") {
         return { ok: false, completed, target, reason: "Check the existing build before starting another.", retry: null };

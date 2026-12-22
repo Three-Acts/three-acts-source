@@ -63,6 +63,12 @@ async page => {
     await metaTitle.waitFor();
     await liveLine('Live site is up to date').waitFor();
     check(await page.getByRole('button', { name: 'Queue to publish', exact: true }).count() === 0, 'a published, unchanged page offers no publish action');
+    const menu = page.getByRole('button', { name: 'More actions', exact: true });
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Unpublish', exact: true }).waitFor();
+    check(await page.getByRole('menuitem', { name: 'Unpublish', exact: true }).isVisible() &&
+      await page.getByRole('menuitem', { name: 'Import page settings', exact: true }).isVisible(), 'page and publish actions share one menu');
+    await page.keyboard.press('Escape');
     const newTitle = `${target.values.metaTitle} (r2 publish check)`;
     await metaTitle.fill(newTitle);
     await statusIs('Unsaved changes');
@@ -94,11 +100,11 @@ async page => {
     } else {
       notes.push(`Promotion not attempted: the page-settings queue also holds ${queue.filter(record => record.id !== target.id).map(record => record.values.pageName).join(', ')} (another agent's state).`);
       // Restore: Move to draft, then Revert to live version (both in the publish options menu).
-      await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Move to draft', exact: true }).click();
       await liveLine('Draft changes — live site unchanged').waitFor();
       check((await (await page.request.get(`${pagesBase}/${target.id}`, { headers })).json()).data.publishStatus === 'draft', 'Move to draft takes it out of the queue');
-      await page.getByRole('button', { name: 'More publish options', exact: true }).click();
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Revert to live version', exact: true }).click();
       await page.getByRole('alertdialog', { name: 'Revert to the live version?', exact: true }).getByRole('button', { name: 'Revert to live', exact: true }).click();
       await liveLine('Live site is up to date').waitFor();
@@ -138,11 +144,17 @@ async page => {
 
     // --- Final review N6: a blocked save says why and shows the field; never a silent no-op.
     const schema = page.getByRole('textbox', { name: 'Sitewide schema markup', exact: true });
-    const schemaBefore = await schema.inputValue();
+    const schemaBefore = siteAfter.values.schemaMarkup ?? ""; // CodeMirror mounts only visible lines.
+    const replaceSchema = async text => {
+      await schema.focus();
+      await page.keyboard.press('ControlOrMeta+a');
+      if (text) await page.keyboard.insertText(text);
+      else await page.keyboard.press('Backspace');
+    };
     let puts = 0;
     const countPuts = request => { if (request.method() === 'PUT' && request.url().includes('/collections/site-settings/records/')) puts++; };
     page.on('request', countPuts);
-    await schema.fill('{ "@type": ');
+    await replaceSchema('{ "@type": ');
     const schemaFocused = () => schema.evaluate(el => el === document.activeElement);
     await handle.focus();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -169,7 +181,7 @@ async page => {
     }
     check(puts === 0, 'no save request was sent while the JSON-LD is invalid');
     page.off('request', countPuts);
-    await schema.fill(schemaBefore);
+    await replaceSchema(schemaBefore);
     await statusIs('Saved');
     await page.screenshot({ path: `${env.out}/${env.tag}-settings-site.png` });
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results, notes };

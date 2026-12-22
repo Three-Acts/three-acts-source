@@ -37,7 +37,16 @@
   document.addEventListener("click", navigate, true);
   document.addEventListener("auxclick", navigate, true);
   document.addEventListener("submit", event => event.preventDefault(), true);
-  if (anchor) document.addEventListener("DOMContentLoaded", () => scroll(anchor), { once: true });
+  // Wait for styles, the first layout and the anchor position before showing
+  // this document. A slow external font must not block navigation indefinitely.
+  document.addEventListener("DOMContentLoaded", async () => {
+    await new Promise(resolve => window.requestAnimationFrame(resolve));
+    await Promise.race([document.fonts.ready, new Promise(resolve => window.setTimeout(resolve, 600))]);
+    if (anchor) scroll(anchor);
+    window.requestAnimationFrame(() => {
+      window.parent.postMessage({ type: "three-acts:preview-ready", channel }, editorOrigin);
+    });
+  }, { once: true });
   if (!runtime) return;
 
   // Resolve imports inside this frame. No scripts or draft data need a public URL.

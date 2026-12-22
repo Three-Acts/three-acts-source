@@ -3,12 +3,11 @@ import {
   dnsRecords,
   domainStatus,
   normalizeDomainName,
-  primaryChanges,
   primaryDomain,
   removalChanges,
   stagingStatus
 } from "./types";
-import type { CmsPublishingAdapter, SiteDeployState, SiteDeployStatus, SitePublishing } from "./types";
+import type { CmsPublishingAdapter, PublishTarget, PublishingEnvironment, SiteDeployState, SiteDeployStatus, SitePublishing } from "./types";
 import { MOCK_DEPLOY_KEY, mockSetting } from "./mock-faults";
 
 /**
@@ -22,11 +21,11 @@ import { MOCK_DEPLOY_KEY, mockSetting } from "./mock-faults";
 type MockDomain = { name: string; apexName: string; redirect: string | null; verified: boolean; configured: boolean; addedAt: string };
 type MockDeployment = { id: string; createdAt: number; outcome: "READY" | "ERROR" | "stalled"; readyAt?: number };
 
-const STAGING_URL = "https://three-acts-site.vercel.app";
+const BRANCHES = ["main", "staging", "feature/new-navigation", "release/winter"];
 const QUEUED_MS = 900;
 const BUILD_MS = 3200;
 /** "Check again" finds the DNS updated once a new domain has had this long. */
-const PROPAGATION_MS = 30_000;
+const PROPAGATION_MS = 5_000;
 
 const delay = <T>(value: T, ms = 300) => new Promise<T>((resolve) => window.setTimeout(() => resolve(value), ms));
 const apexOf = (name: string) => name.split(".").slice(-2).join(".");
@@ -53,10 +52,18 @@ export function mockDeployConfigured(): boolean {
  * API collects deleted assets' files when deployment is confirmed.
  */
 export function createMockPublishing(countPublished: () => { records: number; pages: number }, onLive: (createdAt: number) => void = () => {}): CmsPublishingAdapter {
-  const domains: MockDomain[] = [
-    { name: "threeacts.dev", apexName: "threeacts.dev", redirect: null, verified: true, configured: true, addedAt: daysAgo(240) },
-    { name: "www.threeacts.dev", apexName: "threeacts.dev", redirect: "threeacts.dev", verified: true, configured: true, addedAt: daysAgo(239) }
-  ];
+  const alias = (name: string): MockDomain => ({
+    name, apexName: "vercel.app", redirect: null, verified: true, configured: true, addedAt: daysAgo(365)
+  });
+  const branches = { staging: "staging", production: "main" };
+  const projects: Record<PublishTarget, MockDomain[]> = {
+    staging: [alias("three-acts-site.vercel.app")],
+    production: [
+      alias("three-acts-production.vercel.app"),
+      { name: "threeacts.dev", apexName: "threeacts.dev", redirect: null, verified: true, configured: true, addedAt: daysAgo(240) },
+      { name: "www.threeacts.dev", apexName: "threeacts.dev", redirect: "threeacts.dev", verified: true, configured: true, addedAt: daysAgo(239) }
+    ]
+  };
   const live = yesterdayAt(16, 12);
   // Newest first, like Vercel's list.
   const deployments: Record<"staging" | "production", MockDeployment[]> = {
@@ -88,46 +95,57 @@ export function createMockPublishing(countPublished: () => { records: number; pa
     };
   }
 
-  function snapshot(): SitePublishing {
-    const now = Date.now();
-    const primary = primaryDomain(domains.map(({ addedAt, name, redirect }) => ({ name, redirect, addedAt })));
-    const primaryDomainConfig = domains.find((domain) => domain.name === primary && domain.configured && domain.verified && !domain.redirect);
-    const states = deployments.production.map((deployment) => ({ deployment, state: stateOf(deployment, now) }));
-    const liveBuild = states.find(({ state }) => state === "READY");
-    const readyAt = liveBuild ? (liveBuild.deployment.readyAt ?? liveBuild.deployment.createdAt + BUILD_MS) : null;
+  function environment(target: PublishTarget): PublishingEnvironment {
+    const domains = projects[target];
+    const valid = domains.filter((domain) => domain.verified && domain.configured);
+    const primary = primaryDomain(valid.filter(({ name, redirect }) =>
+      redirect || !name.endsWith(".vercel.app") || domains.some((other) => other.redirect === name))) ?? primaryDomain(valid);
     return {
-      connected: true,
-      rebuild: mockDeployConfigured(),
-      stagingUrl: STAGING_URL,
-      destinations: {
-        staging: mockDeployConfigured() ? STAGING_URL : null,
-        production: mockDeployConfigured() && primaryDomainConfig ? `https://${primaryDomainConfig.name}` : null
-      },
-      status: stagingStatus(states.map(({ state }) => ({ state }))),
-      lastPublish: readyAt ? { at: new Date(readyAt).toISOString(), ...countPublished() } : null,
+      repository: "three-acts/website",
+      branch: branches[target],
+      version: JSON.stringify([target, primary, branches[target]]),
       domains: domains.map((domain) => {
         const misconfigured = !domain.configured;
-        const status = domainStatus({ verified: domain.verified, misconfigured, addedAt: domain.addedAt }, now);
+        const status = domainStatus({ verified: domain.verified, misconfigured, addedAt: domain.addedAt });
         return {
-          name: domain.name,
-          primary: domain.name === primary,
-          redirectTo: domain.redirect,
-          status,
-          records: status === "valid" ? [] : dnsRecords({ name: domain.name, apexName: domain.apexName, verified: domain.verified, misconfigured }),
+          name: domain.name, primary: domain.name === primary, redirectTo: domain.redirect, status,
+          records: status === "valid" ? [] : dnsRecords({
+            name: domain.name, apexName: domain.apexName, verified: domain.verified, misconfigured,
+            recommendedIp: "192.0.2.1", recommendedCname: "cname.vercel-dns.com"
+          }),
           addedAt: domain.addedAt
         };
       })
     };
   }
 
-  function find(name: string): MockDomain {
-    const domain = domains.find((candidate) => candidate.name === name);
-    if (!domain) throw new CmsError("not_found", `${name} isn’t one of this site’s domains.`);
-    return domain;
+  function snapshot(): SitePublishing {
+    const now = Date.now();
+    const staging = environment("staging");
+    const production = environment("production");
+    const address = (project: PublishingEnvironment) => {
+      const domain = project.domains.find((entry) => entry.primary);
+      return domain && mockDeployConfigured() ? "https://" + domain.name : null;
+    };
+    const states = deployments.production.map((deployment) => ({ deployment, state: stateOf(deployment, now) }));
+    const liveBuild = states.find(({ state }) => state === "READY");
+    const readyAt = liveBuild ? (liveBuild.deployment.readyAt ?? liveBuild.deployment.createdAt + BUILD_MS) : null;
+    return {
+      connected: true,
+      rebuild: mockDeployConfigured(),
+      stagingUrl: address(staging),
+      environments: { staging, production },
+      destinations: { staging: address(staging), production: address(production) },
+      status: stagingStatus(states.map(({ state }) => ({ state }))),
+      lastPublish: readyAt ? { at: new Date(readyAt).toISOString(), ...countPublished() } : null,
+      domains: production.domains.filter(({ name }) => !name.endsWith(".vercel.app"))
+    };
   }
 
-  function applyRedirects(changes: Array<{ name: string; redirect: string | null }>) {
-    for (const change of changes) find(change.name).redirect = change.redirect;
+  function find(target: PublishTarget, name: string): MockDomain {
+    const domain = projects[target].find((candidate) => candidate.name === name);
+    if (!domain) throw new CmsError("not_found", `${name} isn’t one of this project’s domains.`);
+    return domain;
   }
 
   return {
@@ -135,33 +153,54 @@ export function createMockPublishing(countPublished: () => { records: number; pa
       return delay(snapshot());
     },
 
-    async addDomain(input: string) {
+    async branches() {
+      return delay([...BRANCHES]);
+    },
+
+    async setBranch(target, branch, version) {
+      if (environment(target).version !== version) throw new CmsError("conflict", "Refresh and choose a branch again.");
+      if (!BRANCHES.includes(branch)) throw new CmsError("validation", "Choose an existing GitHub branch.");
+      branches[target] = branch;
+      return delay(snapshot());
+    },
+
+    async addDomain(input, target = "production") {
       const name = normalizeDomainName(input);
-      if (domains.some((domain) => domain.name === name)) throw new CmsError("conflict", `${name} is already one of this site’s domains.`);
-      domains.push({ name, apexName: apexOf(name), redirect: null, verified: true, configured: false, addedAt: new Date().toISOString() });
+      if (Object.values(projects).some((domains) => domains.some((domain) => domain.name === name))) {
+        throw new CmsError("conflict", `${name} is already connected to a project.`);
+      }
+      projects[target].push({ name, apexName: apexOf(name), redirect: null, verified: true, configured: false, addedAt: new Date().toISOString() });
       return delay(snapshot(), 500);
     },
 
-    async domainAction(name, action) {
-      const domain = find(name);
+    async domainAction(name, action, target = "production") {
+      const domain = find(target, name);
       if (action === "verify") {
         if (Date.now() - Date.parse(domain.addedAt) >= PROPAGATION_MS) domain.configured = true;
         return delay(snapshot(), 700);
       }
-      const current = snapshot().domains.find((candidate) => candidate.name === name);
-      if (current?.status !== "valid") throw new CmsError("validation", `${name} doesn’t point to Vercel yet, so it can’t be the primary domain.`);
-      applyRedirects(primaryChanges(domains.map(({ addedAt, name: domainName, redirect }) => ({ name: domainName, redirect, addedAt })), name));
+      if (!domain.configured || !domain.verified) throw new CmsError("validation", `${name} doesn’t point to Vercel yet, so it can’t be the primary domain.`);
+      const previous = environment(target).domains.find((entry) => entry.primary);
+      domain.redirect = null;
+      if (previous && previous.name !== name) {
+        for (const entry of projects[target]) {
+          if (entry.redirect === previous.name || entry.name === previous.name) entry.redirect = name;
+        }
+      }
       return delay(snapshot(), 400);
     },
 
-    async removeDomain(name) {
-      find(name);
-      applyRedirects(removalChanges(domains.map(({ addedAt, name: domainName, redirect }) => ({ name: domainName, redirect, addedAt })), name));
-      domains.splice(domains.findIndex((domain) => domain.name === name), 1);
+    async removeDomain(name, target = "production") {
+      const domains = projects[target];
+      const domain = find(target, name);
+      if (name.endsWith(".vercel.app")) throw new CmsError("validation", "Vercel manages this domain.");
+      for (const change of removalChanges(domains, name)) find(target, change.name).redirect = change.redirect;
+      domains.splice(domains.indexOf(domain), 1);
       return delay(snapshot(), 400);
     },
 
-    async deploy(_revision, target = "production") {
+    async deploy(_revision, target = "production", version) {
+      if (version && version !== environment(target).version) throw new CmsError("conflict", "Review the publishing setup again.");
       const triggeredAt = new Date().toISOString();
       const scenario = mockSetting(MOCK_DEPLOY_KEY);
       if (!mockDeployConfigured()) {
