@@ -1,5 +1,5 @@
 import { assetAddress, assetFileUrls, trackAssetReplacement } from "./types";
-import { collectionRegistry } from "./registry";
+import { mockRegistry } from "./mock-site-store";
 import { validateArticleRoutes, validateRouteChanges } from "./types";
 import { assertTypedDeleteAllowed, withTypedReferenceLock } from "@three-acts/authoring/cms";
 import { cloneSeedCollections, seedBrand } from "@three-acts/authoring/cms/seed";
@@ -22,6 +22,7 @@ import type {
   SelectField
 } from "./types";
 import { normalizeDateTime } from "../lib/format";
+import type { SeenForm, SiteUsage } from "./site-forms";
 import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { restoreDigest } from "../lib/restore-operation";
 import { createMockPeople } from "./mock-people";
@@ -111,7 +112,7 @@ export async function createMockSlugRedirect(change: SlugChange) {
  * Keep private operational collections, analytics and live snapshots out. */
 export function mockPreviewSnapshot(target?: { collectionId: string; recordId: string }, features: readonly string[] = ["commerce"]) {
   const collections: Record<string, CmsRecord[]> = {};
-  for (const collection of collectionRegistry.filter(hasPublishWorkflow)) {
+  for (const collection of mockRegistry().filter(hasPublishWorkflow)) {
     if (!features.includes("commerce") && ["products", "product-categories"].includes(collection.id)) continue;
     const fields = collection.fields.filter(field => !field.key.startsWith("analytics"));
     collections[collection.id] = (records[collection.id] ?? [])
@@ -122,6 +123,39 @@ export function mockPreviewSnapshot(target?: { collectionId: string; recordId: s
       }));
   }
   return collections;
+}
+
+/** Whether any item holds a value for a field, draft or live. Without a field, whether the collection has items. */
+export function mockFieldInUse(collectionId: string, fieldKey?: string): boolean {
+  const rows = records[collectionId] ?? [];
+  if (fieldKey === undefined) return rows.length > 0;
+  return rows.some((row) => [row.values, row.liveValues].some((values) => {
+    const value = values?.[fieldKey];
+    return value !== undefined && value !== null && value !== "";
+  }));
+}
+
+/** Every form with submissions, the most recent first. */
+export function mockSeenForms(): SeenForm[] {
+  const forms = new Map<string, SeenForm>();
+  for (const { values, createdAt } of records["form-submissions"] ?? []) {
+    const id = String(values.form ?? "");
+    const entry = forms.get(id) ?? { id, count: 0, lastAt: createdAt };
+    entry.count += 1;
+    if (createdAt > entry.lastAt) entry.lastAt = createdAt;
+    forms.set(id, entry);
+  }
+  return [...forms.values()].sort((left, right) => right.lastAt.localeCompare(left.lastAt));
+}
+
+export function mockUsage(): SiteUsage {
+  const { "form-submissions": submissions = [], ...content } = records;
+  const rows = Object.values(content).flat();
+  return {
+    records: rows.length, maxRecords: 3000,
+    bytes: new TextEncoder().encode(JSON.stringify(rows)).length, maxBytes: 8 * 1024 * 1024,
+    submissions: submissions.length, maxSubmissions: 10_000
+  };
 }
 
 /**
@@ -203,7 +237,7 @@ const backend = {
   data: {
     async listCollections() {
       return delay(
-        collectionRegistry.map((collection) => {
+        mockRegistry().map((collection) => {
           const collectionRecords = records[collection.id] ?? [];
           return {
             ...collection,
@@ -332,7 +366,7 @@ const backend = {
 
     async deleteRecord(collectionId: string, recordId: string) {
       getCollection(collectionId);
-      await assertTypedDeleteAllowed(collectionRegistry, collectionId, recordId, (source) => records[source.id] ?? []);
+      await assertTypedDeleteAllowed(mockRegistry(), collectionId, recordId, (source) => records[source.id] ?? []);
       // Intentionally does NOT call assertWritable: readonly collections still
       // allow delete ("view, export, delete only" — see CollectionMode in types.ts).
       const deleted = (records[collectionId] ?? []).find((item) => item.id === recordId);
@@ -492,7 +526,7 @@ const backend = {
       if (version && (await backend.publishing.get()).environments?.[target]?.version !== version) {
         throw new CmsError("conflict", "Review the publishing setup again.");
       }
-      const targets = (collectionId ? [getCollection(collectionId)] : collectionRegistry).filter(hasPublishWorkflow);
+      const targets = (collectionId ? [getCollection(collectionId)] : mockRegistry()).filter(hasPublishWorkflow);
       const key = ({ collectionId, id, modifiedAt }: ReviewedRecord) => JSON.stringify([collectionId, id, modifiedAt]);
       const expected = new Set(reviewed?.map(key));
       const planned = () => targets.flatMap(collection =>
@@ -515,7 +549,7 @@ const backend = {
         normalized.set(row, values);
       }
       const overlay: Record<string, CmsRecord[]> = {};
-      for (const collection of collectionRegistry.filter(hasPublishWorkflow)) {
+      for (const collection of mockRegistry().filter(hasPublishWorkflow)) {
         const all = records[collection.id] ?? [];
         const changes = all.filter(row => normalized.has(row));
         validateUniqueFieldValues(collection, changes, all);
@@ -662,7 +696,7 @@ const backend = {
 // Wrap the public methods once. Import updates call the internal save in the same lock.
 function guardReferences<A extends unknown[], T>(change: (id: string, ...args: A) => Promise<T>) {
   return async (id: string, ...args: A) =>
-    withTypedReferenceLock(records, collectionRegistry, getCollection(id), () => change(id, ...args));
+    withTypedReferenceLock(records, mockRegistry(), getCollection(id), () => change(id, ...args));
 }
 
 /**
@@ -690,7 +724,7 @@ export const mockVersionHistory = history.client;
 function countPublished(): { records: number; pages: number } {
   let published = 0;
   let pages = 0;
-  for (const collection of collectionRegistry) {
+  for (const collection of mockRegistry()) {
     if (!hasPublishWorkflow(collection) || collection.settingsView === "site") continue;
     // Live: published, or re-queued / drafted with the published snapshot still serving.
     const count = (records[collection.id] ?? []).filter((record) => record.publishStatus === "published" || record.liveValues).length;
@@ -705,7 +739,7 @@ function cloneRecord(record: CmsRecord): CmsRecord {
 }
 
 function getCollection(collectionId: string): CmsCollection {
-  const collection = collectionRegistry.find((item) => item.id === collectionId);
+  const collection = mockRegistry().find((item) => item.id === collectionId);
 
   if (!collection) {
     throw new CmsError("not_found", `Unknown collection: ${collectionId}`);
@@ -725,7 +759,7 @@ function assertWritable(collection: CmsCollection) {
 
 /** An image an import linked, added to Assets (the media library) as an upload would be. */
 function mockLibraryAsset(url: string, fileName: string) {
-  const library = collectionRegistry.find(({ id }) => id === "media-library");
+  const library = mockRegistry().find(({ id }) => id === "media-library");
   if (!library) return;
   const asset = createEmptyRecord(library, generateId(library.id));
   const extension = fileName.split(".").pop()?.toLowerCase() ?? "";

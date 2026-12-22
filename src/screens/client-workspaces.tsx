@@ -208,7 +208,7 @@ export function ClientWorkspaces({
 
   if (connection && workspace && site) {
     return (
-      <CmsBackendProvider key={sitePath(workspace.key, site.slug)} {...connection} site={site} workspace={workspace} onSiteAddress={onSiteAddress}>
+      <CmsBackendProvider key={sitePath(workspace.key, site.slug)} {...connection} site={site} workspace={workspace} onSiteAddress={onSiteAddress} agency={agency} capabilities={workspace.capabilities}>
         <CmsWorkspace
           loadFeatures={connection.loadFeatures}
           onOpenWorkspace={() => {

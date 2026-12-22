@@ -22,6 +22,7 @@ import {
   invitationPreviewView,
   inviteMember,
   inviteTeammate,
+  isAgencyAdmin,
   isAgencyError,
   markNotificationsRead,
   meView,
@@ -52,6 +53,7 @@ import { sampleAgency } from "@three-acts/authoring/agency/sample";
 import { ApiRequestError } from "@three-acts/sdk";
 import { readFileAsDataUrl } from "../lib/read-file";
 import type { AgencyClient } from "./agency-client";
+import { createMockSiteContent } from "./mock-site-content";
 
 /** Long enough to see loading states, short enough not to slow anyone down. */
 const LATENCY_MS = 250;
@@ -332,7 +334,18 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
         ? { invitationId: invitation.id, passwordVerified: true }
         : { invitationId: invitation.id, name: input.name, passwordHash: "mock-password" }, "invitation");
       return mockSession(person.id);
-    })
+    }),
+
+    siteContent: withMockFailures(createMockSiteContent({
+      settle,
+      authorize(key, siteSlug, right) {
+        const id = actor();
+        const workspace = findWorkspace(doc, key);
+        // The pinned package predates `manageCollections`. It means the same people: agency owners and admins.
+        if (!workspace || !(right === "manageSites" ? workspaceCapabilities(doc, id, workspace).manageSites : isAgencyAdmin(doc, id))) throw forbidden();
+        if (!workspace.sites.some(({ slug }) => slug === siteSlug)) throw notFound("Site not found.");
+      }
+    }), "siteContent.")
   });
 
   /** After leaving a workspace yourself there's nothing left to show. */

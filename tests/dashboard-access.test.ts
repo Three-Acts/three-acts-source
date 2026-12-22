@@ -48,6 +48,13 @@ test("dashboard observes permission and withdrawn-link errors without replaying 
   }
   assert.equal(refreshes, 3);
   assert.equal(calls, 8);
+
+  refusal = new ApiRequestError("api", "forbidden", "Ask an admin.", 403);
+  await assert.rejects(watched.siteContent.schema("cedar-house", "shop"), (error) => error === refusal);
+  assert.equal(refreshes, 4);
+  refusal = new ApiRequestError("api", "feature_disabled", "This site keeps its own database.", 404);
+  await assert.rejects(watched.siteContent.usage("cedar-house", "shop"));
+  assert.equal(refreshes, 4, "a missing feature is not lost access");
 });
 
 test("failed verification retains readable workspaces without mutation rights or changes to the original response", () => {

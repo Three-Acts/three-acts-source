@@ -1,5 +1,5 @@
 import { assetUseSources, findAssetUses, type AssetUse } from "../components/assets/asset-uses";
-import { collectionRegistry } from "./registry";
+import { mockRegistry } from "./mock-site-store";
 import { CmsError, type CmsRecord } from "./types";
 
 let staged: Record<string, CmsRecord[]> = {};
@@ -14,13 +14,13 @@ export function captureMockStage(snapshot: Record<string, CmsRecord[]>, rules: C
 }
 
 export function mockStageUses(urls: string[]): AssetUse[] {
-  return assetUseSources(collectionRegistry).flatMap(collection =>
+  return assetUseSources(mockRegistry()).flatMap(collection =>
     findAssetUses(collection, staged[collection.id] ?? [], urls).map(use => ({ ...use, snapshot: "staging" as const }))
   );
 }
 
 export function mockFileInUse(records: Record<string, CmsRecord[]>, url: string) {
-  return assetUseSources(collectionRegistry).some(collection =>
+  return assetUseSources(mockRegistry()).some(collection =>
     findAssetUses(collection, records[collection.id] ?? [], [url]).length > 0
   ) || mockStageUses([url]).length > 0;
 }

@@ -14,6 +14,7 @@ import type {
   WorkspaceView
 } from "@three-acts/authoring/agency";
 import { readFileAsBase64 } from "../lib/read-file";
+import { createSiteContentClient, type SiteContentClient } from "./site-content-client";
 
 export type SiteAvailability = {
   slug: string; org: string; visibility: "public" | "private"; available: boolean; alternative?: string;
@@ -86,6 +87,9 @@ export interface AgencyClient {
   previewInvitation(token: string): Promise<InvitationPreview>;
   /** Signed out: accepts and returns the new session. */
   acceptInvitation(token: string, input: AcceptInvitationInput): Promise<Session>;
+
+  /** A site's collections, forms and usage. */
+  siteContent: SiteContentClient;
 }
 
 const segment = encodeURIComponent;
@@ -157,6 +161,8 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
       await call("POST", "notifications/read");
     },
     previewInvitation: (token) => invitation({ token, action: "preview" }),
-    acceptInvitation: (token, input) => invitation({ token, action: "accept", ...input })
+    acceptInvitation: (token, input) => invitation({ token, action: "accept", ...input }),
+
+    siteContent: createSiteContentClient(call)
   };
 }

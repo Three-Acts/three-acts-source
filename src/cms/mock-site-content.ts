@@ -1,0 +1,93 @@
+import { conflict, invalid, notFound } from "@three-acts/authoring/agency";
+import type { SiteContentClient } from "./site-content-client";
+import { definitionsProblem, normalizeAddress, recipientsProblem } from "./site-forms";
+import { schemaChangeProblem } from "./site-schema";
+import { mockSiteContent, saveMockSiteContent } from "./mock-site-store";
+
+type Right = "manageCollections" | "manageSites";
+type Options = {
+  /** Throws unless the signed-in person has the right and the site exists. */
+  authorize: (key: string, siteSlug: string, right: Right) => void;
+  settle: <T>(work: () => T) => Promise<T>;
+};
+
+/** `/schema`, `/forms` and `/usage` in memory, with the API's own refusals. */
+export function createMockSiteContent({ authorize, settle }: Options): SiteContentClient {
+  // The sample records are a large download, and only these calls need them.
+  const records = () => import("./mock-adapter");
+
+  return {
+    schema: (key, siteSlug) => settle(() => {
+      authorize(key, siteSlug, "manageCollections");
+      return mockSiteContent().schema;
+    }),
+    updateSchema: (key, siteSlug, expectedVersion, collections) => settle(() => {
+      authorize(key, siteSlug, "manageCollections");
+      const current = mockSiteContent().schema;
+      if (expectedVersion !== current.version) throw conflict("schema_changed", "Reload the site schema before editing.");
+      const problem = schemaChangeProblem(current.collections, collections);
+      if (problem) throw invalid("collections", problem);
+      saveMockSiteContent({ schema: { version: current.version + 1, collections } });
+      return mockSiteContent().schema;
+    }),
+    async removeFromSchema(key, siteSlug, removal) {
+      const { mockFieldInUse } = await records();
+      return settle(() => {
+        authorize(key, siteSlug, "manageCollections");
+        const { version, collections } = mockSiteContent().schema;
+        if (removal.expectedVersion !== version) throw conflict("schema_changed", "Reload the site schema before editing.");
+        const target = collections.find(({ id }) => id === removal.collectionId);
+        if (!target) throw notFound("Custom collection not found.");
+        const fieldKey = removal.kind === "field" ? removal.fieldKey : undefined;
+        if (fieldKey !== undefined && !target.fields.some((field) => field.key === fieldKey)) throw notFound("Custom field not found.");
+        const next = fieldKey === undefined ? collections.filter((collection) => collection !== target)
+          : collections.map((collection) => collection === target ? { ...target, fields: target.fields.filter((field) => field.key !== fieldKey) } : collection);
+        if (fieldKey === undefined && next.some(({ fields }) => fields.some((field) => field.collectionId === target.id))) {
+          throw conflict("schema_reference", "Remove references to this collection first.");
+        }
+        if (mockFieldInUse(target.id, fieldKey)) {
+          throw conflict("schema_in_use", "Empty the collection or clear all draft and live field values before removal.");
+        }
+        saveMockSiteContent({ schema: { version: version + 1, collections: next } });
+        return mockSiteContent().schema;
+      });
+    },
+    async forms(key, siteSlug) {
+      const { mockSeenForms } = await records();
+      return settle(() => {
+        authorize(key, siteSlug, "manageSites");
+        return { ...mockSiteContent().forms, seen: mockSeenForms() };
+      });
+    },
+    async updateForms(key, siteSlug, { expectedVersion, definitions, recipients }) {
+      const { mockSeenForms } = await records();
+      return settle(() => {
+        authorize(key, siteSlug, "manageSites");
+        const current = mockSiteContent().forms;
+        if (expectedVersion !== current.version) throw conflict("forms_changed", "Reload the form settings before editing.");
+        const problem = definitions && definitionsProblem(definitions);
+        if (problem) throw invalid("definitions", problem);
+        const refusal = recipients && recipientsProblem(recipients);
+        if (refusal) throw invalid(refusal.field, refusal.message);
+        const normalize = (list: string[]) => list.map(normalizeAddress);
+        saveMockSiteContent({ forms: {
+          version: current.version + 1,
+          definitions: definitions ?? current.definitions,
+          recipients: recipients ? {
+            default: normalize(recipients.default),
+            forms: Object.fromEntries(Object.entries(recipients.forms).map(([id, list]) => [id, normalize(list)]))
+          } : current.recipients
+        } });
+        return { ...mockSiteContent().forms, seen: mockSeenForms() };
+      });
+    },
+    async usage(key, siteSlug) {
+      const { mockUsage } = await records();
+      return settle(() => {
+        authorize(key, siteSlug, "manageSites");
+        return mockUsage();
+      });
+    }
+  };
+}
+
