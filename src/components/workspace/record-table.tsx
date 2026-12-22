@@ -3,15 +3,16 @@ import { shopConfig } from "@three-acts/authoring/commerce";
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { articlePageSize, type ArticlePage } from "../../workspace/article-pages";
 import { cn } from "../../lib/class-names";
-import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
+import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, parseFileValue, parseImageValue, parseVideoValue, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
 import { formatDateTime } from "../../lib/format";
 import { isTestPayment } from "../../lib/order-editor";
 import { getRecordTitle, sourceDescription } from "../../lib/records";
-import { formatCellMoney, formatCellNumber, selectOptionLabel, sitePath } from "../../lib/table-values";
+import { formatCellMoney, formatCellNumber, linkLabel, selectOptionLabel, sitePath, tableColumns } from "../../lib/table-values";
 import { useReferenceLabels, type ReferenceLabels } from "../../hooks/use-reference-labels";
 import { resolveReferenceLabel } from "../../lib/reference-labels";
 import { EmptyState } from "../dashboard/empty-state";
 import type { DashboardIconName } from "../dashboard/dashboard-icon";
+import { fileNameFromMedia } from "../atoms/file-utils";
 import { Button, Checkbox, columnHeaderClass, IconButton, insetFocusRing, ScrollArea, StatusBadge, Tooltip } from "../atoms";
 
 type RecordTableProps = {
@@ -127,10 +128,10 @@ function RecordGrid({
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const appliedFocusIdRef = useRef<string | null>(null);
-  const references = useReferenceLabels(collection);
+  const columns = useMemo(() => tableColumns(collection), [collection]);
+  const references = useReferenceLabels(useMemo(() => ({ ...collection, listColumns: columns }), [collection, columns]));
   const instructionsId = useId();
   const tabStopId = records.some((record) => record.id === focusedId) ? focusedId : records[0]?.id;
-  const columns = collection.listColumns;
   const fieldsByKey = useMemo(() => new Map(collection.fields.map((field) => [field.key, field])), [collection.fields]);
   const columnTemplate = columns.map((column) => column.width ?? "minmax(var(--spacing-col-min), 1fr)").join(" ");
   const gridTemplateColumns = selectionMode ? `var(--spacing-select-col) ${columnTemplate}` : columnTemplate;
@@ -386,6 +387,16 @@ function renderColumnValue(collection: CmsCollectionSummary, record: CmsRecord, 
   if (valueType === "path") {
     return sitePath(String(value ?? ""));
   }
+
+  if (field?.type === "image") {
+    const image = parseImageValue(value);
+    return image ? <img alt={image.alt ?? ""} className="size-6.5 rounded-cms-sm border border-cms-line object-cover" loading="lazy" src={image.src} /> : null;
+  }
+  if (field?.type === "file" || field?.type === "video") {
+    const media = field.type === "file" ? parseFileValue(value) : parseVideoValue(value);
+    return media && fileNameFromMedia(media);
+  }
+  if (field?.type === "link") return linkLabel(value, field);
 
   // Select fields show the label editors see in the form, not the stored value.
   return selectOptionLabel(field, value);

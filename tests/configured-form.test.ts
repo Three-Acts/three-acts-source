@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { collectionRegistry } from "@three-acts/authoring/cms";
-import { emailHref } from "../src/components/forms/submissions";
+import { emailHref, formLabel, listedForms } from "../src/components/forms/submissions";
 import { submissionImport } from "../src/components/import/area-imports";
-import { parseSubmissionSnapshot } from "../src/lib/form-submission";
+import { answerText, parseSubmissionSnapshot } from "../src/lib/form-submission";
+import type { CmsCollectionSummary, CmsRecord } from "../src/cms/types";
+import { parseCsv } from "../src/lib/csv";
+import { recordsToCsv } from "../src/lib/export-records";
 import { autoMapColumns, previewImport } from "../src/lib/import-preview";
 
 const base = collectionRegistry.find(({ id }) => id === "form-submissions")!;
@@ -37,4 +40,35 @@ test("Forms backup preview maps the answer snapshot and preserves a retired form
   assert.deepEqual(previewImport(invalid, target, mapping).issues.map(({ field }) => field), ["Configured answers"]);
   assert.equal(submissionImport("New tour", "custom-new-tour").checkRow(preview.rows[0])[0]?.field, "Form");
   assert.equal(submissionImport("Contact", "contact").checkRow(preview.rows[0])[0]?.field, "Configured answers");
+});
+
+const sent = { formLabel: "Job application", fields: [
+  { key: "days", label: "Available days", value: ["Monday", "Friday"] }, { key: "years", label: "Years", value: 0 },
+  { key: "own", label: "Own transport", value: true }, { key: "email", label: "Email", value: "=SUM(1)" }
+] };
+
+test("number and list answers are read, and damaged ones are refused", () => {
+  assert.deepEqual(parseSubmissionSnapshot(JSON.stringify(sent))?.fields.map(answerText), ["Monday, Friday", "0", "Yes", "=SUM(1)"]);
+  const many = Array.from({ length: 41 }, (_, index) => ({ key: `k${index}`, label: "Q", value: 1 }));
+  assert.equal(parseSubmissionSnapshot(JSON.stringify({ formLabel: "F", fields: many.slice(1) }))?.fields.length, 40);
+  assert.equal(parseSubmissionSnapshot(JSON.stringify({ formLabel: "F", fields: many })), null);
+  for (const value of [{ a: 1 }, [["a"]], null]) assert.equal(parseSubmissionSnapshot(JSON.stringify({ formLabel: "F", fields: [{ key: "a", label: "A", value }] })), null);
+});
+
+test("the CSV has a readable column per question, and still imports as the same submission", () => {
+  const record = (id: string, customFields: string) => ({ id, publishStatus: "not_published", createdAt: "", modifiedAt: "", values: { submittedBy: "Visitor", email: "a@b.co", form: "custom-job", customFields } }) as unknown as CmsRecord;
+  const table = parseCsv(recordsToCsv(forms, [record("1", JSON.stringify(sent)), record("2", "")]));
+  assert.deepEqual(table.headers.slice(-4), ["Answer: Available days", "Answer: Years", "Answer: Own transport", "Answer: Email"]);
+  assert.equal(table.rows[0]["Answer: Available days"], "Monday, Friday");
+  assert.equal(table.rows[0]["Answer: Email"], "'=SUM(1)");
+  assert.equal(table.rows[1]["Answer: Years"], "");
+  assert.equal(table.headers[Number(autoMapColumns(table.headers, forms).email)], "email");
+});
+
+test("a form without a definition is listed by a readable name", () => {
+  const collection = forms as unknown as CmsCollectionSummary;
+  const listed = listedForms(collection, new Map([["custom-job-application", 3], ["contact", 1]]));
+  assert.deepEqual(listed.at(-1), { label: "Job application", value: "custom-job-application" });
+  assert.equal(formLabel(collection, "custom-job-application"), "Job application");
+  assert.equal(formLabel(collection, "contact"), "Contact");
 });

@@ -13,6 +13,8 @@ export const launchCopyNotice = "The main site shows content bundled with the we
 export type PublishToast =
   | { kind: "starting"; mode: "publish" | "rebuild" }
   | { kind: "preparing" | "building"; target: PublishTarget }
+  | { kind: "preview-building" | "preview-ready" }
+  | { kind: "preview-failed"; reason: string; unconfirmed: boolean }
   | { kind: "success"; count: number; targets: PublishTarget[] }
   | { kind: "failure"; target: PublishTarget; reason: string; completed: PublishTarget[]; unconfirmed: boolean };
 
@@ -32,6 +34,15 @@ export function publishToast(state: PublishToast): Omit<ToastOptions, "actions">
       return { tone: "loading", title: `Preparing ${targetName(state.target)}…` };
     case "building":
       return { tone: "loading", title: `Building ${targetName(state.target)}…` };
+    case "preview-building":
+      return { tone: "loading", title: "Building the preview…", description: "This takes about a minute. You can keep working." };
+    case "preview-ready":
+      return { tone: "success", title: "Your preview is ready", description: "Anyone with the link can open it." };
+    case "preview-failed":
+      return {
+        tone: state.unconfirmed ? "warning" : "error", emphasis: "tinted",
+        title: state.unconfirmed ? "Couldn’t confirm the preview" : "Couldn’t build the preview", description: state.reason
+      };
     case "success": {
       const destinations = state.targets.map(targetName).join(" and ");
       const items = state.count === 1 ? "1 item is" : `${state.count} items are`;

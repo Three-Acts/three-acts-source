@@ -9,16 +9,15 @@ import {
   parseFileValue,
   parseImageGallery,
   parseImageValue,
-  parseLinkValue,
   parseVideoValue,
   type CmsField,
   type CmsRecordValue,
   type ImageField,
   type ImageValue,
-  type LinkField,
   type SelectField
 } from "../../cms/types";
 import { formatDateTime } from "../../lib/format";
+import { linkLabel } from "../../lib/table-values";
 import { Checkbox, ListFieldCell, PopoverPopup, Select, useToast } from "../atoms";
 import { fileNameFromImage, fileNameFromMedia, matchesAccept } from "../atoms/file-utils";
 import { ImageMenuPopup } from "../atoms/image-menu";
@@ -39,14 +38,6 @@ const iconTile = "grid size-6.5 shrink-0 place-items-center rounded-cms-sm bg-cm
 function plainText(value: string): string {
   // One line of a long text: rich text is stored as Markdown, so drop its syntax.
   return value.replace(/[#>*_`~]|\[|\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
-}
-
-function linkLabel(raw: CmsRecordValue, field: LinkField): string {
-  const link = parseLinkValue(raw);
-  if (!link) return String(raw ?? "");
-  if (link.type === "page") return field.pages?.find((page) => page.id === link.destinationId || page.href === link.href)?.label ?? link.href;
-  if (link.type === "file") return link.fileName ?? link.href;
-  return link.href.replace(/^(https?:\/\/(www\.)?|mailto:|tel:)/i, "").replace(/\/$/, "");
 }
 
 function ReferenceValue({ field, value }: { field: CmsField; value: string }) {

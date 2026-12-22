@@ -8,6 +8,8 @@ type NavItemProps = {
   /** A tabular count after the label, e.g. records in a collection. */
   count?: number;
   onSelect: () => void;
+  /** A short note after the label, e.g. that something needs attention. */
+  status?: ReactNode;
 };
 
 /**
@@ -15,7 +17,7 @@ type NavItemProps = {
  * sections, pages, asset kinds. The accent is reserved for actions, so location
  * is carried by fill and weight.
  */
-export function NavItem({ active = false, children, count, onSelect }: NavItemProps) {
+export function NavItem({ active = false, children, count, onSelect, status }: NavItemProps) {
   return (
     <button
       aria-current={active ? "page" : undefined}
@@ -28,6 +30,7 @@ export function NavItem({ active = false, children, count, onSelect }: NavItemPr
       type="button"
     >
       <span className="truncate">{children}</span>
+      {status}
       {count === undefined ? null : <span className={cn("tabular-nums text-cms-subtle", active && "forced-colors:text-[HighlightText]")}>{count}</span>}
     </button>
   );

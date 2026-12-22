@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentProps } from "react";
 import { ArrowSquareOutIcon, CalculatorIcon, ClockIcon, LockIcon, WarningIcon } from "@phosphor-icons/react";
-import { validateFieldValue, type ReferenceUse } from "@three-acts/authoring/cms";
+import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { cn } from "../../lib/class-names";
 import type {
   AssetField,
@@ -14,7 +14,7 @@ import type {
   SlugField,
   VideoField
 } from "../../cms/types";
-import { isComputedField, isReadOnlyField, moveImageItem, parseImageGallery, parseImageValue, serializeImageGallery, serializeImageValue } from "../../cms/types";
+import { isComputedField, isReadOnlyField, moveImageItem, parseImageGallery, parseImageValue, serializeImageGallery, serializeImageValue, validateFieldValue } from "../../cms/types";
 import { FormField, Input, inputVariants, ReadOnlyHint, Select, Textarea } from "../atoms";
 import { choosePrompt } from "../atoms/file-utils";
 import { AssetControl, FileControl, ImageControl, ImageGalleryControl, NumberInput, TagInput, Toggle, VideoControl } from "../atoms/editor";

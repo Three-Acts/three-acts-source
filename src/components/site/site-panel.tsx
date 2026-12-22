@@ -13,10 +13,10 @@ import { Bar, eyebrowClass, ScrollArea } from "../atoms";
  *     </SitePanel.Group>
  *   </SitePanel.Root>
  */
-export function Root({ children, label, title }: { children: ReactNode; label?: string; title: string }) {
+export function Root({ action, children, label, title }: { action?: ReactNode; children: ReactNode; label?: string; title: string }) {
   return (
     <aside aria-label={label ?? title} className="flex w-pane shrink-0 flex-col border-r border-cms-line-strong bg-cms-bg">
-      <Bar render={<header />} start={<h2 className="m-0 truncate text-ui-lg font-semibold text-cms-text">{title}</h2>} />
+      <Bar end={action} render={<header />} start={<h2 className="m-0 truncate text-ui-lg font-semibold text-cms-text">{title}</h2>} />
       <ScrollArea className="min-h-0 flex-1" viewportClassName="px-2 pb-2">
         <nav aria-label={label ?? title}>{children}</nav>
       </ScrollArea>

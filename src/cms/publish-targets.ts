@@ -1,6 +1,6 @@
 import { describeCmsError } from "./errors";
 import { checkDeployment, deploymentChecks, type DeploymentCheck, type DeploymentChecks } from "./deployment-checks";
-import { isCmsError, type CmsBackend, type CmsPublishingAdapter, type PublishTarget, type ReportJournalFailures, type ReviewedRecord, type SitePublishing } from "./types";
+import { isCmsError, type CmsBackend, type CmsPublishingAdapter, type PublishScope, type PublishTarget, type ReportJournalFailures, type ReviewedRecord, type SitePublishing } from "./types";
 
 const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -13,7 +13,7 @@ type Run = {
   /** An empty array reviews an empty queue. Omit only for an explicit rebuild. */
   reviewed?: ReviewedRecord[];
   /** Limit promotion to the supplied record versions, even if the queue grows. */
-  scope?: "selected";
+  scope?: PublishScope;
   beforePublish?: () => Promise<unknown>;
   onPublished?: () => void;
   onJournalRebuildFailure?: ReportJournalFailures;
@@ -67,7 +67,7 @@ export async function publishTargets(run: Run): Promise<PublicationResult> {
       // Older API versions ignore unknown body keys. Require opt-in before
       // sending any mutation, and never substitute a newly attached domain.
       if (targets.some((key) => !destinations[key] || current.destinations?.[key] !== destinations[key] ||
-        (run.scope === "selected" && !run.environments?.[key]?.version) ||
+        (run.scope && !run.environments?.[key]?.version) ||
         current.environments?.[key]?.version !== run.environments?.[key]?.version)) {
         return { ok: false, completed, target, reason: unavailable, retry };
       }
