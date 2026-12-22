@@ -74,6 +74,20 @@ for (const settings of records["site-settings"] ?? []) {
   }
 }
 
+// What a site sends from a form nobody has defined: any fields, numbers and lists included.
+for (const [index, [name, email, answers]] of ([
+  ["Naledi Dube", "naledi@example.com", { role: "Shop assistant", yearsOfExperience: 4, availableDays: ["Monday", "Thursday", "Saturday"], ownTransport: true }],
+  ["Form respondent", "", { role: "Weekend barista", yearsOfExperience: 0, availableDays: ["Sunday"], ownTransport: false }]
+] as const).entries()) {
+  const at = new Date(Date.UTC(2026, 7, 28 - index, 9, 30)).toISOString();
+  const fields = Object.entries(answers).map(([key, value]) => ({ key, label: key[0].toUpperCase() + key.slice(1).replace(/[A-Z]/g, (letter) => " " + letter.toLowerCase()), value }));
+  (records["form-submissions"] ??= []).push({
+    ...createEmptyRecord(getCollection("form-submissions")),
+    id: `form-job-${index + 1}`, createdAt: at, modifiedAt: at, publishStatus: "not_published",
+    values: { submittedBy: name, email, form: "custom-job-application", submittedAt: at, unread: "", customFields: JSON.stringify({ formLabel: "Job application", fields }) }
+  });
+}
+
 /** Only the system action can assign a linked rule ID, just like the API. */
 export async function createMockSlugRedirect(change: SlugChange) {
   const { collectionId, recordId, liveSlug, slug, replaceModifiedAt } = change;

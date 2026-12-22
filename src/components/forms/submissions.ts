@@ -1,3 +1,5 @@
+import { isCustomFormId } from "@three-acts/sdk/forms";
+import { OTHER_FORMS_ID } from "../../cms/site-forms";
 import type { CmsCollectionSummary, CmsRecord, CmsRecordValue } from "../../cms/types";
 import { recordNoun } from "../../lib/format";
 import type { RecordFieldFilter } from "../../lib/record-query";
@@ -13,9 +15,28 @@ export function formOptions(collection: CmsCollectionSummary | undefined): FormO
   return field && "options" in field && Array.isArray(field.options) ? field.options : [];
 }
 
+/** A form the site sends without a definition only has its ID: `custom-job-application` → "Job application". */
+export function formNameFromId(id: string): string {
+  if (!isCustomFormId(id)) return id;
+  const words = id.slice("custom-".length).replaceAll("-", " ");
+  return words[0].toUpperCase() + words.slice(1);
+}
+
 export function formLabel(collection: CmsCollectionSummary | undefined, value: CmsRecordValue | undefined): string {
   const option = formOptions(collection).find((candidate) => candidate.value === value);
-  return option?.label ?? (typeof value === "string" ? value : "");
+  return option?.label ?? (typeof value === "string" ? formNameFromId(value) : "");
+}
+
+/** The forms to list: the ones the site defines, then any others that have sent something. */
+export function listedForms(collection: CmsCollectionSummary | undefined, counts: ReadonlyMap<string, number>): FormOption[] {
+  const defined = formOptions(collection);
+  const known = new Set(defined.map(({ value }) => value));
+  const others = [...counts.keys()].filter((id) => id && !known.has(id)).map((value) => ({ label: formNameFromId(value), value }));
+  return [
+    // Nothing lands in "Other forms" until a site sends more undefined forms than it may.
+    ...defined.filter(({ value }) => value !== OTHER_FORMS_ID || counts.has(value)),
+    ...others.sort((left, right) => left.label.localeCompare(right.label))
+  ];
 }
 
 /** The panel's filter for one form, or null for every submission. */
@@ -93,7 +114,7 @@ export function attachmentName(url: string): string {
 
 /** The empty state's line, naming the site's forms: "contact, newsletter and inquiry". */
 export function noSubmissionsDescription(collection: CmsCollectionSummary | undefined): string {
-  const names = formOptions(collection).map(({ label }) => label.toLowerCase());
+  const names = formOptions(collection).filter(({ value }) => value !== OTHER_FORMS_ID).map(({ label }) => label.toLowerCase());
   if (names.length === 0) return "Submissions arrive from the site’s forms.";
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return `Submissions arrive from the site’s forms — ${list}.`;

@@ -27,7 +27,7 @@ import type { SiteSwitcherProps } from "../components/site/site-switcher";
 import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isCollectionArea, landingCollection, recordDestination, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
 import * as SitePanel from "../components/site/site-panel";
 import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
-import { canExportRecords, countByForm, formFilter, formOptions, noSubmissionsDescription, recordCountLabel, submissionsTitle } from "../components/forms/submissions";
+import { canExportRecords, countByForm, formFilter, listedForms, noSubmissionsDescription, recordCountLabel, submissionsTitle } from "../components/forms/submissions";
 // Not needed for the first paint: settings screens and the CSV import dialog load on demand.
 const SiteSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
 const PageSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
@@ -773,7 +773,7 @@ function FormsSidebar() {
         <NavItem active={!fieldFilter} count={ready ? records.length : undefined} onSelect={() => open(null)}>
           All submissions{badge(unread.length)}
         </NavItem>
-        {formOptions(collection).map((form) => (
+        {listedForms(collection, counts).map((form) => (
           <NavItem active={fieldFilter?.value === form.value} count={ready ? (counts.get(form.value) ?? 0) : undefined} key={form.value} onSelect={() => open(form.value)}>
             {form.label}{badge(unreadCounts.get(form.value))}
           </NavItem>

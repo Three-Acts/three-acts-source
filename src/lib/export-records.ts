@@ -1,22 +1,38 @@
 import type { CmsCollection, CmsRecord, CmsRecordValue } from "../cms/types";
 import { toCsv } from "./csv";
+import { answerText, parseSubmissionSnapshot } from "./form-submission";
 import { submissionBackup, submissionCell } from "./submission-backup";
 import { hasPublishWorkflow } from "./records";
+
+function answersByQuestion({ values }: CmsRecord): Map<string, string> {
+  const answers = new Map<string, string>();
+  for (const answer of parseSubmissionSnapshot(values.customFields)?.fields ?? []) {
+    const earlier = answers.get(answer.label);
+    answers.set(answer.label, earlier === undefined ? answerText(answer) : `${earlier}; ${answerText(answer)}`);
+  }
+  return answers;
+}
 
 export function recordsToCsv(collection: CmsCollection, records: CmsRecord[]): string {
   const forms = collection.id === "form-submissions";
   const fieldKeys = collection.fields.map((field) => field.key).filter((key) => !forms || key !== "briefName");
   const publishable = hasPublishWorkflow(collection);
+  // A column per question, beside the snapshot that a later import reads. The
+  // prefix keeps a question called "Email" from being imported as the sender's.
+  const answers = forms ? records.map(answersByQuestion) : [];
+  const questions = [...new Set(answers.flatMap((row) => [...row.keys()]))];
   const headers = ["id", ...(publishable ? ["publishStatus"] : []), "createdAt", "modifiedAt",
-    ...fieldKeys.map((key) => forms && key === "consent" ? "legacyConsent" : key)];
+    ...fieldKeys.map((key) => forms && key === "consent" ? "legacyConsent" : key),
+    ...questions.map((question) => `Answer: ${question}`)];
   // Pass raw values (not pre-stringified) so escapeCsvCell can tell a
   // genuinely numeric cell apart from a string that merely looks like one.
-  const rows: CmsRecordValue[][] = records.map((record) => [
+  const rows: CmsRecordValue[][] = records.map((record, index) => [
     record.id,
     ...(publishable ? [record.publishStatus] : []),
     record.createdAt,
     record.modifiedAt,
-    ...fieldKeys.map((key) => forms ? submissionCell(key, record.values[key]) : record.values[key])
+    ...fieldKeys.map((key) => forms ? submissionCell(key, record.values[key]) : record.values[key]),
+    ...questions.map((question) => answers[index].get(question) ?? "")
   ]);
 
   return toCsv(headers, rows);
