@@ -56,7 +56,7 @@ export function EmailSenderSection({ config, onSaved, ...props }: ConfigSectionP
       <ConfigForm label="Email sender" onSubmit={() => void submit()} title="Email sender">
         <ConfigNote>
           {stored ? "Used for form replies and shopper account emails. Invitations always come from the agency."
-            : config.email ? `Emails from this site come from the agency’s sender, ${config.email.from}. This is set in the API’s environment. Add a sender to use the site’s own.`
+            : config.email ? `Emails from this site come from the agency’s sender, ${config.email.from}. It was set up by your developer. Add a sender to use the site’s own.`
             : "No sender is set up, so this site can’t send emails yet."}
         </ConfigNote>
         <FormField className={configField} description="What people see in their inbox." error={form.errors.name} label="Sender name">
@@ -88,7 +88,7 @@ export function EmailSenderSection({ config, onSaved, ...props }: ConfigSectionP
                   : source === "environment" ? "The agency’s account. The sender’s domain must be verified there."
                   : "No account yet. Add a Resend key so this site can send emails."}
               </span>
-              {cannotSaveKeys ? <span className="text-cms-subtle">Keys can’t be saved here until SOURCE_SECRETS_KEY is set on the API.</span> : null}
+              {cannotSaveKeys ? <span className="text-cms-subtle">Keys can’t be saved here yet. Your developer needs to set SOURCE_SECRETS_KEY first.</span> : null}
             </span>
             {cannotSaveKeys ? null : <Button disabled={form.busy} onClick={() => setEnteringKey(true)}>{source === "stored" ? "Replace key" : "Use the site’s own account"}</Button>}
           </div>

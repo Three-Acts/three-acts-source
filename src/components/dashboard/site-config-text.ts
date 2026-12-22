@@ -174,7 +174,7 @@ export function keyRows(config: SiteConfig, provider: PaymentProvider | undefine
 /** A saved key is only ever described, never shown. */
 export function keyStatus({ savedAt, source }: Pick<KeyRow, "savedAt" | "source">): string {
   if (source === "stored") return savedAt ? `Saved · ${formatDateTime(savedAt, { dateOnly: true })}` : "Saved";
-  return source === "environment" ? "Set in the API’s environment, not saved here" : "Not set";
+  return source === "environment" ? "Set up by your developer, not saved here" : "Not set";
 }
 
 /** One account's keys go together. Only keys that are all saved can be replaced one at a time. */

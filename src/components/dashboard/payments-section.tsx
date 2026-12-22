@@ -105,7 +105,7 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
             : <Button disabled={form.busy} onClick={() => setConfirmPause(true)}>Pause payments</Button> : null}
         </div>
         {config.source.payments === "environment" ? (
-          <ConfigNote>These settings come from the API’s environment. Pausing or saving here replaces them for this site.</ConfigNote>
+          <ConfigNote>These were set up by your developer. Pausing or saving here replaces them for this site.</ConfigNote>
         ) : null}
         {payments && !unlocked ? (
           <ConfigNote>
@@ -149,7 +149,7 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
         ) : null}
         {rows.length ? (
           <div className="flex flex-col gap-3">
-            {cannotSaveKeys ? <ConfigNote>Keys can’t be saved here yet. Whoever runs the API needs to set SOURCE_SECRETS_KEY first.</ConfigNote>
+            {cannotSaveKeys ? <ConfigNote>Keys can’t be saved here yet. Your developer needs to set SOURCE_SECRETS_KEY first.</ConfigNote>
               : noKeys || accountChanges || (together && replacing.length > 0) ? <ConfigNote>{accountChanges ? `${draft.mode === "live" ? "Live" : "Test"} mode needs its own keys. ` : ""}Enter both keys from the same {provider?.label} account. They’re saved together and never shown again.</ConfigNote>
               : null}
             {rows.map((row) => (

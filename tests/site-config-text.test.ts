@@ -96,7 +96,7 @@ test("keys are described and never shown", () => {
     version: 1, shop: null, secrets: { KEY: { set: true, updatedAt: "2026-12-22T10:00:00.000Z" } },
     source: { shop: "none", credentials: { KEY: "stored", HOOK: "environment" } }
   };
-  assert.deepEqual(keyRows(config, provider).map(keyStatus), ["Saved · Dec 22, 2026", "Set in the API’s environment, not saved here"]);
+  assert.deepEqual(keyRows(config, provider).map(keyStatus), ["Saved · Dec 22, 2026", "Set up by your developer, not saved here"]);
 });
 
 test("a provider’s keys go together unless all are already saved", () => {

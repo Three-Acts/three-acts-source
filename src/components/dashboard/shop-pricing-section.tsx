@@ -60,9 +60,9 @@ export function ShopPricingSection({ config, onSaved, ...props }: ConfigSectionP
   return (
     <ConfigForm label="Shop pricing" onSubmit={() => void submit()} title="Shop pricing">
       {config.source.shop === "environment" ? (
-        <ConfigNote>These settings come from the API’s environment. Saving here replaces them for this site.</ConfigNote>
+        <ConfigNote>These were set up by your developer. Saving here replaces them for this site.</ConfigNote>
       ) : config.source.shop === "none" ? (
-        <ConfigNote>Nothing is saved yet, so the shop uses the standard prices for digital products. Fill this in before you sell.</ConfigNote>
+        <ConfigNote>Nothing is saved yet, so the shop charges in US dollars, with no VAT and free delivery. Fill this in before you sell.</ConfigNote>
       ) : null}
       <FormField className={configField} description={unsupported ? `${provider.label} payments on this site don’t accept ${draft.currency}. Shoppers couldn’t pay.` : "Prices in the shop use this currency."} error={form.errors.currency} label="Currency" required>
         <Select compactPopup disabled={form.busy} onValueChange={(currency) => edit({ currency })} options={currencyOptions(draft.currency, config.providers)} value={draft.currency} />
