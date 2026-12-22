@@ -1,5 +1,5 @@
 import type { ReferenceUse } from "@three-acts/authoring/cms";
-import { defaultValueForField, isReadOnlyField, type CmsCollectionSummary, type CmsField, type CmsRecord, type CmsRecordValue, type JournalRebuildFailure } from "../cms/types";
+import { defaultValueForField, isReadOnlyField, parseMultipleValue, parseObjectValue, type CmsCollectionSummary, type CmsField, type CmsRecord, type CmsRecordValue, type JournalRebuildFailure } from "../cms/types";
 import { queryRecords, type RecordFieldFilter, type ReferenceLabelResolver, type RecordSort, type RecordStatusFilter } from "../lib/record-query";
 import type { CollectionGroup } from "../components/workspace/collection-sidebar";
 import { memoizeOne } from "./store";
@@ -174,29 +174,44 @@ export function areValuesEqual(a: Record<string, CmsRecordValue>, b: Record<stri
  * A field's value in one form, so two copies of it can be compared. A blank
  * field is stored as its type's empty value (off, 0, no items), and is missing
  * altogether when the field was added after the copy was made. A date can carry
- * an offset or be in UTC. The API compares the same way (`sameFieldValue`).
+ * an offset or be in UTC. Lists and groups are compared by what their own
+ * fields hold. The API compares the same way (`comparableFieldValue`).
  */
 export function comparableValue(field: CmsField, value: CmsRecordValue | undefined): CmsRecordValue {
+  try {
+    if (field.cardinality === "multiple") {
+      return JSON.stringify(parseMultipleValue(value).map((item) => comparableValue({ ...field, cardinality: "single" }, item)));
+    }
+    if (field.type === "object") {
+      const item = parseObjectValue(value);
+      return item ? JSON.stringify([item.id, ...field.fields.map((child) => comparableValue(child, item.values[child.key]))]) : "";
+    }
+  } catch {
+    return value ?? ""; // Not a list or group any more, so compare it as stored.
+  }
   if (value === undefined || value === null || value === "") return defaultValueForField(field);
-  const time = field.type === "datetime" && field.cardinality !== "multiple" ? Date.parse(String(value)) : NaN;
+  const time = field.type === "datetime" ? Date.parse(String(value)) : NaN;
   return Number.isNaN(time) ? value : time;
 }
 
-/** Whether a record's working values differ from its live copy, so the editor agrees with the status the API derives. */
+/**
+ * Whether a record's working values differ from its live copy, so the editor
+ * agrees with the status the API derives. A live value whose field has since
+ * been removed is not a change.
+ */
 export function differsFromLive(record: CmsRecord, fields: readonly CmsField[]): boolean {
   const live = record.liveValues;
   if (!live) return false;
-  const known = new Map(fields.map((field) => [field.key, field]));
-  return Object.keys({ ...record.values, ...live }).some((key) => {
-    const field = known.get(key);
-    return field ? fieldDiffersFromLive(record, field) : (record.values[key] ?? "") !== (live[key] ?? "");
-  });
+  const known = new Set(fields.map(({ key }) => key));
+  return fields.some((field) => fieldDiffersFromLive(record, field)) ||
+    Object.keys(record.values).some((key) => !known.has(key) && (record.values[key] ?? "") !== (live[key] ?? ""));
 }
 
 /** Whether an editor would call this one field changed. Nothing is on a record that has never been live. */
 export function fieldDiffersFromLive(record: CmsRecord, field: CmsField): boolean {
   const live = record.liveValues;
-  return Boolean(live) && comparableValue(field, record.values[field.key]) !== comparableValue(field, live![field.key]);
+  if (!live || record.values[field.key] === live[field.key]) return false;
+  return comparableValue(field, record.values[field.key]) !== comparableValue(field, live[field.key]);
 }
 
 /**
