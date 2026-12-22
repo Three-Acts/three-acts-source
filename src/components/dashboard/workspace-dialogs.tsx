@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { slugify } from "@three-acts/authoring/agency";
 import { Button, FormField, Input, Modal, Select } from "../atoms";
 import { DialogFooter, DialogForm } from "./dialog-form";
+import { serviceMessage } from "./action-toasts";
 import { useDialogForm } from "./use-dialog-form";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -158,7 +159,7 @@ type NewSiteDialogProps = {
   initialProjectKey?: string;
   projects?: readonly ProjectChoice[];
   onClose: () => void;
-  onFailure: (name: string, retry: () => void) => void;
+  onFailure: (name: string, error: unknown, retry: () => void) => void;
   open: boolean;
   workspace: Pick<ClientWorkspace, "name" | "slug" | "setup"> & { key?: string };
 };
@@ -174,7 +175,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
   const projectOptions = (projects ?? []).filter(({ legacy }) => !legacy).map(({ key, name }) => ({ label: name, value: key }));
   const projectKey = projectOptions.some(({ value }) => value === project) ? project : undefined;
   const [attempt, setAttempt] = useState(0);
-  const [checked, setChecked] = useState<{ key: string; result?: SiteAvailability }>();
+  const [checked, setChecked] = useState<{ key: string; result?: SiteAvailability; problem?: string }>();
   const managed = Boolean(workspace.setup);
   const valid = SLUG.test(slug) && slug.length <= 48;
   const key = JSON.stringify([workspace.key, slug, projectKey, attempt]);
@@ -187,7 +188,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
     const timer = setTimeout(() => {
       availability(workspaceKey, slug, projectKey).then(
         result => { if (current) setChecked({ key, result }); },
-        () => { if (current) setChecked({ key }); }
+        error => { if (current) setChecked({ key, problem: serviceMessage(error) }); }
       );
     }, 400);
     return () => { current = false; clearTimeout(timer); };
@@ -202,7 +203,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
       ...(projectKey ? { projectKey } : {})
     }),
     onDone: () => onClose(),
-    onFailure: (_error, retry) => onFailure(name.trim(), retry)
+    onFailure: (error, retry) => onFailure(name.trim(), error, retry)
   });
 
   function submit(event: FormEvent) {
@@ -265,7 +266,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
               : !check ? <span>Checking website availability…</span>
               : !result ? (
                 <div className="flex items-center justify-between gap-2">
-                  <span>Couldn’t check this address.</span>
+                  <span>{check.problem ?? "Couldn’t check this address."}</span>
                   <Button onClick={() => setAttempt(n => n + 1)} type="button">Try again</Button>
                 </div>
               ) : !result.available ? (

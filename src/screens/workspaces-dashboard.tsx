@@ -19,6 +19,7 @@ import {
   PageHeader,
   WorkspaceCounts,
   EmptyState,
+  HostingNotices,
   InviteMemberDialog,
   KEPT_COPY,
   MemberRowSkeleton,
@@ -30,7 +31,10 @@ import {
   RenameProjectDialog,
   RenameWorkspaceDialog,
   SettingsSkeleton,
+  hostingProblem,
+  hostingProblemTitle,
   linkClick,
+  needsRetry,
   useActionToasts,
   useDialog,
   useInvitationToasts,
@@ -210,10 +214,10 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     if (!site?.hosting) return false;
     if (site.hosting.state === "ready") {
       toast.push({ tone: "success", title: site.name + " connected", description: "GitHub is linked. Vercel is building the website and staging site.", duration: 6500 });
-    } else if (site.hosting.state === "reconcile") {
-      toast.push({ tone: "warning", title: "Website saved. Hosting needs review.", description: "Ask your agency to check the last provider request before continuing.", duration: 9000 });
+    } else if (needsRetry(site)) {
+      toast.push({ tone: "warning", title: hostingProblemTitle(site), description: hostingProblem(site.hosting), duration: 9000 });
     } else {
-      toast.push({ tone: "warning", title: "Website saved. Setup paused at " + site.hosting.step + ".", description: "Choose Retry setup in the site menu to continue.", duration: 9000 });
+      toast.push({ tone: "info", title: `${site.name} is saved`, description: "Hosting is still being set up. Refresh to check again.", duration: 9000 });
     }
     return true;
   }
@@ -223,8 +227,9 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     setRetrying(site.slug);
     try {
       showSetup(await agency.retrySetup(target.key, site.slug), site.slug);
-    } catch {
-      failure("Setup couldn’t resume", () => void resume(target, site), "Refresh this workspace to check the latest status.");
+      settled("Setup couldn’t resume");
+    } catch (error) {
+      actionFailed("Setup couldn’t resume", error, () => void resume(target, site), "Refresh this workspace to check the latest status.");
     } finally {
       setRetrying(undefined);
     }
@@ -387,6 +392,9 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
           search={(loading || hasSitesOrProjects) ? { label: searchLabel, placeholder: searchLabel, query, onQuery: setQuery, view, onView: chooseView } : undefined}
           title={workspace?.name}
         />
+        {workspace && canAddSite && agency.retrySetup ? (
+          <HostingNotices onRetry={(site) => void resume(workspace, site)} retrying={retrying} sites={workspace.sites} />
+        ) : null}
         {loading ? skeletons : failed ? (
           <EmptyState action={<Button onClick={onRetry}>Try again</Button>} description="Check your connection and try again. Nothing you’ve saved is affected." icon="warning-circle" title="Sites couldn’t load" />
         ) : workspace && !hasSitesOrProjects ? (
@@ -551,7 +559,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
           initialProjectKey={newSite.subject}
           key={`new-site-${workspace.key}-${newSite.key}`}
           onClose={newSite.hide}
-          onFailure={(entered, retry) => failure(`${entered} couldn’t be created`, retry, KEPT_COPY)}
+          onFailure={(entered, error, retry) => actionFailed(`${entered} couldn’t be created`, error, retry, KEPT_COPY)}
           open={newSite.open}
           projects={workspace.projects}
           workspace={workspace}

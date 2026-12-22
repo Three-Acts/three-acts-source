@@ -13,6 +13,7 @@ import { DirectoryCard } from "./directory-card";
 import { DialogFooter, DialogForm } from "./dialog-form";
 import type { DirectoryView } from "./page-header";
 import { ProjectSharing } from "./project-sharing";
+import { needsRetry } from "./site-text";
 import { useDialog } from "./use-dialog";
 
 type Project = NonNullable<ClientWorkspace["projects"]>[number];
@@ -228,7 +229,7 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                       menu={<CardMenu
                         items={[
                           { label: "Open CMS", icon: <ArrowRightIcon size={13} />, onSelect: () => window.location.assign(href) },
-                          ...(onResume && site.hosting?.state === "failed" ? [{ label: "Retry setup", icon: <ArrowRightIcon size={13} />, disabled: Boolean(retrying), onSelect: () => onResume(site) }] : []),
+                          ...(onResume && needsRetry(site) ? [{ label: "Retry setup", icon: <ArrowRightIcon size={13} />, disabled: Boolean(retrying), onSelect: () => onResume(site) }] : []),
                           ...(site.hosting?.repository ? [{ label: "Open GitHub repository", icon: <GlobeIcon size={13} />, onSelect: () => window.open(site.hosting?.repository, "_blank", "noopener") }] : []),
                           ...(site.hosting?.stagingUrl && site.hosting.state === "ready" ? [{ label: "Visit staging", icon: <GlobeIcon size={13} />, onSelect: () => window.open(site.hosting?.stagingUrl, "_blank", "noopener") }] : []),
                           ...(thumbnail.canSwitch ? [{ label: thumbnail.staging ? "Show main thumbnail" : "Show staging thumbnail", icon: <ImageIcon size={13} />, onSelect: () => setStagingPreview(thumbnail.staging ? undefined : href) }] : []),
