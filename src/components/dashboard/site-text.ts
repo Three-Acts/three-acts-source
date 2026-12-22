@@ -26,21 +26,18 @@ export function hostingProblemTitle({ hosting, name }: ClientSite): string {
   return `Hosting for ${name} ${provider && !hosting.problem?.message.includes(provider) ? `stopped at ${provider}` : "isn’t finished"}`;
 }
 
-/** Why setup stopped, in the API's words when it says. */
-export function hostingProblem({ problem, state, step }: Hosting): string {
-  if (problem) return problem.message;
-  return state === "reconcile"
-    ? "The hosting provider didn’t confirm the last step. Choose Retry setup to check it and continue."
-    : `Setup stopped at the ${step} step. Choose Retry setup to continue.`;
+export const RETRY_FROM_MENU = "Retry setup from the site’s options.";
+export const RETRY_BEFORE_OPENING = "Retry setup before you open this site.";
+
+/** Why setup stopped, in the API's words when it says, then what to do unless those words end with it. */
+export function hostingProblem({ problem, state, step }: Hosting, advice = RETRY_FROM_MENU): string {
+  const cause = problem?.message
+    ?? (state === "reconcile" ? "The hosting provider didn’t confirm the last step." : `Setup stopped at the ${step} step.`);
+  return /\bretry(ing)?\.$/.test(cause) ? cause : `${cause} ${advice}`;
 }
 
 export function archiveSiteCopy(name: string): string {
   return `Nobody can open ${name} in Source while it’s archived. The public website stays online with what was last published, but its forms and checkout stop working. Everything is kept, so you can restore it later.`;
-}
-
-/** Client admins only have pricing there. */
-export function siteConfigurationTitle(agencyAdmin: boolean): string {
-  return agencyAdmin ? "Shop and email" : "Shop pricing";
 }
 
 export function duplicateSiteCopy(name: string): string {

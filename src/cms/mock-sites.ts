@@ -16,7 +16,7 @@ import {
   type WorkspaceView
 } from "@three-acts/authoring/agency";
 import { SITE_FEATURES, type SiteFeature } from "@three-acts/sdk";
-import { SHARED_SITE_FEATURES, type EditorAccess } from "./agency-client";
+import { SHARED_SITE_FEATURES, type EditorAccess, type SiteFeatureUse } from "./agency-client";
 import type { SavedConfig } from "./mock-site-config";
 import { mockSetting } from "./mock-faults";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
@@ -29,16 +29,16 @@ import type { ClientSite, ClientWorkspace } from "./resolve-backend";
  * - `three-acts:mock-hosting`: turns on managed hosting. Lists sites as
  *   `workspace/site=reconcile`, separated by commas; or just `on`.
  * - `three-acts:mock-shared`: `on` puts every site on the shared CMS, `shop` on one where shops and accounts work too.
- * - `three-acts:mock-open-payments`: how many payments are still open.
- * - `three-acts:mock-older-api`: `on` leaves out the archived sites, like an API from before sites could be archived.
+ * - `three-acts:mock-late-payments`: how many payments arrived after their checkout ended.
+ * - `three-acts:mock-older-api`: `on` leaves out the archived sites and what capabilities hold, like an API from before either.
  */
 export const MOCK_HOSTING_KEY = "three-acts:mock-hosting";
 export const MOCK_SHARED_KEY = "three-acts:mock-shared";
-export const MOCK_OPEN_PAYMENTS_KEY = "three-acts:mock-open-payments";
+export const MOCK_LATE_PAYMENTS_KEY = "three-acts:mock-late-payments";
 export const MOCK_OLDER_API_KEY = "three-acts:mock-older-api";
 
 type DocWorkspace = AgencyDocument["workspaces"][number];
-export type MockSite = DocWorkspace["sites"][number] & { config?: SavedConfig; hosting?: ClientSite["hosting"] };
+export type MockSite = DocWorkspace["sites"][number] & { config?: SavedConfig; hosting?: ClientSite["hosting"]; inUse?: SiteFeatureUse };
 export type MockWorkspace = Omit<DocWorkspace, "sites" | "members"> & {
   sites: MockSite[];
   members: (DocWorkspace["members"][number] & { access?: EditorAccess })[];
@@ -77,17 +77,31 @@ function hostingFor(workspace: MockWorkspace, site: MockSite): ClientSite["hosti
   return {
     state, step: "production", visibility: "private",
     ...(state === "working" ? {} : { problem: state === "failed"
-      ? { provider: "github", message: "GitHub refused the request. Check that SOURCE_GITHUB_TOKEN can create repositories, then retry." }
+      ? { provider: "github", message: "GitHub refused the connection." }
       : { provider: "vercel", message: "Vercel didn’t confirm the last request. Check the project in Vercel, then retry." } })
   };
 }
 
-/** Like the API, a site can’t be archived while a payment is open. */
-function requireSettledPayments(): void {
-  const total = Number(mockSetting(MOCK_OPEN_PAYMENTS_KEY)) || 0;
-  if (!total) return;
-  const [are, them] = total === 1 ? ["payment is", "it"] : ["payments are", "them"];
-  throw conflict("payments_unsettled", `${total} ${are} still open. Wait for ${them} to settle or reconcile ${them} first.`);
+/** What the switched-on capabilities hold. */
+export function featureUse({ inUse }: MockSite, features: readonly SiteFeature[]): SiteFeatureUse {
+  return Object.fromEntries(Object.entries(inUse ?? {}).filter(([feature]) => features.includes(feature as SiteFeature)));
+}
+
+/** Like the API, a capability can’t be switched off while something uses it. */
+export function requireUnused(site: MockSite, features: readonly SiteFeature[]): void {
+  const { analytics, auth, commerce, forms } = featureUse(site, features);
+  const counted = (count: number | undefined, noun: string) => count ? [`${count} ${noun}${count === 1 ? "" : "s"}`] : [];
+  const held = [...counted(auth, "customer"), ...counted(commerce, "product"), ...counted(forms, "form"), ...(analytics ? ["an analytics provider"] : [])];
+  if (held.length) throw conflict("capability_in_use", `This site still has ${new Intl.ListFormat("en-GB").format(held)}. Remove what uses it before you switch this off.`);
+}
+
+/** Like the API, payments under way don’t hold up archiving. Money that needs a person does. */
+function requireHandledPayments({ name }: MockSite): void {
+  const count = Number(mockSetting(MOCK_LATE_PAYMENTS_KEY)) || 0;
+  if (!count) return;
+  throw conflict("payments_unsettled", count === 1
+    ? `Money arrived for 1 checkout on ${name} after it ended. Check it at the top of Orders, then mark it as handled.`
+    : `Money arrived for ${count} checkouts on ${name} after they ended. Check them at the top of Orders, then mark them as handled.`);
 }
 
 export const updateSite: Command<Target & { name?: string; siteUrl?: string | null }, void> = (doc, context, { key, siteSlug, name, siteUrl }) => {
@@ -114,7 +128,7 @@ export const duplicateSite: Command<Target & { name: string; slug: string }, voi
 export const archiveSite: Command<Target, void> = (doc, context, { key, siteSlug }) => {
   const workspace = managedWorkspace(doc, context.actorId, key);
   const site = findSite(workspace, siteSlug);
-  requireSettledPayments();
+  requireHandledPayments(site);
   workspace.sites = workspace.sites.filter((candidate) => candidate !== site);
   workspace.retiredSiteSlugs.push(site.slug);
   (workspace.archivedSites ??= []).push({ site, archivedAt: context.now, archivedBy: context.actorId });
@@ -173,12 +187,14 @@ export function withSites(doc: AgencyDocument, personId: string, view: Workspace
     sites: sites.map((site) => {
       const hosting = hostingFor(workspace, site);
       const shown = view.sites.find(({ slug }) => slug === site.slug)!;
-      return hosting ? { ...shown, hosting: { ...hosting, problem: agencyAdmin ? hosting.problem : undefined } } : shown;
+      return hosting && agencyAdmin ? { ...shown, hosting } : shown;
     }),
     capabilities: { ...view.capabilities, ...(manage && { editorAccess: true as const }) },
     ...(manage && mockSetting(MOCK_OLDER_API_KEY) !== "on" ? {
       archivedSites: (workspace.archivedSites ?? [])
-        .map(({ site, archivedAt }) => ({ slug: site.slug, name: site.name, archivedAt }))
+        .map(({ site, archivedAt, archivedBy }) => ({
+          slug: site.slug, name: site.name, siteUrl: site.siteUrl, archivedAt, archivedBy: doc.people.find(({ id }) => id === archivedBy)?.name
+        }))
         .sort((left, right) => right.archivedAt.localeCompare(left.archivedAt))
     } : {})
   };

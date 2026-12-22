@@ -4,7 +4,7 @@ import { ApiRequestError } from "@three-acts/sdk";
 import type { ApiFetch } from "@three-acts/sdk/auth";
 import { createRestAgencyClient } from "../src/cms/agency-client.ts";
 import { createMockAgencyClient, resetMockAgency } from "../src/cms/mock-agency.ts";
-import { MOCK_OPEN_PAYMENTS_KEY } from "../src/cms/mock-sites.ts";
+import { MOCK_LATE_PAYMENTS_KEY } from "../src/cms/mock-sites.ts";
 import type { SiteConfigPatch } from "../src/cms/site-config.ts";
 
 const key = "cedar-house";
@@ -53,8 +53,8 @@ test("someone else’s save asks for a reload", async () => {
   await assert.rejects(owner.updateSiteConfig(key, site, { expectedVersion: 0, email: null }), refused(409, "config_changed"));
 });
 
-test("a site can’t be archived while a payment is open", async () => {
-  settings.set(MOCK_OPEN_PAYMENTS_KEY, "2");
+test("a site can’t be archived while money that arrived late isn’t handled", async () => {
+  settings.set(MOCK_LATE_PAYMENTS_KEY, "2");
   await assert.rejects(owner.archiveSite(key, site), refused(409, "payments_unsettled"));
   settings.clear();
   await owner.archiveSite(key, site);
