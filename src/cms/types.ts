@@ -30,7 +30,9 @@ import type {
 } from "@three-acts/authoring/cms";
 
 export type PublishTarget = "staging" | "production";
-export type PublishBody = SharedPublishBody & { version?: string; target?: PublishTarget; scope?: "selected" };
+export type PublishBody = SharedPublishBody & { version?: string; target?: PublishTarget; scope?: "selected"; preview?: true };
+/** `selected` publishes the reviewed records alone. `preview` stages the queue with one more saved record, and publishes nothing. */
+export type PublishScope = "selected" | "preview";
 export type SiteDeployStatusQuery = SharedStatusQuery & { target?: PublishTarget };
 export type PublishingEnvironment = {
   /** Vercel project domains, including its managed vercel.app address. */
@@ -52,7 +54,7 @@ export type SitePublishing = SharedSitePublishing & {
   destinations?: Record<PublishTarget, string | null>;
 };
 export type CmsDataAdapter = Omit<SharedData, "publishQueued"> & {
-  publishQueued: (collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget, version?: string, scope?: "selected") => ReturnType<SharedData["publishQueued"]>;
+  publishQueued: (collectionId?: string, reviewed?: ReviewedRecord[], target?: PublishTarget, version?: string, scope?: PublishScope) => ReturnType<SharedData["publishQueued"]>;
 };
 export type CmsPublishingAdapter = Pick<SharedPublishing, "localRelease" | "reconcileAddress"> & {
   prepareDeploy?: (target: PublishTarget, revision?: string, version?: string) => Promise<Pick<SiteDeployTrigger, "triggeredAt" | "revision">>;

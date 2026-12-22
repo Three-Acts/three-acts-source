@@ -16,7 +16,7 @@ import type {
   ImportRecordsOptions,
   ListRecordsOptions,
   PublishStatus,
-  PublishTarget,
+  PublishScope, PublishTarget,
   ReviewedRecord,
   SaveRecordOptions,
   SelectField
@@ -541,7 +541,7 @@ const backend = {
       return delay({ records: saved, unmatched }, 120);
     },
 
-    async publishQueued(collectionId?: string, reviewed?: ReviewedRecord[], target: PublishTarget = "production", version?: string, scope?: "selected") {
+    async publishQueued(collectionId?: string, reviewed?: ReviewedRecord[], target: PublishTarget = "production", version?: string, scope?: PublishScope) {
       if (scope === "selected" && !reviewed?.length) throw new CmsError("validation", "Review at least one saved change.");
       if (version && (await backend.publishing.get()).environments?.[target]?.version !== version) {
         throw new CmsError("conflict", "Review the publishing setup again.");
@@ -552,12 +552,16 @@ const backend = {
       const planned = () => targets.flatMap(collection =>
         (records[collection.id] ?? []).filter(row => scope === "selected"
           ? ["draft", "queued_to_publish"].includes(row.publishStatus) && expected.has(key({ collectionId: collection.id, ...row }))
-          : row.publishStatus === "queued_to_publish"
+          : row.publishStatus === "queued_to_publish" || (scope === "preview" && expected.has(key({ collectionId: collection.id, ...row })))
         ).map(row => ({ collection, row, collectionId: collection.id, id: row.id, modifiedAt: row.modifiedAt }))
       );
       const queued = planned();
       const stale = () => new CmsError("conflict", "The queue changed. Review it again before publishing.");
-      if (reviewed && (expected.size !== reviewed.length || reviewed.length !== queued.length || queued.some(row => !expected.has(key(row))))) {
+      if (scope === "preview") {
+        const found = new Set(queued.map(key));
+        if (target !== "staging" || !version || !reviewed || reviewed.length > 1) throw new CmsError("validation", "A preview needs the staging destination, its version and up to one reviewed item.");
+        if (reviewed.some(item => !found.has(key(item)))) throw new CmsError("conflict", "This item changed. Refresh it before previewing.");
+      } else if (reviewed && (expected.size !== reviewed.length || reviewed.length !== queued.length || queued.some(row => !expected.has(key(row))))) {
         throw stale();
       }
 
@@ -597,7 +601,7 @@ const backend = {
       // Validate the release that will actually be sent, including selected
       // drafts and the still-live versions of unselected queued articles.
       validateArticleRoutes(overlay.articles ?? [], (records["redirect-rules"] ?? []).filter(independent), "https://" + seedBrand.domain);
-      assertNotScheduled(queued, target);
+      if (scope !== "preview") assertNotScheduled(queued, target);
       if (target === "staging") {
         captureMockStage(overlay, records["redirect-rules"]);
         return delay({ published: queued.length }, 200);

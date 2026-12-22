@@ -25,6 +25,7 @@ import type {
   PrepareAssetUploadBody,
   PreparedAssetUpload,
   PublishBody,
+  PublishScope,
   PublishStatus,
   PublishTarget,
   ReportJournalFailures,
@@ -185,8 +186,8 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
         return cmsRequest<ImportUpdateResult>(cmsApiPaths.import(collectionId), jsonInit(body));
       },
 
-      publishQueued(collectionId?: string, reviewed?: PublishBody["reviewed"], target?: PublishTarget, version?: string, scope?: "selected") {
-        const body: PublishBody = { collectionId, reviewed, target, version, scope };
+      publishQueued(collectionId?: string, reviewed?: PublishBody["reviewed"], target?: PublishTarget, version?: string, scope?: PublishScope) {
+        const body: PublishBody = { collectionId, reviewed, target, version, ...(scope === "preview" ? { preview: true } : { scope }) };
         return cmsRequest<{ published: number; revision?: string; journalRebuildFailures?: JournalRebuildFailure[] }>(cmsApiPaths.publish(), jsonInit(body));
       },
 

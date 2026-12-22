@@ -22,6 +22,7 @@ import { CollectionLoadState } from "../components/workspace/collection-load-sta
 import { SiteRail } from "../components/site/site-rail";
 import { SiteTopBar } from "../components/site/site-top-bar";
 import { SitePreview } from "../components/site/site-preview";
+import { StagingPreviewDialog } from "../components/site/staging-preview-dialog";
 import { preparePreview, type PreviewTarget } from "../components/site/preview-document";
 import type { SiteSwitcherProps } from "../components/site/site-switcher";
 import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isCollectionArea, landingCollection, recordDestination, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
@@ -185,6 +186,9 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const editCollections = administration?.manageCollections ? () => guard(() => setEditingContent("collections")) : undefined;
   const editForms = administration?.manageSite ? () => guard(() => setEditingContent("forms")) : undefined;
   const [preview, setPreview] = useState<{ target?: PreviewTarget } | null>(null);
+  // Without a renderer, drafts are shown on the staging site instead.
+  const [stagingPreview, setStagingPreview] = useState<{ target?: PreviewTarget } | null>(null);
+  const lacksRenderer = useRef(false);
   const [selectedSettingsId, setSelectedSettingsId] = useState<string | null>(null);
   const [preparingPreview, setPreparingPreview] = useState(false);
   const previewRequest = useRef<AbortController | null>(null);
@@ -318,7 +322,8 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       const settingsTarget = (area === "pages" || area === "settings") && selectedSettingsId && settingsCollection
         ? { collectionId: settingsCollection.id, recordId: selectedSettingsId }
         : undefined;
-      setPreview({ target: settingsTarget ?? target });
+      const show = lacksRenderer.current ? setStagingPreview : setPreview;
+      show({ target: settingsTarget ?? target });
     } catch {
       if (!controller.signal.aborted) {
         toast.push({
@@ -443,7 +448,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           <Button onClick={retryAccess} onFocus={() => { retryFocused.current = true; }} ref={accessRetry}>Try again</Button>
         </div>
       )}
-      {preview ? <SitePreview features={features} renderTopBar={renderTopBar} target={preview.target} /> : renderTopBar()}
+      {preview ? <SitePreview features={features} onUnavailable={() => {
+        lacksRenderer.current = true;
+        setPreview(null);
+        setStagingPreview(preview);
+      }} renderTopBar={renderTopBar} target={preview.target} /> : renderTopBar()}
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
@@ -555,6 +564,23 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             onSaved={(opened) => void actions.collections.refresh().then(() => { if (opened) actions.collections.select(opened); })}
           />
         </Suspense>
+      ) : null}
+      {stagingPreview ? (
+        <StagingPreviewDialog
+          collection={settingsCollection ?? activeCollection}
+          finalFocus={() => document.querySelector<HTMLElement>("[data-preview-toggle]") ?? true}
+          onClose={() => setStagingPreview(null)}
+          onSetUp={administration?.manageSite ? () => {
+            setStagingPreview(null);
+            guard(() => {
+              // Settings opens on the section in the address.
+              window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + "#settings/publishing");
+              setSettingsEntry(({ revision }) => ({ revision: revision + 1 }));
+              setArea("settings");
+            });
+          } : undefined}
+          target={stagingPreview.target}
+        />
       ) : null}
       {editingContent === "forms" && administration ? (
         <Suspense fallback={null}>

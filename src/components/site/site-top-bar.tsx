@@ -111,20 +111,21 @@ export function SiteTopBar({ localReview, onOpenRecord, onOpenWorkspace, onToggl
                 aria-pressed={preview}
                 className={cn(!preview && "bg-transparent shadow-none hover:bg-cms-surface")}
                 disabled={preparingPreview || !onTogglePreview}
+                data-preview-toggle=""
                 onClick={onTogglePreview}
               >
                 {preparingPreview ? <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={13} /> : <DashboardIcon name="play" />}
               </IconButton>
             </Tooltip>
             <Button
-              aria-label={isPublishing ? "Publishing site" : "Publish site"}
+              aria-label={running === "preview" ? "Building preview" : isPublishing ? "Publishing site" : "Publish site"}
               className="group"
               disabled={running !== null}
               ref={publishTrigger}
               render={<Popover.Trigger id={publishTriggerId} />}
             >
               {isPublishing ? <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={12} /> : null}
-              {isPublishing ? "Publishing…" : "Publish"}
+              {running === "preview" ? "Building preview…" : isPublishing ? "Publishing…" : "Publish"}
               <CaretDownIcon aria-hidden="true" className="transition-transform group-data-popup-open:rotate-180" size={13} />
             </Button>
             <DashboardAccountMenu email={user.email} name={user.name} onSignOut={onSignOut} />

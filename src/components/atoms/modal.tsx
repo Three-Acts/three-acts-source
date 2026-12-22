@@ -12,13 +12,15 @@ type ModalProps = {
   className?: string;
   /** The scrolling body's padding and layout; 12px padding unless set. */
   bodyClassName?: string;
+  /** Where focus goes on closing, when the control that opened it is gone. */
+  finalFocus?: () => HTMLElement | true;
   footer?: ReactNode;
   onClose: () => void;
   open: boolean;
   title: string;
 };
 
-export function Modal({ bodyClassName, children, className, footer, onClose, open, title }: ModalProps) {
+export function Modal({ bodyClassName, children, className, finalFocus, footer, onClose, open, title }: ModalProps) {
   return (
     <Dialog.Root
       open={open}
@@ -31,6 +33,7 @@ export function Modal({ bodyClassName, children, className, footer, onClose, ope
       <Dialog.Portal>
         <Dialog.Backdrop className="cms-backdrop-motion fixed inset-0 z-50 bg-cms-scrim/70" />
         <Dialog.Popup
+          finalFocus={finalFocus}
           className={cn(
             popupClass,
             "fixed left-1/2 top-1/2 z-50 flex max-h-modal-max-h w-140 max-w-viewport -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden bg-cms-bg",

@@ -4,7 +4,7 @@ import { cn } from "../../lib/class-names";
 import { useCmsConnection } from "../../cms/backend-context";
 import { Button, IconButton, Tooltip } from "../atoms";
 import { previewDocument } from "./preview-frame";
-import { previewItems, requestPreview, type PreviewTarget } from "./preview-document";
+import { lacksRenderer, previewItems, requestPreview, type PreviewTarget } from "./preview-document";
 import { previewNavigation, type PreviewSelection } from "./preview-navigation";
 import { loadPreview } from "./preview-loader";
 import { PreviewViewport } from "./preview-viewport";
@@ -12,6 +12,8 @@ import { PreviewPagePicker } from "./preview-page-picker";
 
 type SitePreviewProps = {
   features: readonly string[];
+  /** The site has no renderer, so nothing can be shown here. */
+  onUnavailable: () => void;
   renderTopBar: (controls: ReactNode, devices: ReactNode) => ReactNode;
   target?: PreviewTarget;
 };
@@ -23,7 +25,7 @@ export function SitePreview(props: SitePreviewProps) {
   return <PreviewSession key={JSON.stringify(scope)} {...props} />;
 }
 
-function PreviewSession({ features: initialFeatures, renderTopBar, target }: SitePreviewProps) {
+function PreviewSession({ features: initialFeatures, onUnavailable, renderTopBar, target }: SitePreviewProps) {
   // Returning focus from the frame refreshes access. The session key already
   // handles changed capabilities. An equivalent list must not restart a build.
   const [features] = useState(initialFeatures);
@@ -37,6 +39,8 @@ function PreviewSession({ features: initialFeatures, renderTopBar, target }: Sit
   const staging = useRef<HTMLIFrameElement>(null);
   const [{ current, incoming, request, queued, failure }, dispatch] = useReducer(previewNavigation, { request: { target } });
 
+  const unavailable = useRef(onUnavailable);
+  useEffect(() => { unavailable.current = onUnavailable; });
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -54,7 +58,9 @@ function PreviewSession({ features: initialFeatures, renderTopBar, target }: Sit
       });
     }
     void load(request).catch((error: unknown) => {
-      if (!signal.aborted) dispatch({ type: "failed", request, error });
+      if (signal.aborted) return;
+      if (lacksRenderer(error)) unavailable.current();
+      else dispatch({ type: "failed", request, error });
     });
     return () => controller.abort();
   }, [apiFetch, features, isMock, request, siteUrl]);
