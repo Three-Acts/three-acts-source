@@ -127,7 +127,7 @@ export function EditorAccessDialog({ current, name, options, save, open, onClose
     >
       <DialogForm busy={form.busy} busyLabel="Saving access…" formId={formId}
         onSubmit={event => { event.preventDefault(); if (canSave) void form.run(); }}>
-        <EditorAccessPicker options={options} value={access} disabled={form.busy} error={form.errors.access}
+        <EditorAccessPicker held={current} options={options} value={access} disabled={form.busy} error={form.errors.access}
           onChange={next => { setAccess(next); form.setErrors({}); }} />
       </DialogForm>
     </Modal>
