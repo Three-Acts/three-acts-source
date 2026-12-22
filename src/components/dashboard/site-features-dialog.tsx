@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiRequestError, parseSiteFeatures, SITE_FEATURES, type SiteFeature } from "@three-acts/sdk";
-import type { AgencyClient, SiteFeatureSettings } from "../../cms/agency-client";
+import { SHARED_SITE_FEATURES, type AgencyClient, type SiteFeatureSettings } from "../../cms/agency-client";
 import { Button, Checkbox, Modal } from "../atoms";
 import { DialogFooter, DialogForm } from "./dialog-form";
 
@@ -30,6 +30,7 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
   const formId = useId();
   const [settings, setSettings] = useState<SiteFeatureSettings | null>();
   const [attempt, setAttempt] = useState(0);
+  const [offered, setOffered] = useState<readonly SiteFeature[]>(SITE_FEATURES);
   const [selection, setSelection] = useState<readonly SiteFeature[] | null>(null);
   const [saveError, setSaveError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -40,11 +41,18 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
     if (!open) return;
     const controller = new AbortController();
     active.current = controller;
-    void agency.siteFeatures(workspaceKey, site.slug, controller.signal).then(
-      (next) => {
+    void Promise.all([
+      agency.siteFeatures(workspaceKey, site.slug, controller.signal),
+      // Without an answer, ask to try again: offering everything could offer what won't save.
+      agency.sharedSite(workspaceKey, site.slug, controller.signal)
+    ]).then(
+      ([next, shared]) => {
         if (controller.signal.aborted) return;
-        setSettings(next);
-        setSelection(next.override);
+        const available = shared ? SHARED_SITE_FEATURES : SITE_FEATURES;
+        const usable = (features: readonly SiteFeature[]) => features.filter((feature) => available.includes(feature));
+        setOffered(available);
+        setSettings({ ...next, features: usable(next.features) });
+        setSelection(next.override && usable(next.override));
       },
       () => {
         if (!controller.signal.aborted) setSettings(null);
@@ -59,6 +67,7 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
   const canSave = Boolean(settings && !sameSelection(selection, settings.override));
   const enabled = selection ?? settings?.features ?? [];
   const authEnabled = enabled.includes("auth");
+  const offersHistory = offered.includes("order-history");
   const automaticHistory = authEnabled && enabled.includes("commerce");
 
   function changeFeature(feature: SiteFeature, checked: boolean) {
@@ -124,7 +133,7 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
           </label>
           {selection !== null || settings.override === null ? <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-2 p-0 font-medium">Optional site capabilities</legend>
-            {SITE_FEATURES.map((feature) => {
+            {SITE_FEATURES.filter((feature) => offered.includes(feature)).map((feature) => {
               const disabled = saving || selection === null || (feature === "order-history" && (!authEnabled || automaticHistory));
               return (
                 <label className="flex items-center gap-2" key={feature}>
@@ -139,7 +148,9 @@ export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, works
                 </label>
               );
             })}
-            {selection !== null && (automaticHistory || !authEnabled) ? (
+            {!offersHistory ? (
+              <p className="m-0 text-cms-muted">Accounts, checkout and order history need the site to have its own database.</p>
+            ) : selection !== null && (automaticHistory || !authEnabled) ? (
               <p className="m-0 text-cms-muted">
                 {automaticHistory ? "Order history is included when accounts and checkout are both enabled." : "Order history requires shopper accounts."}
               </p>
