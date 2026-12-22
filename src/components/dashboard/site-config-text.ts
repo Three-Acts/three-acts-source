@@ -174,7 +174,7 @@ export function keyRows(config: SiteConfig, provider: PaymentProvider | undefine
 /** A saved key is only ever described, never shown. */
 export function keyStatus({ savedAt, source }: Pick<KeyRow, "savedAt" | "source">): string {
   if (source === "stored") return savedAt ? `Saved · ${formatDateTime(savedAt, { dateOnly: true })}` : "Saved";
-  return source === "environment" ? "Set in the API’s environment, not saved here" : "Not set";
+  return source === "environment" ? "Set up by your developer, not saved here" : "Not set";
 }
 
 /** One account's keys go together. Only keys that are all saved can be replaced one at a time. */
@@ -186,6 +186,14 @@ export function missingKeys(rows: KeyRow[], entered: Record<string, string>, tog
   const started = rows.some(({ name }) => entered[name]?.trim());
   if (!together || !started) return {};
   return Object.fromEntries(rows.filter(({ name }) => !entered[name]?.trim()).map(({ name, label }) => [`secrets.${name}`, `Enter the ${label.toLowerCase()} too. Both keys are saved together.`]));
+}
+
+/** What stops the keys being saved. `secrets` is for the whole group, when there’s no box to put it under. */
+export function keyErrors(rows: KeyRow[], entered: Record<string, string>, { canSave, needed, together }: { canSave: boolean; needed: boolean; together: boolean }): ConfigErrors {
+  if (!needed || !rows.length || rows.some(({ name }) => entered[name]?.trim())) return missingKeys(rows, entered, together);
+  return canSave
+    ? Object.fromEntries(rows.map(({ name, label }) => [`secrets.${name}`, `Enter the ${label.toLowerCase()}.`]))
+    : { secrets: "This needs new keys, and keys can’t be saved here yet. Ask your developer to set that up first." };
 }
 
 /** Only the keys someone typed. */

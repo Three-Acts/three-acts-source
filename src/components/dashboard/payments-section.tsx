@@ -4,7 +4,7 @@ import { Button, Checkbox, ConfirmDialog, FormField, Select, StatusBadge } from 
 import { CancelChanges, ConfigForm, ConfigNote, KeyField, SaveFailure } from "./config-section";
 import { configField, useConfigSave, type ConfigSectionProps } from "./use-config-save";
 import { ReplaceKeysDialog } from "./replace-keys-dialog";
-import { editableFrom, enteredKeys, keyRows, missingKeys, paymentsDraft, paymentsStatus, replacedTogether, type PaymentsDraft } from "./site-config-text";
+import { editableFrom, enteredKeys, keyErrors, keyRows, paymentsDraft, paymentsStatus, replacedTogether, type PaymentsDraft } from "./site-config-text";
 import { useDialog } from "./use-dialog";
 
 const FIELDS = ["payments.provider", "payments.mode", "payments.methods"];
@@ -21,7 +21,7 @@ function usePassed(time: number | undefined): boolean {
 }
 
 /** Provider, test or live, methods and keys. What could strand a payment in progress is locked until payments are paused. */
-export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigSectionProps) {
+export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProps) {
   const providers = config.providers ?? [];
   const payments = config.payments ?? undefined;
   const saved = paymentsDraft(payments, providers);
@@ -38,6 +38,7 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
   const unlocked = !payments || passed;
   const accountChanges = Boolean(payments) && (draft.provider !== payments?.provider || draft.mode !== payments?.mode);
   const together = replacedTogether(rows, accountChanges);
+  const cannotSaveKeys = config.encryption !== true;
   const noKeys = rows.every(({ source }) => source === "none");
   const editing = (name: string) => noKeys || accountChanges || replacing.includes(name);
   const secrets = enteredKeys(Object.fromEntries(rows.filter(({ name }) => editing(name)).map(({ name }) => [name, keys[name] ?? ""])));
@@ -50,7 +51,7 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
 
   function edit(patch: Partial<PaymentsDraft>, field: string) {
     setEdited({ ...draft, ...patch });
-    form.clear(field);
+    form.clear(field, "secrets");
   }
 
   function reset() {
@@ -62,10 +63,7 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
 
   async function submit() {
     if (!dirty && payments) return;
-    const needsKeys = noKeys || accountChanges;
-    const errors = needsKeys && !secrets
-      ? Object.fromEntries(rows.map(({ name, label }) => [`secrets.${name}`, `Enter the ${label.toLowerCase()}.`]))
-      : missingKeys(rows, keys, together);
+    const errors = keyErrors(rows, keys, { canSave: !cannotSaveKeys, needed: noKeys || accountChanges, together });
     if (!draft.provider) errors["payments.provider"] = "Choose a payment provider.";
     else if (!draft.methods.length) errors["payments.methods"] = "Choose at least one way to pay.";
     form.setErrors(errors);
@@ -88,7 +86,6 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
   }
 
   const locked = form.busy || !unlocked;
-  const cannotSaveKeys = config.encryption !== true;
 
   return (
     <>
@@ -108,7 +105,7 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
             : <Button disabled={form.busy} onClick={() => setConfirmPause(true)}>Pause payments</Button> : null}
         </div>
         {config.source.payments === "environment" ? (
-          <ConfigNote>These settings come from the API’s environment. Pausing or saving here replaces them for this site.</ConfigNote>
+          <ConfigNote>These were set up by your developer. Pausing or saving here replaces them for this site.</ConfigNote>
         ) : null}
         {payments && !unlocked ? (
           <ConfigNote>
@@ -152,7 +149,7 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
         ) : null}
         {rows.length ? (
           <div className="flex flex-col gap-3">
-            {cannotSaveKeys ? <ConfigNote>Keys can’t be saved here yet. Whoever runs the API needs to set SOURCE_SECRETS_KEY first.</ConfigNote>
+            {cannotSaveKeys ? <ConfigNote>Keys can’t be saved here yet. Your developer needs to set SOURCE_SECRETS_KEY first.</ConfigNote>
               : noKeys || accountChanges || (together && replacing.length > 0) ? <ConfigNote>{accountChanges ? `${draft.mode === "live" ? "Live" : "Test"} mode needs its own keys. ` : ""}Enter both keys from the same {provider?.label} account. They’re saved together and never shown again.</ConfigNote>
               : null}
             {rows.map((row) => (
@@ -169,9 +166,10 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
                 value={keys[row.name] ?? ""}
               />
             ))}
+            {form.errors.secrets ? <p className="m-0 w-140 max-w-full text-ui text-cms-danger" role="alert">{form.errors.secrets}</p> : null}
           </div>
         ) : null}
-        <SaveFailure failure={form.failure} onReload={onReload} />
+        <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(reset)} />
         <div className="flex gap-2">
           <Button disabled={(payments ? !dirty : noKeys && cannotSaveKeys) || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save payments"}</Button>
           {dirty || replacing.length ? <CancelChanges disabled={form.busy} onCancel={() => { reset(); form.clear(...Object.keys(form.errors)); }} /> : null}

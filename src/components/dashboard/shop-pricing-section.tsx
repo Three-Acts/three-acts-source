@@ -14,7 +14,7 @@ function freeOverCopy(value: string): string {
 }
 
 /** Currency, VAT and delivery fees. */
-export function ShopPricingSection({ config, onReload, onSaved, ...props }: ConfigSectionProps) {
+export function ShopPricingSection({ config, onSaved, ...props }: ConfigSectionProps) {
   const saved = shopDraft(config.shop);
   const [edited, setEdited] = useState<ShopDraft>();
   const draft = edited ?? saved;
@@ -60,9 +60,9 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
   return (
     <ConfigForm label="Shop pricing" onSubmit={() => void submit()} title="Shop pricing">
       {config.source.shop === "environment" ? (
-        <ConfigNote>These settings come from the API’s environment. Saving here replaces them for this site.</ConfigNote>
+        <ConfigNote>These were set up by your developer. Saving here replaces them for this site.</ConfigNote>
       ) : config.source.shop === "none" ? (
-        <ConfigNote>Nothing is saved yet, so the shop uses the standard prices for digital products. Fill this in before you sell.</ConfigNote>
+        <ConfigNote>Nothing is saved yet, so the shop charges in US dollars, with no VAT and free delivery. Fill this in before you sell.</ConfigNote>
       ) : null}
       <FormField className={configField} description={unsupported ? `${provider.label} payments on this site don’t accept ${draft.currency}. Shoppers couldn’t pay.` : "Prices in the shop use this currency."} error={form.errors.currency} label="Currency" required>
         <Select compactPopup disabled={form.busy} onValueChange={(currency) => edit({ currency })} options={currencyOptions(draft.currency, config.providers)} value={draft.currency} />
@@ -93,7 +93,7 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
           {draft.keepFees ? <Button disabled={form.busy} onClick={() => edit({ keepFees: false })}>Stop charging it</Button> : null}
         </div>
       ) : null}
-      <SaveFailure failure={form.failure} onReload={onReload} />
+      <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(() => setEdited(undefined))} />
       <div><Button disabled={!dirty || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save shop pricing"}</Button></div>
     </ConfigForm>
   );

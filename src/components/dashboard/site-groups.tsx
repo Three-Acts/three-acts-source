@@ -34,13 +34,14 @@ type Props = {
   onDelete: (project: Project) => void;
   onMove: (site: ClientSite, projectKey: string | null) => Promise<void>;
   onFeatures: (site: ClientSite) => void;
-  onArchive: (site: ClientSite) => void;
+  /** Left out with the three below when the API can’t do it. */
+  onArchive?: (site: ClientSite) => void;
   /** Shop pricing and, for agency admins, payments and email. */
   configureLabel: string;
-  onConfigure: (site: ClientSite) => void;
+  onConfigure?: (site: ClientSite) => void;
   /** Agency admins only. */
   onDuplicate?: (site: ClientSite) => void;
-  onRenameSite: (site: ClientSite) => void;
+  onRenameSite?: (site: ClientSite) => void;
   onCopy: (url: string) => void;
 };
 
@@ -246,11 +247,11 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                           { label: "Site settings", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) },
                           ...(canManage && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon size={13} />, onSelect: () => onRename(legacyProject) }] : []),
                           ...(canManage ? [
-                            { label: configureLabel, icon: <StorefrontIcon size={13} />, onSelect: () => onConfigure(site) },
+                            ...(onConfigure ? [{ label: configureLabel, icon: <StorefrontIcon size={13} />, onSelect: () => onConfigure(site) }] : []),
                             { label: "Manage capabilities…", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => onFeatures(site) },
-                            { label: "Rename site…", icon: <PencilLineIcon size={13} />, onSelect: () => onRenameSite(site) },
+                            ...(onRenameSite ? [{ label: "Rename site…", icon: <PencilLineIcon size={13} />, onSelect: () => onRenameSite(site) }] : []),
                             ...(onDuplicate ? [{ label: "Duplicate site…", icon: <CopyIcon size={13} />, onSelect: () => onDuplicate(site) }] : []),
-                            { label: "Archive site…", icon: <ArchiveIcon size={13} />, danger: true, onSelect: () => onArchive(site) }
+                            ...(onArchive ? [{ label: "Archive site…", icon: <ArchiveIcon size={13} />, danger: true, onSelect: () => onArchive(site) }] : [])
                           ] : [])
                         ]}
                         label={`${site.name} actions`}

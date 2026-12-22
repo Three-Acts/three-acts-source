@@ -34,11 +34,13 @@ import {
   RenameWorkspaceDialog,
   SettingsSkeleton,
   archiveSiteCopy,
+  deleteWorkspaceCopy,
   hostingProblem,
   hostingProblemTitle,
   linkClick,
   needsRetry,
   siteConfigurationTitle,
+  siteManagement,
   useActionToasts,
   useDialog,
   useInvitationToasts,
@@ -56,7 +58,7 @@ const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
 const SiteConfigurationTab = lazy(() => import("./site-configuration-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
-export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true } };
+export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true; manageCollections?: boolean } };
 
 export type WorkspaceDirectory =
   /** `me` is set when the agency store is on: roles, notifications and management. A retry keeps it while the list reloads. */
@@ -146,11 +148,10 @@ export function WorkspacesDashboard({ agency, configuring, directory, navigate, 
   const inviteDialog = useDialog(Boolean(workspace?.capabilities.invite));
   const renameDialog = useDialog<DirectoryWorkspace>();
   const deleteDialog = useDialog<DirectoryWorkspace>();
-  const archiveDialog = useDialog<ClientSite>(canAddSiteHere);
-  const renameSiteDialog = useDialog<ClientSite>(canAddSiteHere);
-  // Only agency admins duplicate sites, like deleting a workspace.
-  const canDuplicate = canAddSite && Boolean(workspace?.capabilities.delete);
-  const duplicateDialog = useDialog<ClientSite>(canDuplicate);
+  const can = siteManagement(workspace);
+  const archiveDialog = useDialog<ClientSite>(can.manage);
+  const renameSiteDialog = useDialog<ClientSite>(can.manage);
+  const duplicateDialog = useDialog<ClientSite>(can.duplicate);
   const featureDialog = useDialog<{ workspaceKey: string; site: ClientSite }>(canAddSiteHere);
   const renaming = workspaces.find(({ key }) => key === renameDialog.subject?.key);
   const deleting = workspaces.find(({ key }) => key === deleteDialog.subject?.key);
@@ -367,6 +368,11 @@ export function WorkspacesDashboard({ agency, configuring, directory, navigate, 
         <PageHeader description={`${site.name} · ${workspace.name}`} kind="tab" mark={{ name: workspace.name, src: workspace.logoUrl }} title={title} />
         <EmptyState action={<Button onClick={() => navigate(workspacePath(workspace.slug))}>Back to sites</Button>} description="Only workspace admins can see and change these settings. Ask one of them if something needs updating." icon="lock" title="You can’t open these settings" />
       </>
+    ) : !can.manage ? (
+      <>
+        <PageHeader description={`${site.name} · ${workspace.name}`} kind="tab" mark={{ name: workspace.name, src: workspace.logoUrl }} title={title} />
+        <EmptyState action={<Button onClick={() => navigate(workspacePath(workspace.slug))}>Back to sites</Button>} description="Source needs an update before you can change these settings here. Ask your developer to update it." icon="lock" title="These settings aren’t available yet" />
+      </>
     ) : (
       <Suspense fallback={loadingPage}>
         <SiteConfigurationTab agency={agency} key={`${workspace.key}/${site.slug}`} navigate={navigate} onLeaveGuard={onLeaveGuard} site={site} workspace={workspace} />
@@ -460,11 +466,11 @@ export function WorkspacesDashboard({ agency, configuring, directory, navigate, 
             onDelete={project => deleteProjectDialog.show({ workspaceKey: workspace.key, project })}
             onFeatures={site => featureDialog.show({ workspaceKey: workspace.key, site })}
             onMove={async (site, projectKey) => replace(await agency.moveSite(workspace.key, site.slug, projectKey))}
-            onArchive={archiveDialog.show}
+            onArchive={can.manage ? archiveDialog.show : undefined}
             configureLabel={siteConfigurationTitle(workspace.capabilities.delete)}
-            onConfigure={(site) => navigate(siteConfigurationPath(workspace.slug, site.slug))}
-            onDuplicate={canDuplicate ? duplicateDialog.show : undefined}
-            onRenameSite={renameSiteDialog.show}
+            onConfigure={can.manage ? (site) => navigate(siteConfigurationPath(workspace.slug, site.slug)) : undefined}
+            onDuplicate={can.duplicate ? duplicateDialog.show : undefined}
+            onRenameSite={can.manage ? renameSiteDialog.show : undefined}
             onRename={renameProject.show}
             sections={sections}
             view={view}
@@ -734,13 +740,5 @@ function siteSections(workspace: ClientWorkspace, query: string): SiteSection[] 
 
 function listClass(view: DirectoryView): string {
   return view === "grid" ? "m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3" : "m-0 flex list-none flex-col gap-2 p-0";
-}
-
-function deleteWorkspaceCopy(workspace: DirectoryWorkspace): string {
-  const sites = workspace.sites.length;
-  const what = sites ? `${workspace.name} and its ${plural(sites, "site", "sites")} leave the CMS, and everyone in it loses access.` : `${workspace.name} leaves the CMS, and everyone in it loses access.`;
-  return sites
-    ? `${what} The websites stop receiving content, forms and orders from the CMS; their databases and media stay with your hosting.`
-    : what;
 }
 

@@ -31,10 +31,12 @@ import { EMAIL_KEY, PAUSE_SETTLES_MS, type AffectedPayments, type SitePayments }
  *   `workspace/site=reconcile`, separated by commas; or just `on`.
  * - `three-acts:mock-shared`: `on` puts every site on the shared CMS, `shop` on one where shops and accounts work too.
  * - `three-acts:mock-open-payments`: how many payments are still open.
+ * - `three-acts:mock-older-api`: `on` leaves out the archived sites, like an API from before sites could be archived.
  */
 export const MOCK_HOSTING_KEY = "three-acts:mock-hosting";
 export const MOCK_SHARED_KEY = "three-acts:mock-shared";
 export const MOCK_OPEN_PAYMENTS_KEY = "three-acts:mock-open-payments";
+export const MOCK_OLDER_API_KEY = "three-acts:mock-older-api";
 
 type DocWorkspace = AgencyDocument["workspaces"][number];
 export type MockSite = DocWorkspace["sites"][number] & { config?: SavedConfig; hosting?: ClientSite["hosting"] };
@@ -194,7 +196,7 @@ export function withSites(doc: AgencyDocument, personId: string, view: Workspace
       return hosting ? { ...shown, hosting: { ...hosting, problem: agencyAdmin ? hosting.problem : undefined } } : shown;
     }),
     capabilities: { ...view.capabilities, ...(manage && { editorAccess: true as const }) },
-    ...(manage ? {
+    ...(manage && mockSetting(MOCK_OLDER_API_KEY) !== "on" ? {
       archivedSites: (workspace.archivedSites ?? [])
         .map(({ site, archivedAt }) => ({ slug: site.slug, name: site.name, archivedAt }))
         .sort((left, right) => right.archivedAt.localeCompare(left.archivedAt))

@@ -8,7 +8,7 @@ import { emailDraft, emailFromDraft, validateEmail, type EmailDraft, type KeyRow
 const FIELDS = ["email.from", "email.replyTo", `secrets.${EMAIL_KEY}`];
 
 /** Who emails from this site come from, and optionally the site's own Resend account. */
-export function EmailSenderSection({ config, onReload, onSaved, ...props }: ConfigSectionProps) {
+export function EmailSenderSection({ config, onSaved, ...props }: ConfigSectionProps) {
   const stored = config.source.email === "stored";
   const saved = emailDraft(stored ? config.email : null);
   const [edited, setEdited] = useState<EmailDraft>();
@@ -56,7 +56,7 @@ export function EmailSenderSection({ config, onReload, onSaved, ...props }: Conf
       <ConfigForm label="Email sender" onSubmit={() => void submit()} title="Email sender">
         <ConfigNote>
           {stored ? "Used for form replies and shopper account emails. Invitations always come from the agency."
-            : config.email ? `Emails from this site come from the agency’s sender, ${config.email.from}. This is set in the API’s environment. Add a sender to use the site’s own.`
+            : config.email ? `Emails from this site come from the agency’s sender, ${config.email.from}. It was set up by your developer. Add a sender to use the site’s own.`
             : "No sender is set up, so this site can’t send emails yet."}
         </ConfigNote>
         <FormField className={configField} description="What people see in their inbox." error={form.errors.name} label="Sender name">
@@ -88,12 +88,12 @@ export function EmailSenderSection({ config, onReload, onSaved, ...props }: Conf
                   : source === "environment" ? "The agency’s account. The sender’s domain must be verified there."
                   : "No account yet. Add a Resend key so this site can send emails."}
               </span>
-              {cannotSaveKeys ? <span className="text-cms-subtle">Keys can’t be saved here until SOURCE_SECRETS_KEY is set on the API.</span> : null}
+              {cannotSaveKeys ? <span className="text-cms-subtle">Keys can’t be saved here yet. Your developer needs to set SOURCE_SECRETS_KEY first.</span> : null}
             </span>
             {cannotSaveKeys ? null : <Button disabled={form.busy} onClick={() => setEnteringKey(true)}>{source === "stored" ? "Replace key" : "Use the site’s own account"}</Button>}
           </div>
         )}
-        <SaveFailure failure={form.failure} onReload={onReload} />
+        <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(reset)} />
         <div className="flex flex-wrap gap-2">
           <Button disabled={!dirty || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save email sender"}</Button>
           {dirty || enteringKey ? <CancelChanges disabled={form.busy} onCancel={() => { reset(); form.clear(...Object.keys(form.errors)); }} />
