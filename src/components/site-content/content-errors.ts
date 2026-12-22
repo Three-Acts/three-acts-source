@@ -18,6 +18,11 @@ const byCode: Record<string, ContentFailure> = {
   schema_guard_required: { final: true, message: "Removing isn’t ready on this website yet. Ask your developer to finish setting it up. Nothing was removed." }
 };
 
+const codeOf = (error: unknown) => error && typeof error === "object" && "code" in error ? String(error.code) : undefined;
+
+/** Whether a site keeps its content in a database of its own, where these settings don't apply. */
+export const notOnThisSite = (error: unknown) => codeOf(error) === "feature_disabled";
+
 /** What went wrong, for someone who has never seen an API. */
 export function contentFailure(error: unknown, fallback: string): ContentFailure {
   if (!(error instanceof ApiRequestError)) return { message: fallback };

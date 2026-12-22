@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { SchemaMarkupField } from "./page-settings/fields";
-import { useCmsConnection } from "../../cms/backend-context";
+import { useCmsConnection, useSiteAdministration } from "../../cms/backend-context";
 import type { CmsField, ImageField } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { checkAnalyticsId, isAnalyticsProvider, validateFieldValue } from "@three-acts/authoring/cms";
@@ -20,6 +20,9 @@ import { FaviconPicker } from "./favicon-picker";
 import type { SettingsViewProps } from "./index";
 import { PublishingSettings } from "./publishing-settings";
 import { RedirectSettingsView } from "./redirect-settings-view";
+import { usageMeters } from "../../lib/usage";
+import { useSiteUsage } from "../../hooks/use-site-usage";
+import { UsageSettings } from "./usage-settings";
 
 type FieldGroup = { title: string; keys: string[] };
 
@@ -72,6 +75,8 @@ export function SiteSettingsView({
 }: SettingsViewProps & { analyticsEnabled?: boolean; initialRedirectId?: string }) {
   const { backend: { data }, site } = useCmsConnection();
   const siteName = site?.name;
+  const administration = useSiteAdministration();
+  const usage = useSiteUsage(administration?.manageSite ? administration.content.usage : undefined);
   const settingsRecord = useSettingsRecord({ collection, onDirtyChange: ignoreDirtyChange, onSaved });
   const { draft, isDirty, lastSaved, load, save, updateValue, uploadAsset, uploadGallery, uploadGalleryItem, uploadingField } = settingsRecord;
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
@@ -115,10 +120,14 @@ export function SiteSettingsView({
     }
   }
 
+  // Kept for sites in the shared database, and shown to people who manage the site.
+  const showUsage = usage.state !== "unavailable";
+  const section = activeSection === "usage" ? (showUsage ? activeSection : "general") : activeSection;
   const layoutProps = {
-    activeSection,
+    activeSection: section,
+    hidden: [...(redirectCollection ? [] : ["redirects"]), ...(showUsage && usage.state !== "unknown" ? [] : ["usage"])],
+    nearLimit: Boolean(usage.value && usageMeters(usage.value).some(({ level }) => level !== "ok")),
     onSectionChange: handleSectionChange,
-    showRedirects: Boolean(redirectCollection),
     navigationGuard: (
       <ConfirmDialog
         confirmLabel="Discard"
@@ -178,7 +187,15 @@ export function SiteSettingsView({
     );
   }
 
-  const pageTitle = SETTINGS_SECTIONS.find(({ id }) => id === activeSection)?.label ?? collection.label;
+  if (section === "usage" && administration) {
+    return (
+      <SiteSettingsLayout {...layoutProps}>
+        <SettingsShell title="Usage"><UsageSettings usage={usage} /></SettingsShell>
+      </SiteSettingsLayout>
+    );
+  }
+
+  const pageTitle = SETTINGS_SECTIONS.find(({ id }) => id === section)?.label ?? collection.label;
 
   if (loadState !== "ready" || !draft) {
     return (
@@ -210,7 +227,7 @@ export function SiteSettingsView({
       languageErrors.set(key, error instanceof Error ? error.message : "Check this language code.");
     }
   }
-  const page = isRecordPage(activeSection) ? activeSection : "general";
+  const page = isRecordPage(section) ? section : "general";
   const groupedKeys = new Set([...Object.values(RECORD_PAGES).flat().flatMap((group) => group.keys), SCHEMA_KEY, ...HIDDEN_KEYS]);
   const otherFields = page === "general" ? collection.fields.filter((field) => !groupedKeys.has(field.key)) : [];
   const schemaField = page === "analytics" ? fieldsByKey.get(SCHEMA_KEY) : undefined;
@@ -390,22 +407,26 @@ export function SiteSettingsView({
 function SiteSettingsLayout({
   activeSection,
   children,
+  hidden,
   navigationGuard,
-  onSectionChange,
-  showRedirects
+  nearLimit,
+  onSectionChange
 }: {
   activeSection: SettingsSection;
   children: ReactNode;
+  hidden: string[];
   navigationGuard: ReactNode;
+  nearLimit: boolean;
   onSectionChange: (section: SettingsSection) => void;
-  showRedirects: boolean;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <SitePanel.Root label="Settings sections" title="Settings">
         <SitePanel.List>
-          {SETTINGS_SECTIONS.filter(({ id }) => id !== "redirects" || showRedirects).map((section) => (
-            <NavItem active={activeSection === section.id} key={section.id} onSelect={() => onSectionChange(section.id)}>
+          {SETTINGS_SECTIONS.filter(({ id }) => id === activeSection || !hidden.includes(id)).map((section) => (
+            <NavItem active={activeSection === section.id} key={section.id} onSelect={() => onSectionChange(section.id)} status={section.id === "usage" && nearLimit ? (
+              <span className="flex text-cms-draft"><WarningIcon aria-hidden="true" size={13} /><span className="sr-only">, almost full</span></span>
+            ) : undefined}>
               {section.label}
             </NavItem>
           ))}

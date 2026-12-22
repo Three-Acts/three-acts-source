@@ -16,7 +16,8 @@ import type {
   ImportRecordsOptions,
   ListRecordsOptions,
   PublishStatus,
-  PublishScope, PublishTarget,
+  PublishScope,
+  PublishTarget,
   ReviewedRecord,
   SaveRecordOptions,
   SelectField
@@ -30,7 +31,7 @@ import { createMockHistory } from "./mock-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
 import { assertNotScheduled } from "./mock-schedules";
 import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
-import { withMockFailures } from "./mock-faults";
+import { MOCK_USAGE_KEY, mockSetting, withMockFailures } from "./mock-faults";
 import { assertManagedPathsKept, matchingRedirects, slugPaths, type SlugChange } from "./slug-redirect";
 
 function matchesAccept(file: File, accept?: string): boolean {
@@ -171,10 +172,11 @@ export function mockSeenForms(): SeenForm[] {
 export function mockUsage(): SiteUsage {
   const { "form-submissions": submissions = [], ...content } = records;
   const rows = Object.values(content).flat();
+  const nearLimits = mockSetting(MOCK_USAGE_KEY) === "near";
   return {
-    records: rows.length, maxRecords: 3000,
+    records: nearLimits ? 2_480 : rows.length, maxRecords: 3000,
     bytes: new TextEncoder().encode(JSON.stringify(rows)).length, maxBytes: 8 * 1024 * 1024,
-    submissions: submissions.length, maxSubmissions: 10_000
+    submissions: nearLimits ? 10_000 : submissions.length, maxSubmissions: 10_000
   };
 }
 

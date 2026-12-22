@@ -10,6 +10,9 @@ export const MOCK_FAIL_KEY = "three-acts:mock-fail";
 /** How the mock's next site rebuild ends: `error`, `unconfigured` (no deploy hook) or `stalled` (stops reporting). Anything else succeeds. */
 export const MOCK_DEPLOY_KEY = "three-acts:mock-deploy";
 
+/** `near` puts the mock site close to its limits. */
+export const MOCK_USAGE_KEY = "three-acts:mock-usage";
+
 export function mockSetting(key: string): string {
   try {
     return typeof window === "undefined" ? "" : (window.sessionStorage.getItem(key) ?? "");
