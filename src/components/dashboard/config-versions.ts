@@ -1,13 +1,12 @@
 import { EMAIL_KEY, type SiteConfig } from "../../cms/site-config";
 
-export const CONFIG_SECTIONS = ["shop", "payments", "email"] as const;
+export const CONFIG_SECTIONS = ["shop", "email"] as const;
 export type ConfigSection = (typeof CONFIG_SECTIONS)[number];
 
 /** What a section shows, to tell whether someone else changed it. */
-function shown({ email, payments, secrets = {}, shop, source }: SiteConfig, section: ConfigSection): string {
-  const keys = (values: Record<string, unknown> = {}) => Object.entries(values).filter(([name]) => (name === EMAIL_KEY) === (section === "email")).sort();
+function shown({ email, secrets, shop, source }: SiteConfig, section: ConfigSection): string {
   return JSON.stringify(section === "shop" ? [shop, source.shop]
-    : [section === "email" ? email : payments, source[section], keys(source.credentials), keys(secrets)]);
+    : [email, source.email, source.credentials?.[EMAIL_KEY], secrets?.[EMAIL_KEY]]);
 }
 
 /**

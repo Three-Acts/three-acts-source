@@ -5,7 +5,7 @@ import { useCmsConnection } from "../../cms/backend-context";
 import { Bar, Button, Modal } from "../atoms";
 
 const issues: Record<NonNullable<RecoveryAttempt["issue"]>, string> = {
-  credentials: "Check the original provider credentials.",
+  credentials: "Check the payment keys in the website’s Vercel project.",
   mismatch: "Review the payment details with the provider.",
   unavailable: "Verification failed. A retry is scheduled."
 };

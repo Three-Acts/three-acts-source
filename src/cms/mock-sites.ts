@@ -20,7 +20,7 @@ import { SHARED_SITE_FEATURES, type EditorAccess } from "./agency-client";
 import type { SavedConfig } from "./mock-site-config";
 import { mockSetting } from "./mock-faults";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
-import { EMAIL_KEY, PAUSE_SETTLES_MS, type AffectedPayments, type SitePayments } from "./site-config";
+import { EMAIL_KEY } from "./site-config";
 
 /**
  * Site management for the mock agency. The pinned authoring package predates
@@ -83,24 +83,9 @@ function hostingFor(workspace: MockWorkspace, site: MockSite): ClientSite["hosti
   };
 }
 
-export function openPayments(): AffectedPayments {
+/** Like the API, a site can’t be archived while a payment is open. */
+function requireSettledPayments(): void {
   const total = Number(mockSetting(MOCK_OPEN_PAYMENTS_KEY)) || 0;
-  return {
-    total,
-    attempts: Array.from({ length: Math.min(total, 1000) }, (_, index) => ({
-      attemptId: `sample-attempt-${index + 1}`, provider: "stripe", reference: index ? `cs_test_sample_${index + 1}` : null,
-      status: index ? "pending" : "reserved", createdAt: new Date(Date.now() - (index + 1) * 90_000).toISOString()
-    }))
-  };
-}
-
-/** What the API needs before it changes where money goes, or archives a site that takes it. */
-export function requireSettledPayments({ paused, pausedAt }: SitePayments, now: string): void {
-  if (!paused || !pausedAt) throw conflict("payments_active", "Pause payments for this site first, then try again once open payments have settled.");
-  if (Date.parse(now) - Date.parse(pausedAt) < PAUSE_SETTLES_MS) {
-    throw conflict("payments_pausing", "Payments were paused less than a minute ago. Wait a minute so checkouts already in progress can finish.");
-  }
-  const { total } = openPayments();
   if (!total) return;
   const [are, them] = total === 1 ? ["payment is", "it"] : ["payments are", "them"];
   throw conflict("payments_unsettled", `${total} ${are} still open. Wait for ${them} to settle or reconcile ${them} first.`);
@@ -134,7 +119,7 @@ export const duplicateSite: Command<Target & { name: string; slug: string }, voi
 export const archiveSite: Command<Target, void> = (doc, context, { key, siteSlug }) => {
   const workspace = managedWorkspace(doc, context.actorId, key);
   const site = findSite(workspace, siteSlug);
-  if (site.config?.payments) requireSettledPayments(site.config.payments, context.now);
+  requireSettledPayments();
   workspace.sites = workspace.sites.filter((candidate) => candidate !== site);
   workspace.retiredSiteSlugs.push(site.slug);
   (workspace.archivedSites ??= []).push({ site, archivedAt: context.now, archivedBy: context.actorId });

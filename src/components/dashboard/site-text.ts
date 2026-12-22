@@ -40,7 +40,7 @@ export function archiveSiteCopy(name: string): string {
 
 /** Client admins only have pricing there. */
 export function siteConfigurationTitle(agencyAdmin: boolean): string {
-  return agencyAdmin ? "Shop, payments and email" : "Shop pricing";
+  return agencyAdmin ? "Shop and email" : "Shop pricing";
 }
 
 export function duplicateSiteCopy(name: string): string {

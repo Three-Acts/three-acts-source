@@ -79,7 +79,7 @@ type DashboardProps = {
   workspaceSlug?: string;
   /** Which of the workspace's pages is open: its sites, its members or its settings. */
   workspaceTab: WorkspaceTab;
-  /** The site whose shop, payments and email settings are open. */
+  /** The site whose shop and email settings are open. */
   configuring?: string;
   /** Set on the agency's Team or Settings tab. */
   tab?: AgencyTab;

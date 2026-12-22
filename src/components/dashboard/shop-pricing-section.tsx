@@ -21,8 +21,6 @@ export function ShopPricingSection({ config, onSaved, ...props }: ConfigSectionP
   const dirty = !sameShopDraft(draft, saved);
   const hiddenFees = chargesHiddenDelivery(config.shop) && !draft.delivery;
   const form = useConfigSave(props, dirty, FIELDS);
-  const provider = config.providers?.find(({ id }) => id === config.payments?.provider);
-  const unsupported = provider && draft.currency && !provider.currencies.includes(draft.currency);
   const home = draft.country ? countryName(draft.country) : "your country";
 
   function edit(patch: Partial<ShopDraft>) {
@@ -64,8 +62,8 @@ export function ShopPricingSection({ config, onSaved, ...props }: ConfigSectionP
       ) : config.source.shop === "none" ? (
         <ConfigNote>Nothing is saved yet, so the shop charges in US dollars, with no VAT and free delivery. Fill this in before you sell.</ConfigNote>
       ) : null}
-      <FormField className={configField} description={unsupported ? `${provider.label} payments on this site don’t accept ${draft.currency}. Shoppers couldn’t pay.` : "Prices in the shop use this currency."} error={form.errors.currency} label="Currency" required>
-        <Select compactPopup disabled={form.busy} onValueChange={(currency) => edit({ currency })} options={currencyOptions(draft.currency, config.providers)} value={draft.currency} />
+      <FormField className={configField} description="Prices in the shop use this currency." error={form.errors.currency} label="Currency" required>
+        <Select compactPopup disabled={form.busy} onValueChange={(currency) => edit({ currency })} options={currencyOptions(draft.currency)} value={draft.currency} />
       </FormField>
       <FormField className={configField} description="Enter 0 if you don’t charge VAT. Orders sent to another country aren’t charged VAT." error={form.errors.vat} label="VAT rate" required>
         <Input disabled={form.busy} inputMode="decimal" onChange={(event) => edit({ vat: event.target.value })} required trailing={<span className="shrink-0 text-cms-subtle">%</span>} value={draft.vat} />

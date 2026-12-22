@@ -7,14 +7,13 @@ import { Button, buttonVariants, ConfirmDialog } from "../components/atoms";
 import { EmptyState, linkClick, PageHeader, refusalMessage, SettingsSkeleton, siteConfigurationTitle, useActionToasts, type LeaveGuard, type Navigate } from "../components/dashboard";
 import { CONFIG_SECTIONS, configVersions, type ConfigSection } from "../components/dashboard/config-versions";
 import { EmailSenderSection } from "../components/dashboard/email-sender-section";
-import { PaymentsSection } from "../components/dashboard/payments-section";
 import { ShopPricingSection } from "../components/dashboard/shop-pricing-section";
 import type { ConfigChanges } from "../components/dashboard/use-config-save";
 import type { DirectoryWorkspace } from "./workspaces-dashboard";
 
 type Loaded = { status: "loading" } | { status: "error"; message?: string } | { status: "ready"; config: SiteConfig };
 
-/** A site's shop pricing and, for agency admins, its payments and email sender. Each section saves by itself. */
+/** A site's shop pricing and, for agency admins, its email sender. Each section saves by itself. */
 export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, site, workspace }: {
   agency: AgencyClient;
   navigate: Navigate;
@@ -29,7 +28,7 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
   const [dirty, setDirty] = useState<Partial<Record<ConfigSection, boolean>>>({});
   const [leaving, setLeaving] = useState<() => void>();
   const [versions] = useState(configVersions);
-  const [restarts, setRestarts] = useState<Record<ConfigSection, number>>({ shop: 0, payments: 0, email: 0 });
+  const [restarts, setRestarts] = useState<Record<ConfigSection, number>>({ shop: 0, email: 0 });
   const agencyAdmin = capabilities.delete;
 
   useEffect(() => {
@@ -66,8 +65,7 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
   async function save(section: ConfigSection, changes: ConfigChanges) {
     const saved = await agency.updateSiteConfig(key, site.slug, { expectedVersion: versions.expected(section), ...changes });
     versions.received(saved, section);
-    // The list of affected payments belongs to the dialog that asked, not to the settings.
-    setState({ status: "ready", config: { ...saved, affectedPayments: undefined } });
+    setState({ status: "ready", config: saved });
     return saved;
   }
   /**
@@ -111,12 +109,11 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
       ) : !config ? (
         <SettingsSkeleton sections={[
           { title: "Shop pricing", fields: ["w-140", "w-140", "w-140"] },
-          ...(agencyAdmin ? [{ title: "Payments", fields: ["w-140", "w-140"] }, { title: "Email sender", fields: ["w-140", "w-140"] }] : [])
+          ...(agencyAdmin ? [{ title: "Email sender", fields: ["w-140", "w-140"] }] : [])
         ]} />
       ) : (
         <div className="flex flex-col">
           <ShopPricingSection config={config} key={`shop-${restarts.shop}`} {...props("shop")} />
-          {config.providers ? <PaymentsSection config={config} key={`payments-${restarts.payments}`} {...props("payments")} /> : null}
           {config.source.email ? <EmailSenderSection config={config} key={`email-${restarts.email}`} {...props("email")} /> : null}
         </div>
       )}

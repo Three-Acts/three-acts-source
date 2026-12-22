@@ -36,7 +36,7 @@ type Props = {
   onFeatures: (site: ClientSite) => void;
   /** Left out with the three below when the API can’t do it. */
   onArchive?: (site: ClientSite) => void;
-  /** Shop pricing and, for agency admins, payments and email. */
+  /** Shop pricing and, for agency admins, email. */
   configureLabel: string;
   onConfigure?: (site: ClientSite) => void;
   /** Agency admins only. */

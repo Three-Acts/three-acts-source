@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiRequestError } from "@three-acts/sdk";
-import type { ShopPricing, SiteConfig } from "../src/cms/site-config.ts";
+import type { ShopPricing } from "../src/cms/site-config.ts";
 import { siteConfigurationPath, workspaceRoute } from "../src/cms/workspace-paths.ts";
 import {
-  affectedPaymentsText, chargesHiddenDelivery, configFailure, countryOptions, currencyOptions, editableFrom, emailDraft, emailFromDraft, enteredKeys, keyErrors, keyRows, keyStatus,
-  missingKeys, paymentsStatus, replacedTogether, sameShopDraft, shopDraft, shopFromDraft, validateEmail, validateShop
+  chargesHiddenDelivery, configFailure, countryOptions, currencyOptions, emailDraft, emailFromDraft,
+  sameShopDraft, shopDraft, shopFromDraft, validateEmail, validateShop
 } from "../src/components/dashboard/site-config-text.ts";
 
 const shop: ShopPricing = {
   currency: "ZAR", vatRate: 0.155, pricesIncludeVat: true,
   shipping: { domesticCountry: "ZA", defaultCountry: null, delivery: true, domestic: 79.5, international: 450, freeOverInclVat: 1000, collection: 0 }
-};
-const provider = {
-  id: "stripe", label: "Stripe", methods: [{ id: "card", label: "Card" }], currencies: ["USD", "ZAR"],
-  credentials: [{ name: "KEY", label: "Secret key" }, { name: "HOOK", label: "Webhook signing secret" }]
 };
 const refusal = (code: string, status: number, message: string, field?: string) =>
   new ApiRequestError("api", code, message, status, field ? { field } : undefined);
@@ -91,44 +87,6 @@ test("a saved currency or country stays selectable even when it isn’t listed",
   assert.equal(countries.find(({ value }) => value === "ZA")?.label, "South Africa");
 });
 
-test("keys are described and never shown", () => {
-  const config: SiteConfig = {
-    version: 1, shop: null, secrets: { KEY: { set: true, updatedAt: "2026-12-22T10:00:00.000Z" } },
-    source: { shop: "none", credentials: { KEY: "stored", HOOK: "environment" } }
-  };
-  assert.deepEqual(keyRows(config, provider).map(keyStatus), ["Saved · Dec 22, 2026", "Set up by your developer, not saved here"]);
-});
-
-test("a provider’s keys go together unless all are already saved", () => {
-  const rows = (first: "stored" | "none" | "environment", second = first) => [{ name: "KEY", label: "Secret key", source: first }, { name: "HOOK", label: "Webhook signing secret", source: second }];
-  assert.equal(replacedTogether(rows("stored"), false), false);
-  assert.equal(replacedTogether(rows("stored"), true), true);
-  assert.equal(replacedTogether(rows("environment"), false), true);
-  assert.deepEqual(Object.keys(missingKeys(rows("none"), { KEY: "value" }, true)), ["secrets.HOOK"]);
-  assert.deepEqual(missingKeys(rows("stored"), { KEY: "value" }, false), {});
-  assert.deepEqual(enteredKeys({ KEY: " value ", HOOK: " " }), { KEY: "value" });
-  assert.equal(enteredKeys({ KEY: "" }), undefined);
-});
-
-test("keys that are needed but can’t be saved give one reason that doesn’t depend on an open box", () => {
-  const rows = [{ name: "KEY", label: "Secret key", source: "environment" as const }, { name: "HOOK", label: "Webhook signing secret", source: "environment" as const }];
-  const needed = { canSave: true, needed: true, together: true };
-  assert.deepEqual(keyErrors(rows, {}, needed), { "secrets.KEY": "Enter the secret key.", "secrets.HOOK": "Enter the webhook signing secret." });
-  assert.deepEqual(Object.keys(keyErrors(rows, { KEY: "value" }, needed)), ["secrets.HOOK"]);
-  assert.deepEqual(Object.keys(keyErrors(rows, {}, { ...needed, canSave: false })), ["secrets"]);
-  assert.deepEqual(keyErrors(rows, {}, { ...needed, canSave: false, needed: false }), {});
-  assert.deepEqual(keyErrors([], {}, { ...needed, canSave: false }), {});
-});
-
-test("the provider, mode and keys unlock a minute after payments are paused", () => {
-  const payments = { provider: "stripe", mode: "live" as const, methods: ["card"] };
-  assert.equal(editableFrom(null), 0);
-  assert.equal(editableFrom(payments), undefined);
-  assert.equal(editableFrom({ ...payments, paused: true, pausedAt: "2026-12-22T10:00:00.000Z" }), Date.parse("2026-12-22T10:01:00.000Z"));
-  assert.deepEqual([undefined, payments, { ...payments, mode: "test" as const }, { ...payments, paused: true }].map((value) => paymentsStatus(value).label),
-    ["Not set up", "Taking live payments", "Test mode", "Paused"]);
-});
-
 test("a sender keeps its name and address apart", () => {
   const email = { from: "Cedar Shop <shop@cedar.example>", replyTo: "help@cedar.example" };
   assert.deepEqual(emailFromDraft(emailDraft(email)), email);
@@ -138,14 +96,9 @@ test("a sender keeps its name and address apart", () => {
 
 test("a refused save shows the API’s message under its field or above the button", () => {
   assert.deepEqual(configFailure(refusal("invalid", 422, "Paste it again.", "secrets.KEY"), ["secrets.KEY"]), { fields: { "secrets.KEY": "Paste it again." } });
-  for (const [code, status] of [["credentials_in_environment", 409], ["email_sender_active", 409], ["payments_unsettled", 409], ["payment_attempts_unavailable", 503]] as const) {
+  for (const [code, status] of [["forbidden", 403], ["email_sender_active", 409], ["secrets_unconfigured", 503]] as const) {
     assert.deepEqual(configFailure(refusal(code, status, "The reason."), []), { fields: {}, message: "The reason.", changed: false });
   }
   assert.equal(configFailure(refusal("config_changed", 409, "Reload before saving."), []).changed, true);
   assert.match(configFailure(new ApiRequestError("network", "network_error", "Offline."), []).message!, /What you entered is kept/);
-});
-
-test("the list of affected payments carries what’s needed to find each one", () => {
-  const text = affectedPaymentsText({ total: 1, attempts: [{ attemptId: "attempt-1", provider: "stripe", reference: "cs_1", status: "pending", createdAt: "2026-12-22T10:00:00.000Z" }] });
-  assert.match(text, /1 open payment .*\ncs_1 · stripe · pending · 2026-12-22T10:00:00.000Z · attempt-1/);
 });
