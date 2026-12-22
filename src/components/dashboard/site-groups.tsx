@@ -1,5 +1,5 @@
 import { useId, useState, type DragEvent } from "react";
-import { ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, FolderIcon, FolderOpenIcon, GlobeIcon, ImageIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, FolderIcon, FolderOpenIcon, GlobeIcon, ImageIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
 import type { AgencyClient } from "../../cms/agency-client";
 import type { ClientSite, ClientWorkspace } from "../../cms/resolve-backend";
 import { sitePath } from "../../cms/workspace-paths";
@@ -34,7 +34,10 @@ type Props = {
   onDelete: (project: Project) => void;
   onMove: (site: ClientSite, projectKey: string | null) => Promise<void>;
   onFeatures: (site: ClientSite) => void;
-  onRemove: (site: ClientSite) => void;
+  onArchive: (site: ClientSite) => void;
+  /** Agency admins only. */
+  onDuplicate?: (site: ClientSite) => void;
+  onRenameSite: (site: ClientSite) => void;
   onCopy: (url: string) => void;
 };
 
@@ -94,7 +97,7 @@ function siteDetail(site: ClientSite, retrying: boolean, stagingUrl?: string) {
   return site.siteUrl ? websiteHost(site.siteUrl) : "CMS only";
 }
 
-export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onRemove, onCopy }: Props) {
+export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onArchive, onDuplicate, onRenameSite, onCopy }: Props) {
   const projects = (workspace.projects ?? []).filter(project => !project.legacy).sort((a, b) => a.name.localeCompare(b.name));
   const legacyProjects = new Map(workspace.projects?.filter(project => project.legacy).map(project => [project.key, project]));
   const [stagingPreview, setStagingPreview] = useState<string>();
@@ -241,7 +244,9 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                           ...(canManage && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon size={13} />, onSelect: () => onRename(legacyProject) }] : []),
                           ...(canManage ? [
                             { label: "Manage capabilities…", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => onFeatures(site) },
-                            { label: "Remove site…", icon: <TrashIcon size={13} />, danger: true, onSelect: () => onRemove(site) }
+                            { label: "Rename site…", icon: <PencilLineIcon size={13} />, onSelect: () => onRenameSite(site) },
+                            ...(onDuplicate ? [{ label: "Duplicate site…", icon: <CopyIcon size={13} />, onSelect: () => onDuplicate(site) }] : []),
+                            { label: "Archive site…", icon: <ArchiveIcon size={13} />, danger: true, onSelect: () => onArchive(site) }
                           ] : [])
                         ]}
                         label={`${site.name} actions`}

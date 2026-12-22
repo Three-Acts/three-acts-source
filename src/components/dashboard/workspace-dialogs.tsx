@@ -5,6 +5,7 @@ import { slugify } from "@three-acts/authoring/agency";
 import { Button, FormField, Input, Modal, Select } from "../atoms";
 import { DialogFooter, DialogForm } from "./dialog-form";
 import { serviceMessage } from "./action-toasts";
+import { duplicateSiteCopy } from "./site-text";
 import { useDialogForm } from "./use-dialog-form";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -33,6 +34,7 @@ const names = {
 };
 
 type NamedEntity = keyof typeof names;
+const nameLabels = { workspace: names.workspace.name, project: names.project.name, site: "Site name" };
 
 type NewNamedDialogProps = {
   create: (input: { name: string; slug: string }) => Promise<void>;
@@ -109,7 +111,7 @@ function NewNamedDialog({ create, entity, onClose, onFailure, open }: NewNamedDi
 type RenameNamedDialogProps = {
   current: string;
   onClose: () => void;
-  onFailure: (retry: () => void) => void;
+  onFailure: (retry: () => void, error: unknown) => void;
   open: boolean;
   rename: (name: string) => Promise<void>;
 };
@@ -123,16 +125,21 @@ export function RenameProjectDialog(props: RenameNamedDialogProps) {
   return <RenameNamedDialog {...props} entity="project" />;
 }
 
-function RenameNamedDialog({ current, entity, onClose, onFailure, open, rename }: RenameNamedDialogProps & { entity: NamedEntity }) {
+/** A site's name in Source. Its address in links stays. */
+export function RenameSiteDialog(props: RenameNamedDialogProps) {
+  return <RenameNamedDialog {...props} entity="site" />;
+}
+
+function RenameNamedDialog({ current, entity, onClose, onFailure, open, rename }: RenameNamedDialogProps & { entity: keyof typeof nameLabels }) {
   const formId = useId();
   const [name, setName] = useState(current);
-  const form = useDialogForm({ fields: NAME_FIELDS, submit: () => rename(name.trim()), onDone: () => onClose(), onFailure: (_error, retry) => onFailure(retry) });
+  const form = useDialogForm({ fields: NAME_FIELDS, submit: () => rename(name.trim()), onDone: () => onClose(), onFailure: (error, retry) => onFailure(retry, error) });
   const canSubmit = Boolean(name.trim()) && name.trim() !== current;
 
   return (
     <Modal className="w-110" footer={<DialogFooter busy={form.busy} busyLabel="Saving…" canSubmit={canSubmit} formId={formId} onCancel={onClose} submitLabel="Save" />} onClose={onClose} open={open} title={`Rename ${current}`}>
       <DialogForm busy={form.busy} busyLabel="Saving…" formId={formId} onSubmit={(event) => { event.preventDefault(); void form.run(); }}>
-        <FormField className="mb-0" error={form.errors.name} label={names[entity].name} required>
+        <FormField className="mb-0" error={form.errors.name} label={nameLabels[entity]} required>
           <Input
             autoFocus
             disabled={form.busy}
@@ -158,6 +165,8 @@ type NewSiteDialogProps = {
   create: (input: SiteInput) => Promise<void>;
   initialProjectKey?: string;
   projects?: readonly ProjectChoice[];
+  /** Copy this site's setup into the new one, in the same project. */
+  source?: { name: string; projectKey?: string };
   onClose: () => void;
   onFailure: (name: string, error: unknown, retry: () => void) => void;
   open: boolean;
@@ -165,13 +174,13 @@ type NewSiteDialogProps = {
 };
 
 /** Add a site to a client workspace. A site without a website yet reads “CMS only”. */
-export function NewSiteDialog({ availability, create, initialProjectKey, onClose, onFailure, open, projects, workspace }: NewSiteDialogProps) {
+export function NewSiteDialog({ availability, create, initialProjectKey, onClose, onFailure, open, projects, source, workspace }: NewSiteDialogProps) {
   const formId = useId();
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [name, setName] = useState(source ? `${source.name} copy` : "");
+  const [slug, setSlug] = useState(() => slugify(name));
   const [slugEdited, setSlugEdited] = useState(false);
   const [siteUrl, setSiteUrl] = useState("");
-  const [project, setProject] = useState(initialProjectKey ?? "");
+  const [project, setProject] = useState(source?.projectKey ?? initialProjectKey ?? "");
   const projectOptions = (projects ?? []).filter(({ legacy }) => !legacy).map(({ key, name }) => ({ label: name, value: key }));
   const projectKey = projectOptions.some(({ value }) => value === project) ? project : undefined;
   const [attempt, setAttempt] = useState(0);
@@ -217,9 +226,9 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
   }
 
   return (
-    <Modal className="w-110" footer={<DialogFooter busy={form.busy} busyLabel="Creating…" canSubmit={Boolean(name.trim() && slug && (!managed || result?.available))} formId={formId} onCancel={onClose} submitLabel={managed ? "Create site and repo" : "Create site"} />} onClose={onClose} open={open} title={`New site in ${workspace.name}`}>
+    <Modal className="w-110" footer={<DialogFooter busy={form.busy} busyLabel="Creating…" canSubmit={Boolean(name.trim() && slug && (!managed || result?.available))} formId={formId} onCancel={onClose} submitLabel={source ? "Duplicate site" : managed ? "Create site and repo" : "Create site"} />} onClose={onClose} open={open} title={source ? `Duplicate ${source.name}` : `New site in ${workspace.name}`}>
       <DialogForm busy={form.busy} busyLabel="Creating…" formId={formId} onSubmit={submit}>
-        {projectOptions.length ? (
+        {source ? <p className="m-0 text-ui text-cms-muted">{duplicateSiteCopy(source.name)}</p> : projectOptions.length ? (
           <FormField className="mb-0" error={form.errors.projectKey} label="Project">
             <Select
               disabled={form.busy}
@@ -241,6 +250,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
               if (!slugEdited) setSlug(slugify(event.target.value));
               form.setErrors({});
             }}
+            onFocus={(event) => source && event.currentTarget.select()}
             placeholder="e.g. Spring launch"
             required
             value={name}
@@ -293,7 +303,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
                 </>
               )}
           </div>
-        ) : <FormField className="mb-0" description={form.errors.siteUrl ? undefined : "Leave empty if the site isn’t live yet. Its card then reads “CMS only”."} error={form.errors.siteUrl} label="Website address">
+        ) : source ? null : <FormField className="mb-0" description={form.errors.siteUrl ? undefined : "Leave empty if the site isn’t live yet. Its card then reads “CMS only”."} error={form.errors.siteUrl} label="Website address">
           <Input
             disabled={form.busy}
             inputMode="url"

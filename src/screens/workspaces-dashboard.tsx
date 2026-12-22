@@ -11,6 +11,7 @@ import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, workspacePath, workspaceTabP
 import { Button, ConfirmDialog, SplitButton } from "../components/atoms";
 import { SiteFeaturesDialog } from "../components/dashboard/site-features-dialog";
 import {
+  ArchivedSites,
   CardMenu,
   DashboardAccountMenu,
   DashboardTopBar,
@@ -29,8 +30,10 @@ import {
   NewWorkspaceDialog,
   NotificationsPopover,
   RenameProjectDialog,
+  RenameSiteDialog,
   RenameWorkspaceDialog,
   SettingsSkeleton,
+  archiveSiteCopy,
   hostingProblem,
   hostingProblemTitle,
   linkClick,
@@ -139,13 +142,17 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const inviteDialog = useDialog(Boolean(workspace?.capabilities.invite));
   const renameDialog = useDialog<DirectoryWorkspace>();
   const deleteDialog = useDialog<DirectoryWorkspace>();
-  const removeDialog = useDialog<ClientSite>(canAddSiteHere);
+  const archiveDialog = useDialog<ClientSite>(canAddSiteHere);
+  const renameSiteDialog = useDialog<ClientSite>(canAddSiteHere);
+  // Only agency admins duplicate sites, like deleting a workspace.
+  const canDuplicate = canAddSite && Boolean(workspace?.capabilities.delete);
+  const duplicateDialog = useDialog<ClientSite>(canDuplicate);
   const featureDialog = useDialog<{ workspaceKey: string; site: ClientSite }>(canAddSiteHere);
   const renaming = workspaces.find(({ key }) => key === renameDialog.subject?.key);
   const deleting = workspaces.find(({ key }) => key === deleteDialog.subject?.key);
   if (renameDialog.open && !renaming?.capabilities.editSettings) renameDialog.hide();
   if (deleteDialog.open && !deleting?.capabilities.delete) deleteDialog.hide();
-  const removing = removeDialog.subject;
+  const archiving = archiveDialog.subject;
 
   const retryFocused = useRef(false);
   useEffect(() => {
@@ -262,13 +269,25 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     }
   }
 
-  async function removeSite(target: DirectoryWorkspace, site: ClientSite) {
+  async function archiveSite(target: DirectoryWorkspace, site: ClientSite) {
+    const message = `${site.name} couldn’t be archived`;
     try {
       replace(await agency.archiveSite(target.key, site.slug));
-      settled(`${site.name} couldn’t be removed`);
-      toast.push({ tone: "success", title: `${site.name} removed`, duration: 5000 });
+      settled(message);
+      toast.push({ tone: "success", title: `${site.name} archived`, description: "Its public website is still online. Restore the site from Archived sites.", duration: 6000 });
     } catch (error) {
-      actionFailed(`${site.name} couldn’t be removed`, error, () => void removeSite(target, site));
+      actionFailed(message, error, () => void archiveSite(target, site));
+    }
+  }
+
+  async function restoreSite(target: DirectoryWorkspace, site: { slug: string; name: string }) {
+    const message = `${site.name} couldn’t be restored`;
+    try {
+      replace(await agency.restoreSite(target.key, site.slug));
+      settled(message);
+      toast.push({ tone: "success", title: `${site.name} restored`, duration: 5000 });
+    } catch (error) {
+      actionFailed(message, error, () => void restoreSite(target, site));
     }
   }
 
@@ -365,6 +384,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     );
   } else if (workspaceSlug) {
     const sections = workspace ? siteSections(workspace, query) : [];
+    const archived = workspace?.archivedSites?.filter((site) => matches(query, site.name, site.slug)) ?? [];
     const canManageProjects = canAddSiteHere && workspace?.projects !== undefined;
     const hasSitesOrProjects = Boolean(workspace?.sites.length || workspace?.projects?.length);
     const searchLabel = workspace?.projects === undefined ? "Find a site" : "Find a site or project";
@@ -401,7 +421,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
           canAddSite
             ? <EmptyState action={<Button onClick={() => newSite.show()} variant="primary"><PlusIcon aria-hidden="true" size={13} />New site</Button>} description="Each site keeps its own content, media and publishing. Add one, then invite the people who’ll edit it." icon="monitor" title="Add the first site" />
             : <EmptyState description={`Sites added to ${workspace.name} appear here. Ask your agency admin if you’re expecting one.`} icon="monitor" title="No sites yet" />
-        ) : workspace && !sections.length ? (
+        ) : workspace && !sections.length ? archived.length ? null : (
           <EmptyState action={<Button onClick={() => setQuery("")}>Clear search</Button>} description={<>Nothing matches “{query.trim()}”. Search by name or website address.</>} icon="magnifying-glass" title="No results" />
         ) : workspace ? (
           <SiteGroups
@@ -417,13 +437,16 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
             onDelete={project => deleteProjectDialog.show({ workspaceKey: workspace.key, project })}
             onFeatures={site => featureDialog.show({ workspaceKey: workspace.key, site })}
             onMove={async (site, projectKey) => replace(await agency.moveSite(workspace.key, site.slug, projectKey))}
-            onRemove={removeDialog.show}
+            onArchive={archiveDialog.show}
+            onDuplicate={canDuplicate ? duplicateDialog.show : undefined}
+            onRenameSite={renameSiteDialog.show}
             onRename={renameProject.show}
             sections={sections}
             view={view}
             workspace={workspace}
           />
         ) : null}
+        {workspace && canAddSiteHere && archived.length ? <ArchivedSites onRestore={(site) => restoreSite(workspace, site)} sites={archived} /> : null}
       </>
     );
   } else {
@@ -565,6 +588,42 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
           workspace={workspace}
         />
       ) : null}
+      {workspace && duplicateDialog.subject ? (
+        <NewSiteDialog
+          availability={agency.availability}
+          create={async (input) => {
+            if (!duplicateDialog.subject) return;
+            const { name, slug, confirm, visibility } = input;
+            const next = await agency.duplicateSite(workspace.key, duplicateDialog.subject.slug, { name, slug, confirm, visibility });
+            settled(`${name} couldn’t be created`);
+            if (showSetup(next, slug)) return;
+            toast.push({ tone: "success", title: `${name} added`, description: "The setup is copied. Open it to start adding content.", duration: 6000 });
+          }}
+          key={`duplicate-site-${workspace.key}-${duplicateDialog.key}`}
+          onClose={duplicateDialog.hide}
+          onFailure={(entered, error, retry) => actionFailed(`${entered} couldn’t be created`, error, retry, KEPT_COPY)}
+          open={duplicateDialog.open}
+          projects={workspace.projects}
+          source={duplicateDialog.subject}
+          workspace={workspace}
+        />
+      ) : null}
+      {workspace ? (
+        <RenameSiteDialog
+          current={renameSiteDialog.subject?.name ?? ""}
+          key={`rename-site-${workspace.key}-${renameSiteDialog.key}`}
+          onClose={renameSiteDialog.hide}
+          onFailure={(retry, error) => renameSiteDialog.subject && actionFailed(`${renameSiteDialog.subject.name} couldn’t be renamed`, error, retry, KEPT_COPY)}
+          open={renameSiteDialog.open}
+          rename={async (name) => {
+            const site = renameSiteDialog.subject;
+            if (!site) return;
+            replace(await agency.updateSite(workspace.key, site.slug, { name }));
+            settled(`${site.name} couldn’t be renamed`);
+            toast.push({ tone: "success", title: `Site renamed to ${name}`, duration: 5000 });
+          }}
+        />
+      ) : null}
       {workspace?.capabilities.manageSites && featureDialog.subject?.workspaceKey === workspace.key ? (
         <SiteFeaturesDialog
           agency={agency}
@@ -612,12 +671,12 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
         title={`Delete ${deleting?.name ?? "workspace"}?`}
       />
       <ConfirmDialog
-        confirmLabel="Remove site"
-        description={removing && workspace ? `${removing.name} leaves ${workspace.name} and the CMS. Its website stops receiving content, forms and orders from the CMS; its database and media stay with your hosting.` : ""}
-        onConfirm={() => removing && workspace && void removeSite(workspace, removing)}
-        onOpenChange={(open) => !open && removeDialog.hide()}
-        open={removeDialog.open}
-        title={`Remove ${removing?.name ?? "site"}?`}
+        confirmLabel="Archive site"
+        description={archiving ? archiveSiteCopy(archiving.name) : ""}
+        onConfirm={() => archiving && workspace && void archiveSite(workspace, archiving)}
+        onOpenChange={(open) => !open && archiveDialog.hide()}
+        open={archiveDialog.open}
+        title={`Archive ${archiving?.name ?? "site"}?`}
       />
     </div>
   );
