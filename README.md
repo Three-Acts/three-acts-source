@@ -151,7 +151,7 @@ The second command runs one matching script. The runner uses `CMS_URL` at `http:
 
 With the Web renderer connected to the disposable API, `npm run test:browser -- draft-preview` also checks the editor-to-website workflow, sandbox, toolbar layout and public isolation.
 
-CI runs the browser suite against the API commit that built Authoring. The SDK release script records that commit as `apiRevision` in `platform-release.json`. Set the Source repository variable `THREE_ACTS_API_REF` to override it, or use the workflow's manual `api_ref` input to verify another API candidate.
+CI runs the browser suite against the API commit in `platform-release.json`. The SDK release script records the commit that built Authoring as `apiRevision`. When Source needs a newer API than that release, add its commit as `testApiRevision`. The next release file replaces it. Set the Source repository variable `THREE_ACTS_API_REF` to override it, or use the workflow's manual `api_ref` input to verify another API candidate.
 
 ## Deploy the app
 
