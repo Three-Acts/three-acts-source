@@ -4,7 +4,7 @@ import { ApiRequestError, createApiClient } from "@three-acts/sdk";
 import type { ApiFetch } from "@three-acts/sdk/auth";
 import { createRestAgencyClient } from "../src/cms/agency-client.ts";
 import { createMockAgencyClient, resetMockAgency } from "../src/cms/mock-agency.ts";
-import { archiveSiteCopy, duplicateSiteCopy } from "../src/components/dashboard/site-text.ts";
+import { archiveSiteCopy, duplicateSiteCopy, siteManagement } from "../src/components/dashboard/site-text.ts";
 
 const key = "cedar-house";
 const refused = (status: number, code?: string) => (error: unknown) =>
@@ -19,7 +19,7 @@ test("site management calls the agency routes", async () => {
   const calls: unknown[] = [];
   const apiFetch = ((path: string, init?: RequestInit) => {
     calls.push([init?.method, path, init?.body ? JSON.parse(String(init.body)) : undefined]);
-    return Promise.resolve({});
+    return Promise.resolve(path.endsWith("/cedar") ? { archivedSites: [] } : {});
   }) as ApiFetch;
   const agency = createRestAgencyClient(apiFetch);
   await agency.updateSite("client / west", "shop", { name: "Store" });
@@ -30,9 +30,38 @@ test("site management calls the agency routes", async () => {
   assert.deepEqual(calls, [
     ["PATCH", "/cms/agency/workspaces/client%20%2F%20west/sites/shop", { name: "Store" }],
     ["POST", `${base}/duplicate`, { name: "Copy", slug: "copy", confirm: true, visibility: "private" }],
+    ["GET", "/cms/agency/workspaces/cedar", undefined],
     ["DELETE", base, undefined],
     ["POST", `${base}/restore`, undefined]
   ]);
+});
+
+test("archiving never sends the delete to an API that would remove the site for good", async () => {
+  for (const workspace of [{ key: "cedar", sites: [] }, { archivedSites: null }]) {
+    const methods: unknown[] = [];
+    const agency = createRestAgencyClient(((_path: string, init?: RequestInit) => {
+      methods.push(init?.method);
+      return Promise.resolve(workspace);
+    }) as ApiFetch);
+    await assert.rejects(agency.archiveSite("cedar", "shop"), refused(404, "archive_unavailable"));
+    assert.deepEqual(methods, ["GET"]);
+  }
+  const offline = createRestAgencyClient((async (_path: string, init?: RequestInit) => {
+    assert.equal(init?.method, "GET");
+    throw new ApiRequestError("network", "network_error", "Offline.");
+  }) as ApiFetch);
+  await assert.rejects(offline.archiveSite("cedar", "shop"), (error) => error instanceof ApiRequestError && error.kind === "network");
+});
+
+test("site actions are offered only when the API can archive", async () => {
+  const current = await owner.workspace(key);
+  const older = { ...current, archivedSites: undefined };
+  assert.deepEqual(siteManagement(current), { manage: true, duplicate: true });
+  assert.deepEqual(siteManagement(older), { manage: false, duplicate: false });
+  assert.deepEqual(siteManagement(await clientAdmin.workspace(key)), { manage: true, duplicate: false });
+  assert.deepEqual(siteManagement({ ...current, setup: { allowed: false, org: "", visibility: "private" } }), { manage: true, duplicate: false });
+  assert.deepEqual(siteManagement(await editor.workspace(key)), { manage: false, duplicate: false });
+  assert.deepEqual(siteManagement(), { manage: false, duplicate: false });
 });
 
 test("renaming changes the name only", async () => {

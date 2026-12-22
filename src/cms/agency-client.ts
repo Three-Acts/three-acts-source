@@ -108,6 +108,15 @@ export interface AgencyClient {
 
 const segment = encodeURIComponent;
 
+/**
+ * Newer APIs send this list to everyone who can manage sites. The same request
+ * that archives a site there deletes it for good on an older API, which never
+ * sends the list.
+ */
+export function canArchiveSites(workspace: object): boolean {
+  return "archivedSites" in workspace && Array.isArray(workspace.archivedSites);
+}
+
 function readSiteFeatureSettings(data: unknown): SiteFeatureSettings {
   try {
     if (!data || typeof data !== "object" || !("features" in data) || !("override" in data)) {
@@ -175,7 +184,13 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     moveSite: (key, siteSlug, projectKey) => call("PATCH", `workspaces/${segment(key)}/sites/${segment(siteSlug)}/project`, { projectKey }),
     updateSite: (key, siteSlug, patch) => call("PATCH", site(key, siteSlug), patch),
     duplicateSite: (key, siteSlug, input) => call("POST", `${site(key, siteSlug)}/duplicate`, input),
-    archiveSite: (key, siteSlug) => call("DELETE", site(key, siteSlug)),
+    archiveSite: async (key, siteSlug) => {
+      // Asked every time, because the API may have been rolled back since the dashboard loaded.
+      if (!canArchiveSites(await call<WorkspaceView>("GET", `workspaces/${segment(key)}`))) {
+        throw new ApiRequestError("api", "archive_unavailable", "Sites can’t be archived until Source is updated. Nothing was changed. Ask your developer to update it.", 404);
+      }
+      return call("DELETE", site(key, siteSlug));
+    },
     restoreSite: (key, siteSlug) => call("POST", `${site(key, siteSlug)}/restore`),
     siteConfig: (key, siteSlug, signal) => apiFetch<SiteConfig>(`/cms/agency/${site(key, siteSlug)}/config`, { method: "GET", signal }),
     updateSiteConfig: (key, siteSlug, patch) => call("PATCH", `${site(key, siteSlug)}/config`, patch),

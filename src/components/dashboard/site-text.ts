@@ -1,10 +1,19 @@
-import type { ClientSite } from "../../cms/resolve-backend";
+import type { WorkspaceCapabilities } from "@three-acts/authoring/agency";
+import { canArchiveSites } from "../../cms/agency-client";
+import type { ClientSite, ClientWorkspace } from "../../cms/resolve-backend";
 
-/** Wording for managing sites, kept apart from the screens so it can be tested without rendering. */
+/** Rules and wording for managing sites, kept apart from the screens so they can be tested without rendering. */
 
 type Hosting = NonNullable<ClientSite["hosting"]>;
 
 const hostingProviders = { github: "GitHub", vercel: "Vercel", cloudflare: "Cloudflare" };
+
+/** Archiving, renaming, duplicating and shop settings came to the API together, so without one none is offered. */
+export function siteManagement(workspace?: Pick<ClientWorkspace, "archivedSites" | "setup"> & { capabilities: WorkspaceCapabilities }): { manage: boolean; duplicate: boolean } {
+  const manage = Boolean(workspace?.capabilities.manageSites && canArchiveSites(workspace));
+  // Only agency admins duplicate sites, like deleting a workspace.
+  return { manage, duplicate: manage && workspace!.setup?.allowed !== false && workspace!.capabilities.delete };
+}
 
 /** Setup stopped and Retry can continue it. */
 export function needsRetry(site: ClientSite): boolean {
