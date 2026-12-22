@@ -1,6 +1,6 @@
-import { defaultValueForField, hasPublishWorkflow, isReadOnlyField, parseMultipleValue, uniqueFieldValue, validateFieldValue } from "@three-acts/authoring/cms";
+import { defaultValueForField, hasPublishWorkflow, isReadOnlyField, parseMultipleValue, uniqueFieldValue } from "@three-acts/authoring/cms";
 import { isCustomFormId } from "@three-acts/sdk/forms";
-import type { CmsCollection, CmsField, CmsRecord, CmsRecordValue } from "../cms/types";
+import { normalizeLinkHref, serializeLinkValue, validateFieldValue, type CmsCollection, type CmsField, type CmsRecord, type CmsRecordValue } from "../cms/types";
 import type { CsvTable } from "./csv";
 import { transferValue, type ReferenceTransfer } from "./reference-transfer";
 import { parseSubmissionSnapshot } from "./form-submission";
@@ -160,8 +160,18 @@ export function unmappedTitleField(collection: CmsCollection, mapping: ImportMap
 export type ImportReferenceIndexes = ReadonlyMap<string, ReadonlyMap<string, string>>;
 
 function csvValue(field: CmsField, value: string): CmsRecordValue {
-  if (field.cardinality === "multiple" || field.type !== "boolean") return value;
-  const normalized = value.trim().toLowerCase();
+  if (field.cardinality === "multiple") return value;
+  const text = value.trim();
+  const normalized = text.toLowerCase();
+  // Spreadsheets hold what people see: a choice's name, an email address, a phone number.
+  if (field.type === "select" && !field.options.some((option) => option.value === text)) {
+    return field.options.find(({ label }) => label.trim().toLowerCase() === normalized)?.value ?? value;
+  }
+  if (field.type === "link") {
+    const type = /^[^\s@:/]+@[^\s@/]+\.[^\s@/]+$/.test(text) ? "email" : /^\+?[\d\s().-]+$/.test(text) && text.replace(/\D/g, "").length >= 5 ? "phone" : undefined;
+    return type ? serializeLinkValue({ type, href: normalizeLinkHref(type, text), target: "_self" }) : value;
+  }
+  if (field.type !== "boolean") return value;
   if (["true", "yes", "1"].includes(normalized)) return true;
   if (["false", "no", "0", ""].includes(normalized)) return false;
   // Preserve an invalid value so shared validation reports it instead of

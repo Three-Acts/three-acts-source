@@ -87,6 +87,6 @@ export function validateLinkValue(raw: unknown, options: Omit<NonNullable<Parame
 export function validateFieldValue(field: CmsField, value: CmsRecordValue, enforceRequired = false): CmsRecordValue {
   const next = sharedFieldValue(field, value, enforceRequired);
   const problem = field.type === "link" ? validateLinkValue(next, { field }) : null;
-  if (problem) throw new CmsError("validation", `${field.label}: ${problem}`, { details: { field: field.key } });
+  if (problem) throw new CmsError("validation", problem, { details: { field: field.key } });
   return next;
 }

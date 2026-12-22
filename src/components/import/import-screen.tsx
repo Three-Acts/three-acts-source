@@ -24,6 +24,7 @@ import {
 import { isUniqueField, matchImportRows } from "@three-acts/authoring/cms";
 import { buildReferenceLabelIndex } from "../../lib/reference-labels";
 import { hasPublishWorkflow } from "../../lib/records";
+import { importedText } from "../../lib/table-values";
 import { cn } from "../../lib/class-names";
 import { Bar, Button, buttonVariants, fileLabelFocusRing, IconButton, inputVariants, ScrollArea, Select, useToast, type SelectOption, type ToastOptions } from "../atoms";
 import { FileDropZone, Toggle } from "../atoms/editor";
@@ -717,7 +718,7 @@ export function ImportScreen({
                 const invalidPrice = field.type === "number" && field.commerce === "selling-price" && typeof shownRow?.[field.key] === "string";
                 const value = transfer && field.type === "reference" && !issue
                   ? transferLabel(field, raw, referenceIndexes?.get(field.key))
-                  : display && raw && !invalidPrice ? display(raw) : raw;
+                  : display && raw && !invalidPrice ? display(raw) : issue ? raw : importedText(field, raw);
                 const isMatchField = match?.field === field.key;
                 const matchedRecord = isMatchField ? matchedRecords?.[current] : undefined;
                 // A value a create-references field will add as a new target ("New category").
