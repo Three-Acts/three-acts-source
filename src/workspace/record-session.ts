@@ -49,7 +49,11 @@ import {
   type WorkspaceNotice,
   type WorkspaceSelectors,
   type WorkspaceState,
-  areValuesEqual
+  areValuesEqual,
+  changedFields,
+  comparableValue,
+  fieldDiffersFromLive,
+  fieldValueKeys
 } from "./state";
 
 export type UploadableField = AssetField | ImageField | VideoField | FileField | LinkField;
@@ -112,6 +116,8 @@ export type RecordSessionActions = {
   setReturnFocus: (recordId: string | null) => void;
   /** Restores the live snapshot into the working values and saves, so the status returns to published. */
   revertToLive: () => Promise<boolean>;
+  /** Puts one field back to its live value and saves; every other field keeps its draft. Null when it already matches. */
+  resetField: (fieldKey: string) => FieldReset | null;
   /** Accept a version restored by the server, including any computed fields and status change. */
   onRestored: (record: CmsRecord) => void;
   /** Re-fetches the record (the recovery path from a conflict) and resumes autosave. */
@@ -140,6 +146,14 @@ export type RecordSessionMeta = {
 };
 
 export type RecordSession = { actions: RecordSessionActions; meta: RecordSessionMeta };
+
+/** A field that was just put back to its live value. */
+export type FieldReset = {
+  /** Fields of the item that still differ from the live site. */
+  otherChanges: number;
+  /** Brings the draft value back, and the item's place in the queue if the reset took it out. Does nothing once the record is closed. */
+  undo: () => void;
+};
 
 /** One opened record: a session is identified by its record and the view generation that opened it. */
 type Target = { collectionId: string; recordId: string; generation: number };
@@ -284,6 +298,12 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
   let recordClaimDone: Promise<void> | null = null;
   let claimedRecordId: string | null = null;
   const pendingStatusIssues = new Map<string, StatusIssue>();
+  /**
+   * The queued values that resets took back, and whether that took the open
+   * item out of the queue. Undo returns the item only with values that were
+   * queued, never with a later edit.
+   */
+  let resetFromQueue = { values: {} as Record<string, CmsRecordValue>, left: false };
   /**
    * The untouched New record is also remembered in this browser, so one left
    * by a reload or a closed tab (no Back, no switch) is removed on the next
@@ -556,9 +576,15 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
     const target: Target = options.expect ?? { collectionId: collection.id, recordId: draftRecord.id, generation: viewGeneration };
 
     const collectionId = collection.id;
+    // A plain save keeps a queued item queued. Once nothing on it differs from
+    // the live site there is nothing to publish, so it leaves the queue. Read
+    // from the draft on every save, so a retry after a failure does the same.
+    const leavesQueue = !options.status && draftRecord.publishStatus === "queued_to_publish" && Boolean(draftRecord.liveValues) && changedFields(collection, draftRecord).length === 0;
+    if (leavesQueue) resetFromQueue.left = true;
+    const status = leavesQueue ? "draft" : options.status;
     const recordToSave: CmsRecord = {
       ...draftRecord,
-      ...(options.status ? { publishStatus: options.status } : {}),
+      ...(status ? { publishStatus: status } : {}),
       ...(options.values ? { values: options.values } : {})
     };
     savesInFlight += 1;
@@ -586,7 +612,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // the same record) the reopened session reads its own, newer copy.
       if (isCurrentTarget(target) && savedRecord.id === target.recordId) {
         setSession((session) => ({
-          draft: session.draft?.id === savedRecord.id ? mergeRecordResponse(options.values ? recordToSave : draftRecord, session.draft, savedRecord, { preserveConcurrentStatus: !options.status }) : session.draft,
+          draft: session.draft?.id === savedRecord.id ? mergeRecordResponse(options.values ? recordToSave : draftRecord, session.draft, savedRecord, { preserveConcurrentStatus: !status }) : session.draft,
           lastSaved: session.lastSaved?.id === savedRecord.id ? savedRecord : session.lastSaved,
           // A status change that went through settles any earlier refusal.
           ...(options.asStatusAction ? { statusIssue: null } : {})
@@ -597,7 +623,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // A plain field-value save never moves a record in or out of
       // "queued_to_publish", so only a status-changing save needs to refresh
       // the summaries the Publish button and sidebar counts read from.
-      if (options.status) await refreshCollections();
+      if (status) await refreshCollections();
       return "saved";
     } catch (error) {
       const conflict = isCmsError(error) && error.code === "conflict";
@@ -656,6 +682,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
     }
     viewGeneration += 1;
     editGeneration = editorGeneration();
+    resetFromQueue = { values: {}, left: false };
     focusIntent = recordId && focus ? { generation: viewGeneration, target: focus } : null;
     disposeQueue();
     setSession((session) => ({
@@ -896,6 +923,8 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const expect = currentTarget();
       if (!instance || !expect) return false;
       setUntouchedNew(null);
+      // A chosen status stands: no earlier Undo may change it.
+      resetFromQueue = { values: {}, left: false };
       // 1. Pending edits are saved as an ordinary save first, so a refused
       //    status change can never leave content unsaved. If that save fails
       //    it is a save problem (Couldn't save / conflict) and nothing else runs.
@@ -954,6 +983,36 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const expect = currentTarget();
       if (!expect) return false;
       return (await instance.run(() => persist({ status: "draft", values, expect }))) === "saved";
+    },
+
+    resetField(fieldKey) {
+      const collection = activeCollection();
+      const before = selectDraftRecord(store.get());
+      const target = currentTarget();
+      const field = collection?.fields.find(({ key }) => key === fieldKey);
+      if (!collection || !field || !target || !before?.liveValues || !fieldDiffersFromLive(before, field)) return null;
+      const live = before.liveValues;
+      const keys = fieldValueKeys(collection.id, fieldKey);
+      const put = (values: Record<string, CmsRecordValue>) => {
+        for (const key of keys) actions.updateValue(key, values[key] ?? null);
+      };
+      if (before.publishStatus === "queued_to_publish") resetFromQueue.values[fieldKey] = before.values[fieldKey] ?? null;
+      put(live);
+      void actions.flush();
+      return {
+        otherChanges: changedFields(collection, selectDraftRecord(store.get()) ?? before).length,
+        undo() {
+          const current = isCurrentTarget(target) ? selectDraftRecord(store.get()) : null;
+          // Written again since the reset: the newer text stays.
+          if (!current || comparableValue(field, current.values[fieldKey]) !== comparableValue(field, live[fieldKey])) return;
+          put(before.values);
+          const restored = selectDraftRecord(store.get())!;
+          const wasQueued = resetFromQueue.left && Boolean(restored.liveValues) && changedFields(collection, restored).every((changed) =>
+            changed.key in resetFromQueue.values && comparableValue(changed, restored.values[changed.key]) === comparableValue(changed, resetFromQueue.values[changed.key]));
+          if (wasQueued) void actions.changeStatus("queued_to_publish");
+          else void actions.flush();
+        }
+      };
     },
 
     onRestored(record) {

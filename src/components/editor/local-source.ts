@@ -49,7 +49,7 @@ export function useLocalSource(state: LocalEditorState, actions: EditorActions):
     uploadingField: state.uploadingField,
     autosave: idleAutosave,
     autosaves: false,
-    differsFromLive: state.record ? differsFromLive(state.record) : false
+    differsFromLive: state.record ? differsFromLive(state.record, state.collection?.fields ?? []) : false
   };
   const [store] = useState(() => createStore(view));
   const latest = useRef(actions);
