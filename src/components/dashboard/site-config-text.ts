@@ -29,9 +29,11 @@ export type ShopDraft = {
   domestic: string;
   international: string;
   freeOver: string;
+  /** Older settings charge a fee without asking for an address. It stays until someone changes delivery. */
+  keepFees: boolean;
 };
 
-const EMPTY_SHOP: ShopDraft = { currency: "", vat: "", pricesIncludeVat: true, country: "", delivery: false, domestic: "", international: "", freeOver: "" };
+const EMPTY_SHOP: ShopDraft = { currency: "", vat: "", pricesIncludeVat: true, country: "", delivery: false, domestic: "", international: "", freeOver: "", keepFees: false };
 
 /** 0.15 → "15", without floating-point noise. */
 const percent = (rate: number) => String(Math.round(rate * 1_000_000) / 10_000);
@@ -45,7 +47,8 @@ export function shopDraft(shop: ShopPricing | null): ShopDraft {
   return {
     currency: shop.currency, vat: percent(shop.vatRate), pricesIncludeVat: shop.pricesIncludeVat,
     country: shipping.domesticCountry, delivery: Boolean(shipping.delivery),
-    domestic: amount(shipping.domestic), international: amount(shipping.international), freeOver: amount(shipping.freeOverInclVat)
+    domestic: amount(shipping.domestic), international: amount(shipping.international), freeOver: amount(shipping.freeOverInclVat),
+    keepFees: chargesHiddenDelivery(shop)
   };
 }
 
@@ -82,8 +85,14 @@ export function validateShop(draft: ShopDraft): ConfigErrors {
 /** The whole section, keeping settings this screen doesn't show. Call after `validateShop` finds nothing. */
 export function shopFromDraft(draft: ShopDraft, saved: ShopPricing | null): ShopPricing {
   const money = (text: string) => decimal(text, 2) ?? 0;
-  // With delivery off the fees are hidden, so they're saved as zeros: the API would charge them.
   const fee = (text: string) => draft.delivery ? money(text) : 0;
+  // With delivery off the fees are hidden, so they're saved as zeros: the API would charge them.
+  // Fees already charged that way stay as they are until someone changes delivery.
+  const { domestic, international, freeOverInclVat } = draft.keepFees && !draft.delivery && saved ? saved.shipping : {
+    domestic: fee(draft.domestic),
+    international: fee(draft.international),
+    freeOverInclVat: draft.delivery && !draft.freeOver.trim() ? null : fee(draft.freeOver)
+  };
   return {
     currency: draft.currency,
     vatRate: Math.round(money(draft.vat) * 100) / 10_000,
@@ -92,9 +101,9 @@ export function shopFromDraft(draft: ShopDraft, saved: ShopPricing | null): Shop
       ...saved?.shipping,
       domesticCountry: draft.country,
       delivery: draft.delivery === Boolean(saved?.shipping.delivery) ? saved?.shipping.delivery : draft.delivery,
-      domestic: fee(draft.domestic),
-      international: fee(draft.international),
-      freeOverInclVat: draft.delivery && !draft.freeOver.trim() ? null : fee(draft.freeOver),
+      domestic,
+      international,
+      freeOverInclVat,
       collection: 0
     }
   };

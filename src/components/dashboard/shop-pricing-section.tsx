@@ -20,7 +20,6 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
   const draft = edited ?? saved;
   const dirty = !sameShopDraft(draft, saved);
   const hiddenFees = chargesHiddenDelivery(config.shop) && !draft.delivery;
-  const canSave = dirty || hiddenFees;
   const form = useConfigSave(props, dirty, FIELDS);
   const provider = config.providers?.find(({ id }) => id === config.payments?.provider);
   const unsupported = provider && draft.currency && !provider.currencies.includes(draft.currency);
@@ -32,7 +31,7 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
   }
 
   async function submit() {
-    if (!canSave) return;
+    if (!dirty) return;
     const found = validateShop(draft);
     form.setErrors(found);
     if (Object.keys(found).length) return;
@@ -78,7 +77,7 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
         <Select compactPopup disabled={form.busy} onValueChange={(country) => edit({ country })} options={countryOptions(draft.country)} value={draft.country} />
       </FormField>
       <FormField className={configField} description="Checkout asks for a delivery address. Leave off for digital products." inline label="Orders are delivered">
-        <Toggle checked={draft.delivery} disabled={form.busy} onChange={(delivery) => edit({ delivery })} />
+        <Toggle checked={draft.delivery} disabled={form.busy} onChange={(delivery) => edit({ delivery, keepFees: false })} />
       </FormField>
       {draft.delivery ? (
         <>
@@ -87,10 +86,15 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
           {amount("freeOver", "Free delivery from", freeOverCopy(draft.freeOver))}
         </>
       ) : hiddenFees ? (
-        <ConfigNote>Orders are still charged a delivery fee, even though delivery is off. Saving stops the fee. To keep it, turn delivery on.</ConfigNote>
+        <div className="flex flex-col items-start gap-3">
+          <ConfigNote>{draft.keepFees
+            ? "This shop charges a delivery fee without asking for an address. Turn delivery on to ask for one and change the fee."
+            : "The delivery fee stops when you save."}</ConfigNote>
+          {draft.keepFees ? <Button disabled={form.busy} onClick={() => edit({ keepFees: false })}>Stop charging it</Button> : null}
+        </div>
       ) : null}
       <SaveFailure failure={form.failure} onReload={onReload} />
-      <div><Button disabled={!canSave || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save shop pricing"}</Button></div>
+      <div><Button disabled={!dirty || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save shop pricing"}</Button></div>
     </ConfigForm>
   );
 }

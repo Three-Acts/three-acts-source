@@ -64,6 +64,16 @@ test("turning delivery off saves zeros, because the API charges saved fees eithe
   assert.deepEqual([shopDraft(off).domestic, shopDraft(off).freeOver], ["", ""]);
 });
 
+test("changing VAT keeps a fee the shop already charges, and changing delivery ends it", () => {
+  const older: ShopPricing = { ...shop, shipping: { ...shop.shipping, delivery: undefined } };
+  const saved = shopDraft(older);
+  assert.deepEqual(shopFromDraft({ ...saved, vat: "10" }, older), { ...older, vatRate: 0.1 });
+  const stopped = { ...saved, keepFees: false };
+  assert.equal(sameShopDraft(stopped, saved), false);
+  assert.equal(shopFromDraft(stopped, older).shipping.domestic, 0);
+  assert.equal(shopFromDraft({ ...stopped, delivery: true }, older).shipping.domestic, 79.5);
+});
+
 test("fees charged while delivery is off are pointed out", () => {
   const shipping = { ...shop.shipping, delivery: undefined };
   assert.equal(chargesHiddenDelivery({ ...shop, shipping }), true);
