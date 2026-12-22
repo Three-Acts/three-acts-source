@@ -1,189 +1,162 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowsClockwiseIcon, DatabaseIcon, FileIcon, SpinnerGapIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { ArrowsClockwiseIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { cn } from "../../lib/class-names";
 import { useCmsConnection } from "../../cms/backend-context";
-import { Button, IconButton, Select, statusGlyphs, statusLabels, Tooltip, type SelectOption } from "../atoms";
+import { Button, IconButton, Tooltip } from "../atoms";
 import { previewDocument } from "./preview-frame";
-import { previewItems, previewProblem, type PreviewChoice, type PreviewTarget } from "./preview-document";
-import { accessLost, previewLoader, type PreviewSelection } from "./preview-loader";
-import type { PreviewWidth } from "./preview-widths";
-
-// Draw the side rules outside the viewport. A border would consume two CSS
-// pixels and switch the site to the wrong layout at exact breakpoints.
-const previewFrameClass = "h-full shrink-0 border-0 bg-cms-surface shadow-[-1px_0_0_var(--color-cms-line-strong),1px_0_0_var(--color-cms-line-strong)]";
-
-type Result = { request: PreviewSelection; path?: string; items: PreviewChoice[] } & (
-  { state: "loading" } |
-  { state: "ready"; channel?: string; document: string } |
-  { state: "error"; problem: ReturnType<typeof previewProblem> }
-);
-
-function pageOption({ path, label, kind, publishStatus, group, position }: PreviewChoice): SelectOption {
-  const cms = kind === "cms";
-  const Kind = cms ? DatabaseIcon : FileIcon;
-  const Status = publishStatus && statusGlyphs[publishStatus];
-  const statusLabel = publishStatus && statusLabels[publishStatus];
-  const tone = publishStatus === "draft" ? "text-cms-draft" : publishStatus === "queued_to_publish" ? "text-cms-pending" : "text-cms-text";
-  const labelClassName = cms ? "text-cms-connection" : tone;
-  return {
-    value: path,
-    label,
-    group,
-    labelClassName,
-    icon: <Kind aria-label={cms ? "CMS item" : "Page"} className={`shrink-0 ${labelClassName}`} role="img" size={14} />,
-    trailing: (
-      <>
-        {position && <span className="shrink-0 self-center text-micro text-cms-muted">{position}</span>}
-        {Status && (
-          <span aria-label={statusLabel} className={`inline-flex shrink-0 self-center ${tone}`} role="img" title={statusLabel}>
-            <Status aria-hidden="true" size={14} />
-          </span>
-        )}
-      </>
-    )
-  };
-}
+import { previewItems, requestPreview, type PreviewTarget } from "./preview-document";
+import { previewNavigation, type PreviewSelection } from "./preview-navigation";
+import { loadPreview } from "./preview-loader";
+import { PreviewViewport } from "./preview-viewport";
+import { PreviewPagePicker } from "./preview-page-picker";
 
 type SitePreviewProps = {
-  renderTopBar: (controls: ReactNode) => ReactNode;
+  features: readonly string[];
+  renderTopBar: (controls: ReactNode, devices: ReactNode) => ReactNode;
   target?: PreviewTarget;
-  width: PreviewWidth;
 };
 
-/** Reset before painting another site's toolbar, even during a pending request. */
+/** Discard a site's draft and its in-flight renders before painting a different context. */
 export function SitePreview(props: SitePreviewProps) {
   const { backend, workspace, site } = useCmsConnection();
-  const scope = [backend.name, workspace?.key, site?.slug, props.target?.collectionId, props.target?.recordId];
+  const scope = [backend.name, workspace?.key, site?.slug, props.target?.collectionId, props.target?.recordId, props.features];
   return <PreviewSession key={JSON.stringify(scope)} {...props} />;
 }
 
-function PreviewSession({ renderTopBar, target, width }: SitePreviewProps) {
+function PreviewSession({ features: initialFeatures, renderTopBar, target }: SitePreviewProps) {
+  // Returning focus from the frame refreshes access. The session key already
+  // handles changed capabilities. An equivalent list must not restart a build.
+  const [features] = useState(initialFeatures);
   const { apiFetch, backend, site } = useCmsConnection();
   const siteName = site?.name ?? "Site";
   const isMock = backend.name === "mock";
   const siteUrl = site?.siteUrl;
-  const iframe = useRef<HTMLIFrameElement>(null);
   const picker = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLElement>(null);
-  const loader = useRef<ReturnType<typeof previewLoader> | null>(null);
-  const [initial] = useState({ target });
-  const [mockAttempt, setMockAttempt] = useState(0);
-  const [result, setResult] = useState<Result>({ state: "loading", request: initial, items: [] });
+  const visible = useRef<HTMLIFrameElement>(null);
+  const staging = useRef<HTMLIFrameElement>(null);
+  const [{ current, incoming, request, queued, failure }, dispatch] = useReducer(previewNavigation, { request: { target } });
 
   useEffect(() => {
-    if (isMock) {
-      let active = true;
-      void import("../../cms/mock-preview").then(({ mockPreviewDocument }) => {
-        if (active) setResult({ state: "ready", document: mockPreviewDocument(siteName), request: initial, items: [] });
-      }).catch(error => {
-        if (active) setResult({ state: "error", problem: previewProblem(error), request: initial, items: [] });
-      });
-      return () => { active = false; };
-    }
-    const session = previewLoader(apiFetch, (page, request) => {
+    if (!request) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function load(selection: PreviewSelection) {
+      const { anchor, navigation, ...payload } = selection;
+      const page = await loadPreview(async () => isMock
+        ? (await import("../../cms/mock-preview")).requestMockPreview(payload, features, signal, navigation)
+        : requestPreview(apiFetch, payload, signal), signal);
+      if (signal.aborted) return;
       const channel = crypto.randomUUID();
-      setResult({
-        state: "ready", channel, request, document: previewDocument(page, channel, siteUrl, request.anchor),
-        path: page.path, items: previewItems(page)
+      dispatch({
+        type: "rendered", request: selection,
+        frame: { selection, channel, document: previewDocument(page, channel, siteUrl, anchor), path: page.path, items: previewItems(page) }
       });
-    }, error => {
-      setResult(({ items, request, path }) => ({
-        state: "error", problem: previewProblem(error), request,
-        ...(accessLost(error) ? { items: [] } : { items, path })
-      }));
+    }
+    void load(request).catch((error: unknown) => {
+      if (!signal.aborted) dispatch({ type: "failed", request, error });
     });
-    loader.current = session;
-    session.load(initial);
-    return () => session.stop();
-  }, [apiFetch, initial, isMock, mockAttempt, siteName, siteUrl]);
+    return () => controller.abort();
+  }, [apiFetch, features, isMock, request, siteUrl]);
 
-  const loadPage = useCallback((request: PreviewSelection, restoreFocus = false) => {
-    if (restoreFocus) (picker.current ?? canvas.current)?.focus({ preventScroll: true });
-    setResult(({ items, path }) => ({ state: "loading", request, path: request.path ?? path, items }));
-    if (isMock) setMockAttempt(count => count + 1);
-    else loader.current?.load(request);
-  }, [isMock]);
+  function restoreFocus() {
+    const trigger = picker.current;
+    (trigger && !trigger.disabled ? trigger : canvas.current)?.focus({ preventScroll: true });
+  }
+
+  useLayoutEffect(() => {
+    function receive(event: MessageEvent) {
+      if (event.origin !== "null") return;
+      const message = event.data;
+      if (message?.type === "three-acts:preview-ready" && incoming && message.channel === incoming.channel &&
+          event.source === staging.current?.contentWindow) {
+        dispatch({ type: "ready", channel: incoming.channel });
+        return;
+      }
+      if (!current || event.source !== visible.current?.contentWindow ||
+          message?.type !== "three-acts:preview-link" || message.channel !== current.channel ||
+          !current.items.some(item => item.path === message.path) || typeof message.hash !== "string") return;
+      restoreFocus();
+      dispatch({ type: "open", request: { target, path: message.path, anchor: message.hash, navigation: true } });
+    }
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [current, incoming, target]);
 
   useEffect(() => {
-    if (result.state !== "ready" || !result.channel) return;
-    const { channel, items } = result;
-    function navigate(event: MessageEvent) {
-      if (!iframe.current || event.source !== iframe.current.contentWindow || event.origin !== "null") return;
-      const link = event.data;
-      if (link?.type !== "three-acts:preview-link" || link.channel !== channel ||
-          !items.some(item => item.path === link.path) || typeof link.hash !== "string") return;
-      loadPage({ target, path: link.path, anchor: link.hash }, true);
-    }
-    window.addEventListener("message", navigate);
-    return () => window.removeEventListener("message", navigate);
-  }, [result, target, loadPage]);
+    if (!incoming || !request) return;
+    const timer = window.setTimeout(() => dispatch({ type: "failed", request, error: { code: "timeout" } }), 15000);
+    return () => window.clearTimeout(timer);
+  }, [incoming, request]);
 
-  const options = useMemo(() => result.items.map(pageOption), [result.items]);
-  const selected = result.items.find(item => item.path === result.path);
+  const selection = queued ?? request;
+  const selectedPath = selection?.path ?? current?.path;
+  const selected = current?.items.find(item => item.path === selectedPath);
   const name = selected ? [selected.label, selected.position].filter(Boolean).join(" · ") : "preview";
-  const loading = result.state === "loading";
-  const progress = loading ? `Loading ${name}…` : result.state === "ready" ? `Loaded ${name}` : "";
-
-  const controls = isMock ? (
-    <span className="text-cms-muted">Example wireframe</span>
-  ) : selected ? (
+  const progress = request ? `Loading ${name}…` : current && !failure ? `Loaded ${name}` : "";
+  const retry = (request: PreviewSelection) => {
+    restoreFocus();
+    dispatch({ type: "open", request });
+  };
+  const refresh = () => dispatch({
+    type: "open", request: { ...(current?.selection ?? failure?.request ?? { target }), navigation: false }
+  });
+  const controls = (
     <>
-      <Select
-        ariaLabel="Preview page"
-        className="min-w-0 flex-1"
-        compactPopup
-        onValueChange={(path) => loadPage({ target, path })}
-        options={options}
-        renderValue={loading ? option => (
-          <span className="flex min-w-0 items-center gap-1.5" title={progress}>
-            {option.icon}
-            <span className="min-w-0 flex-1 truncate">Loading <span className={option.labelClassName}>{option.label}</span>…</span>
-            {option.trailing}
-          </span>
-        ) : undefined}
-        size="sm"
+      <PreviewPagePicker
+        failed={Boolean(failure)}
+        loading={Boolean(request)}
         triggerRef={picker}
-        value={selected.path}
+        items={current?.items}
+        onChange={path => dispatch({ type: "open", request: { target, path, navigation: true } })}
+        value={selectedPath ?? ""}
       />
+      <span className="sr-only" role="status" aria-atomic="true">{progress}</span>
       <Tooltip content="Refresh preview">
-        <IconButton aria-label="Refresh preview" aria-disabled={loading} onClick={() => { if (!loading) loadPage(result.request); }}>
-          {loading ? <SpinnerGapIcon aria-hidden="true" className="animate-spin" size={14} /> : <ArrowsClockwiseIcon aria-hidden="true" size={14} />}
+        <IconButton aria-label="Refresh preview" aria-disabled={Boolean(request)} onClick={() => { if (!request) refresh(); }}>
+          <ArrowsClockwiseIcon aria-hidden="true" className={request ? "motion-safe:animate-spin" : undefined} size={14} />
         </IconButton>
       </Tooltip>
     </>
-  ) : loading ? <span className="text-cms-muted">{progress}</span> : null;
+  );
+  const overlay = failure ? (
+    <section className="absolute top-4 z-20 flex w-95 max-w-[95%] flex-col items-start gap-3 rounded-cms-lg border border-cms-line-strong bg-cms-surface p-4 shadow-lg">
+      <div role="alert">
+        <h2 className="m-0 flex items-center gap-2 font-medium"><WarningCircleIcon aria-hidden="true" size={15} />{failure.problem.title}</h2>
+        <p className="m-0 mt-2 text-cms-muted">{failure.problem.detail}</p>
+      </div>
+      <div className="flex gap-2">
+        <Button onClick={() => retry(failure.request)}>Retry</Button>
+        {failure.problem.home && failure.request.path !== "/" ? (
+          <Button onClick={() => retry({ path: "/" })}>Preview home page</Button>
+        ) : null}
+      </div>
+      {current && <IconButton className="absolute right-2 top-2" aria-label="Dismiss preview error" onClick={() => { restoreFocus(); dispatch({ type: "dismiss" }); }}>
+        <XIcon aria-hidden="true" size={14} />
+      </IconButton>}
+    </section>
+  ) : request && !current ? (
+    <p className="absolute m-0 flex items-center gap-2 text-cms-muted" aria-hidden="true">
+      <SpinnerGapIcon aria-hidden="true" className="motion-safe:animate-spin" size={14} />
+      {request.navigation ? "Opening page…" : "Rendering saved drafts…"}
+    </p>
+  ) : null;
 
   return (
-    <>
-      {renderTopBar(controls)}
-      <span className="sr-only" role="status" aria-atomic="true">{progress}</span>
-      <main aria-label="Site preview" aria-busy={loading} ref={canvas} tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 justify-center-safe overflow-auto bg-cms-bg">
-        {result.state === "ready" ? (
-          <iframe
-            className={previewFrameClass}
-            referrerPolicy="no-referrer"
-            ref={iframe}
-            sandbox={isMock ? "" : "allow-scripts"}
-            srcDoc={result.document}
-            style={{ width: width.width }}
-            title={`${siteName} at ${width.width} px`}
-          />
-        ) : result.state === "loading" ? (
-          <div aria-hidden="true" className={`grid place-items-center ${previewFrameClass}`} style={{ width: width.width }}>
-            <SpinnerGapIcon className="animate-spin text-cms-muted" size={18} />
-          </div>
-        ) : (
-          <section className="flex max-w-95 flex-col items-start gap-3 self-center p-4">
-            <div role="alert">
-              <h2 className="m-0 flex items-center gap-2 font-medium"><WarningCircleIcon aria-hidden="true" size={15} />{result.problem.title}</h2>
-              <p className="m-0 mt-2 text-cms-muted">{result.problem.detail}</p>
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={() => loadPage(result.request, true)}>Retry</Button>
-              {result.problem.home && result.request.path !== "/" ? <Button onClick={() => loadPage({ path: "/" }, true)}>Preview home page</Button> : null}
-            </div>
-          </section>
-        )}
-      </main>
-    </>
+    <PreviewViewport canvas={canvas} busy={Boolean(request)} overlay={overlay} renderTopBar={devices => renderTopBar(controls, devices)}>
+      {width => [current, incoming].map(frame => frame && (
+        <iframe
+          aria-hidden={frame === incoming || undefined}
+          className={cn("absolute inset-0 size-full border-0 bg-cms-surface", frame === incoming && "pointer-events-none opacity-0")}
+          inert={frame === incoming}
+          key={frame.channel}
+          ref={frame === incoming ? staging : visible}
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts"
+          srcDoc={frame.document}
+          title={`${siteName} at ${width} px`}
+        />
+      ))}
+    </PreviewViewport>
   );
 }

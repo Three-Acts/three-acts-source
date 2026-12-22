@@ -12,6 +12,7 @@ type SettingsRecordState = {
   hasConflict: boolean;
   uploadingField: string | null;
   discard: () => Promise<void> | void;
+  onRestored: (record: CmsRecord) => void;
   revertToLive: () => Promise<unknown>;
 };
 
@@ -52,7 +53,7 @@ type SettingsHeaderProps = {
   meta?: ReactNode;
   /** The ⋯ menu's items; omitted, there is no menu. */
   more?: SettingsHeaderMoreItem[];
-  /** Hide the Queue to publish split for a screen whose record isn't published on its own. */
+  /** Hide publishing actions on a screen whose record is published with its parent. */
   publishAction?: boolean;
   saveButton?: boolean;
   statusBadge?: boolean;
@@ -62,8 +63,8 @@ type SettingsHeaderProps = {
 /**
  * The header of every settings-style screen and detail view (Site settings,
  * a page, Publishing, a person): one 40px row with the title on the left and,
- * on the right, the save state, status, Queue to publish split, ⋯ menu, one
- * secondary action and Save — the same parts and order as the record editor.
+ * on the right, the save state, status, Queue to publish, secondary action,
+ * Save and a single ⋯ menu — the same parts and order as the record editor.
  *
  * With an `editor`, Save stores a draft and never changes the status; a
  * status action saves the current values with the new status in one request;
@@ -82,20 +83,25 @@ export function SettingsHeader({ action, editor, leading, meta, more, publishAct
       {meta}
     </div>
   );
-  const trailing = (
-    <>
-      {more && more.length > 0 ? <CardMenu items={more} label="More actions" /> : null}
-      {action}
-    </>
-  );
   return (
     <Layout.Header className="bg-cms-bg">
-      {editor ? (
-        <EditorHeader editor={editor} heading={heading} publishAction={publishAction} saveButton={saveButton} statusBadge={statusBadge} trailing={trailing} />
+      {editor?.settings.draft ? (
+        <EditorHeader
+          action={action}
+          editor={editor}
+          heading={heading}
+          more={more}
+          publishAction={publishAction}
+          saveButton={saveButton}
+          statusBadge={statusBadge}
+        />
       ) : (
         <>
           {heading}
-          <div className="flex shrink-0 items-center gap-2">{trailing}</div>
+          <div className="flex shrink-0 items-center gap-2">
+            {action}
+            {more && more.length > 0 ? <CardMenu items={more} label="More actions" /> : null}
+          </div>
         </>
       )}
     </Layout.Header>
@@ -103,19 +109,21 @@ export function SettingsHeader({ action, editor, leading, meta, more, publishAct
 }
 
 function EditorHeader({
+  action,
+  more,
   editor: { blocked = null, collection, onSave, settings },
   heading,
   publishAction,
   saveButton,
-  statusBadge,
-  trailing
+  statusBadge
 }: {
+  action?: ReactNode;
+  more?: SettingsHeaderMoreItem[];
   editor: SettingsHeaderEditor;
   heading: ReactNode;
   publishAction: boolean;
   saveButton: boolean;
   statusBadge: boolean;
-  trailing: ReactNode;
 }) {
   const toast = useToast();
   // The blocked-save toast, closed as soon as the block clears.
@@ -186,18 +194,11 @@ function EditorHeader({
       changeStatus: (status) => request(status),
       revertToLive: () => void settings.revertToLive(),
       reload: () => void settings.discard(),
+      onRestored: settings.onRestored,
       duplicate: noop,
       delete: noop
     }
   );
-  if (!settings.draft) {
-    return (
-      <>
-        {heading}
-        <div className="flex shrink-0 items-center gap-2">{trailing}</div>
-      </>
-    );
-  }
   return (
     <RecordEditor.Provider source={source}>
       <RecordEditor.Scope saveShortcut>
@@ -207,9 +208,10 @@ function EditorHeader({
             <RecordEditor.SaveState />
           </RecordEditor.StatusLine>
           {statusBadge ? <RecordEditor.Status /> : null}
-          {publishAction ? <RecordEditor.PublishActions /> : null}
-          {trailing}
-          {saveButton ? <RecordEditor.SaveButton /> : null}
+          <RecordEditor.PublishActions enabled={publishAction} more={more}>
+            {action}
+            {saveButton ? <RecordEditor.SaveButton /> : null}
+          </RecordEditor.PublishActions>
         </div>
         <RecordEditor.IssueToasts />
       </RecordEditor.Scope>

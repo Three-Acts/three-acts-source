@@ -46,6 +46,14 @@ async page => {
     check(await save.isDisabled(), 'explicit Save is offered and disabled while clean');
     const footer = page.locator('footer').filter({ has: page.getByRole('button', { name: 'Duplicate', exact: true }) });
     check(await footer.getByRole('button', { name: 'Duplicate', exact: true }).count() === 1 && await footer.getByRole('button', { name: 'Delete', exact: true }).count() === 1, 'footer parts render');
+    const selected = page.getByRole('complementary', { name: 'Redirects', exact: true }).locator('button[aria-current="true"]');
+    const source = await page.getByRole('textbox', { name: 'Source path' }).inputValue();
+    const target = await page.getByRole('textbox', { name: 'Target URL' }).inputValue();
+    const entry = await selected.innerText();
+    check(entry.includes(source) && entry.includes(target), 'the selected rule shows source and target in the compact list');
+    check(!(await page.locator('main').innerText()).includes('threeacts.dev/' + source), 'no retired source URL is offered');
+    check(await footer.evaluate(node => node.closest('[data-scroll-viewport]')?.contains(node.previousElementSibling) &&
+      node.previousElementSibling?.innerText.toLowerCase().includes('item details')), 'actions scroll with the record below Item details');
     const original = await notes.inputValue();
     const recordId = await page.evaluate(() => document.querySelector('code.break-all')?.textContent ?? null);
     restore = { recordId, original };

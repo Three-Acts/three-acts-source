@@ -89,3 +89,35 @@ describe("mock backend publish model", () => {
     assert.equal(saved.liveValues, null);
   });
 });
+
+describe("publishing a selected item", () => {
+  it("can stage then publish one saved page while another page stays queued", async () => {
+    const collectionId = "page-settings";
+    const { records } = await data.listRecords(collectionId);
+    const [page, another] = records.filter(row => row.publishStatus === "published");
+    const draft = await data.saveRecord(collectionId, { ...page, values: { ...page.values, metaTitle: "New metadata" } });
+    const [queued] = await data.setPublishStatus(collectionId, [another.id], "queued_to_publish");
+    const review = { collectionId, id: draft.id, modifiedAt: draft.modifiedAt };
+    await assert.rejects(data.publishQueued(undefined, [review], "production", "wrong", "selected"), /setup/);
+    await assert.rejects(data.publishQueued(undefined, [{ ...review, modifiedAt: "old" }], "production", undefined, "selected"), /queue changed/);
+    assert.deepEqual(await data.publishQueued(undefined, [review], "staging", undefined, "selected"), { published: 1 });
+    assert.deepEqual(await data.getRecord(collectionId, draft.id), draft);
+    assert.deepEqual(await data.publishQueued(undefined, [review], "production", undefined, "selected"), { published: 1 });
+    assert.equal((await data.getRecord(collectionId, draft.id)).liveValues?.metaTitle, "New metadata");
+    assert.deepEqual(await data.getRecord(collectionId, another.id), queued);
+    await assert.rejects(data.publishQueued(undefined, [review], "production", undefined, "selected"), /queue changed/);
+  });
+});
+
+it("refuses the full queue when a referenced author is only a draft", async () => {
+  const author = await data.createRecord("authors", { name: "New author", slug: "draft-byline", bio: "Pending draft" });
+  await data.setPublishStatus("authors", [author.id], "draft");
+  const { records } = await data.listRecords("articles");
+  const item = records.find(row => row.publishStatus === "published")!;
+  const queued = await data.saveRecord("articles", {
+    ...item, publishStatus: "queued_to_publish", values: { ...item.values, author: author.values.slug }
+  });
+  const reviewed = [{ collectionId: "articles", id: queued.id, modifiedAt: queued.modifiedAt }];
+  await assert.rejects(data.publishQueued("articles", reviewed, "production"), /Publish the referenced item/);
+  assert.deepEqual(await data.getRecord("articles", queued.id), queued);
+});

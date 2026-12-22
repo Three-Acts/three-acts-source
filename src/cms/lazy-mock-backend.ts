@@ -40,6 +40,8 @@ export const lazyMockCmsBackend: CmsBackend = {
   people: forward<CmsPeopleAdapter>((backend) => backend.people!, { listPeople: true, getPerson: true, deletePerson: true, reviewCustomerData: true, personAction: true, importPeople: true, invitePeople: true }),
   publishing: forward<CmsPublishingAdapter>((backend) => backend.publishing!, {
     get: true,
+    branches: true,
+    setBranch: true,
     addDomain: true,
     domainAction: true,
     removeDomain: true,

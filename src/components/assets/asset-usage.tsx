@@ -9,7 +9,7 @@ import type { AssetUse, AssetUseLookup } from "./asset-uses";
 export type OpenAssetUse = (collectionId: string, recordId: string) => void;
 
 function Reference({ use, onOpen }: { use: AssetUse; onOpen: OpenAssetUse }) {
-  const status = use.mode === "readonly" ? "Read-only" : use.mode === "data" ? "Saved"
+  const status = use.snapshot === "staging" ? "Staging" : use.mode === "readonly" ? "Read-only" : use.mode === "data" ? "Saved"
     : use.live ? use.working ? "Live and working" : "Live only" : "Working only";
   const label = (
     <span className="grid min-w-0 gap-0.5">
@@ -17,7 +17,7 @@ function Reference({ use, onOpen }: { use: AssetUse; onOpen: OpenAssetUse }) {
       <span className="text-micro text-cms-subtle">{use.collectionLabel} · {use.fieldLabel} · {status}</span>
     </span>
   );
-  if (use.mode === "readonly") return label;
+  if (use.mode === "readonly" || use.snapshot === "staging") return label;
   return (
     <button
       className={cn("flex min-w-0 items-center gap-2 rounded-cms px-1 py-1 text-left hover:bg-cms-surface", focusRing)}
@@ -52,14 +52,14 @@ export function AssetUsage({ asset, lookup, onOpen, retry }: {
               <p className="m-0 font-medium text-cms-text">{name}{lookup.complete ? ` · ${count}` : uses.length ? ` · At least ${count}` : ""}</p>
               {!current ? <p className="m-0 wrap-anywhere text-micro text-cms-subtle">{originalName || fileNameFromUrl(url)}</p> : null}
               {uses.map(use => (
-                <Reference key={JSON.stringify([use.collectionId, use.recordId, use.fieldPath])} use={use} onOpen={onOpen} />
+                <Reference key={JSON.stringify([use.collectionId, use.recordId, use.fieldPath, use.snapshot])} use={use} onOpen={onOpen} />
               ))}
             </div>
           );
         })}
         {lookup && !lookup.complete ? (
           <div className="grid justify-items-start gap-1">
-            <p className="m-0 text-cms-subtle" role="status">Some uses couldn’t be checked.</p>
+            <p className="m-0 text-cms-subtle" role="status">{lookup.problem ?? "Some uses couldn’t be checked."}</p>
             <Button onClick={retry}>Try again</Button>
           </div>
         ) : null}

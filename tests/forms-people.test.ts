@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { collectionRegistry, type SitePerson } from "@three-acts/authoring/cms";
-import type { CmsCollectionSummary, CmsRecord } from "../src/cms/types.ts";
+import { collectionRegistry } from "@three-acts/authoring/cms";
+import type { CmsCollectionSummary, CmsRecord, SitePerson } from "../src/cms/types.ts";
 import {
   attachmentName,
   countByForm,
@@ -12,7 +12,7 @@ import {
   submissionsTitle
 } from "../src/components/forms/submissions.ts";
 import { countPeople, deletePeopleCopy, emailAction, refreshPeopleExport, toPersonRecord, viewPeople } from "../src/components/people/people.ts";
-import { seedPeople } from "../src/cms/mock-people.ts";
+import { createMockPeople, seedPeople } from "../src/cms/mock-people.ts";
 import { cloneSeedCollections } from "@three-acts/authoring/cms/seed";
 
 const submissions = collectionRegistry.find(({ id }) => id === "form-submissions") as unknown as CmsCollectionSummary;
@@ -117,5 +117,20 @@ describe("people", () => {
       assert.ok(customers.some(({ id }) => id === entry.customerId));
       if (entry.status === "invited") assert.equal(entry.lastSignedInAt, null);
     }
+  });
+
+  it("tracks access changes for one mock account without reviving its history after removal", async (t) => {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout: (cb: () => void) => cb() } });
+    t.after(() => Reflect.deleteProperty(globalThis, "window"));
+    const adapter = createMockPeople(cloneSeedCollections());
+    const [a, b] = await adapter.listPeople();
+    const changes = (id: string) => adapter.getPerson(id).then((account: SitePerson) => account.accessHistory);
+    await adapter.personAction(a.id, "disable");
+    await adapter.personAction(a.id, "enable");
+    assert.deepEqual((await changes(a.id))?.map(({ disabled }) => disabled), [false, true]);
+    assert.deepEqual(await changes(b.id), []);
+    assert.equal("accessHistory" in (await adapter.listPeople())[0], false);
+    await adapter.deletePerson(a.id);
+    await assert.rejects(changes(a.id), { code: "not_found" });
   });
 });

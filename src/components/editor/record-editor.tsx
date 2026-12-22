@@ -1,15 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
-import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, DotsThreeIcon, EyeIcon, LockIcon, PencilLineIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { Menu } from "@base-ui/react/menu";
-import { Tabs } from "@base-ui/react/tabs";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
-import type { CmsField, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
+import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
+import { hasVersionHistory } from "../../cms/version-history";
+import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
 import { inventoryGuidance } from "../../lib/product-inventory";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
 import { canDeleteEditorRecord, orderEditorFields, orderRefundSummary } from "../../lib/order-editor";
-import { BareIconButton, Bar, Button, buttonVariants, ConfirmDialog, DetailList, DetailRow, focusRing, MenuItems, MenuPopup, showsLiveMarker, SplitButton, StatusPill, Tab, Tooltip, useToast, type ToastOptions } from "../atoms";
+import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
 import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/navigation";
@@ -17,9 +18,11 @@ import type { EditorFocusIntent, UploadableField } from "../../workspace/record-
 import { DeleteRecordsDialog } from "./delete-records-dialog";
 import { useStoreSelector, type Store } from "../../workspace/store";
 import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
+import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
 import { ArticleRedirect } from "./article-redirect";
+import { isManagedPath } from "../../cms/slug-redirect";
 import { groupEditorFields } from "./field-groups";
 import { describeSaveIssue, planPublishActions, saveStateOf, statusIssueParts, type PublishActionKind } from "./save-state";
 import { isSlugLinked } from "../../workspace/slug";
@@ -48,17 +51,13 @@ import * as Layout from "./record-editor-layout";
  *         <RecordEditor.Title><RecordEditor.SaveState /></RecordEditor.Title>
  *       </RecordEditor.Heading>
  *       <RecordEditor.Actions>
- *         <RecordEditor.Status /><RecordEditor.PublishActions /><RecordEditor.SaveButton />
+ *         <RecordEditor.Status /><RecordEditor.PublishActions><RecordEditor.SaveButton /></RecordEditor.PublishActions>
  *       </RecordEditor.Actions>
  *     </RecordEditor.Header>
  *     <RecordEditor.Alerts />
  *     <RecordEditor.Content />
- *     <RecordEditor.Footer><RecordEditor.Duplicate /><RecordEditor.Discard /><RecordEditor.Delete /></RecordEditor.Footer>
  *   </RecordEditor.Root>
  */
-
-// Loaded with the Preview tab: the content renderer stays out of the editor's first paint.
-const RecordPreview = lazy(() => import("./record-preview").then((module) => ({ default: module.RecordPreview })));
 
 const READ_ONLY_HINT = "Records in this collection are created by the site and cannot be edited.";
 
@@ -75,6 +74,7 @@ export type EditorActions = {
   retry?: () => void;
   changeStatus: (status: Exclude<PublishStatus, "published">) => void | Promise<unknown>;
   revertToLive?: () => void;
+  onRestored?: (record: CmsRecord) => void;
   reload?: () => void;
   discard?: () => void;
   duplicate: () => void;
@@ -125,6 +125,7 @@ function useWorkspaceSource(): EditorSource | null {
         retry: () => void session.retry(),
         changeStatus: (status) => session.changeStatus(status),
         revertToLive: () => void session.revertToLive(),
+        onRestored: session.onRestored,
         reload: () => void session.reload(),
         discard: session.discard,
         dismissStatusIssue: session.dismissStatusIssue,
@@ -167,9 +168,6 @@ type ConfirmKind = "delete" | "discard" | "reload" | "unpublish" | "revert";
 /** Editor-local UI state shared by the parts of one open record. */
 type EditorUi = {
   confirm: (kind: ConfirmKind) => void;
-  /** Write / Preview tab, lifted here so "Show field" can return to Write. */
-  view: string;
-  setView: (view: string) => void;
   /** Scrolls to and focuses the control of the field showing an inline error. */
   showErrorField: () => void;
   /** After an action replaced or removed the focused control: focus the publish control, else the heading. */
@@ -186,7 +184,6 @@ function useEditorUi(): EditorUi {
 }
 
 // Narrow selectors: each part re-renders only for what it shows.
-const selectRecord = (view: RecordSessionView) => view.record;
 const selectCollection = (view: RecordSessionView) => view.collection;
 const selectCollectionId = (view: RecordSessionView) => view.collection?.id ?? null;
 const selectReferenceUses = (view: RecordSessionView) => view.referenceUses;
@@ -216,7 +213,6 @@ const selectSaveIssue = (view: RecordSessionView) => view.saveIssue;
 const selectAutosaves = (view: RecordSessionView) => view.autosaves;
 const selectEditable = (view: RecordSessionView) => (view.collection ? isEditable(view.collection) : false);
 const selectPublishable = (view: RecordSessionView) => (view.collection ? hasPublishWorkflow(view.collection) : false);
-const selectHasPreview = (view: RecordSessionView) => Boolean(view.collection?.preview);
 const selectCreatedAt = (view: RecordSessionView) => view.record?.createdAt ?? "";
 const selectModifiedAt = (view: RecordSessionView) => view.record?.modifiedAt ?? "";
 // Blind to `statusIssue` on purpose: a refused status change is not a save failure.
@@ -228,9 +224,9 @@ const selectFieldErrors = (view: RecordSessionView) => view.fieldErrors;
 const sameSaveState = (a: ReturnType<typeof selectSaveState>, b: ReturnType<typeof selectSaveState>) => a.kind === b.kind && a.label === b.label;
 
 /**
- * Frame of the open record. Keyed by record id so confirmations and the
- * Write/Preview tab reset when another record opens. Owns the ⌘S / Ctrl+S
- * save-now shortcut and the editor's confirmation dialog.
+ * Frame of the open record. Keyed by record id so confirmations reset
+ * when another record opens. Owns the ⌘S / Ctrl+S save-now shortcut and
+ * the editor's confirmation dialog.
  */
 export function Root(props: ComponentPropsWithRef<"section">) {
   const recordId = useEditor(selectRecordId);
@@ -241,7 +237,7 @@ export function Root(props: ComponentPropsWithRef<"section">) {
 /**
  * The editor-local UI shared by every part of one record: confirmations
  * (whose text outlives `open`, so it never flips during the exit
- * transition), the Write/Preview tab, Show field and focus restoration.
+ * transition), Show field and focus restoration.
  * Used by `Root` (the full editor) and `Scope` (parts hosted elsewhere).
  */
 /** Where Show field puts focus inside a field, in order of preference. */
@@ -259,7 +255,6 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   const referenceUses = useEditor(selectReferenceUses);
   const recordId = useEditor(selectRecordId);
   const [confirmation, setConfirmation] = useState<{ kind: ConfirmKind; open: boolean }>({ kind: "delete", open: false });
-  const [view, setView] = useState("write");
   const [issueProgress, setIssueProgress] = useState<{
     current: number;
     total: number;
@@ -298,7 +293,7 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
     },
     revert: {
       title: "Revert to the live version?",
-      description: "Every field returns to what the live site shows now and the draft changes are discarded. This cannot be undone.",
+      description: "Every field returns to what the live site shows now. You can still access earlier saves in version history.",
       label: "Revert to live",
       action: actions.revertToLive
     }
@@ -315,27 +310,19 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   const ui = useMemo<EditorUi>(
     () => ({
       confirm: (kind: ConfirmKind) => setConfirmation({ kind, open: true }),
-      view,
-      setView,
       showErrorField: () => {
-        setView("write");
-        // After the Write panel is shown: the inline error marks the field (FormField `data-field-error`).
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            const scope = rootRef.current?.closest("section") ?? rootRef.current;
-            const fields = [...(scope?.querySelectorAll("[data-field-error]") ?? [])].flatMap((error) => (error.parentElement ? [error.parentElement] : []));
-            // Repeated presses walk through the named fields, wrapping round.
-            const last = lastShownField.current;
-            const fieldRoot = (last?.isConnected ? fields.find((field) => Boolean(last.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) : undefined) ?? fields[0];
-            if (!fieldRoot) return;
-            lastShownField.current = fieldRoot;
-            setIssueProgress({ current: fields.indexOf(fieldRoot) + 1, total: fields.length, sourceIssue: statusIssue, sourceFieldErrors: fieldErrors });
-            // The place to type first (a rich-text body, not its toolbar), then a field, then any control (a picker).
-            const control = FIELD_FOCUS_ORDER.map((selector) => fieldRoot.querySelector<HTMLElement>(selector)).find(Boolean);
-            fieldRoot.scrollIntoView({ block: "center" });
-            control?.focus({ preventScroll: true });
-          })
-        );
+        const scope = rootRef.current?.closest("section") ?? rootRef.current;
+        const fields = [...(scope?.querySelectorAll("[data-field-error]") ?? [])].flatMap((error) => (error.parentElement ? [error.parentElement] : []));
+        // Repeated presses walk through the named fields, wrapping round.
+        const last = lastShownField.current;
+        const fieldRoot = (last?.isConnected ? fields.find((field) => Boolean(last.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) : undefined) ?? fields[0];
+        if (!fieldRoot) return;
+        lastShownField.current = fieldRoot;
+        setIssueProgress({ current: fields.indexOf(fieldRoot) + 1, total: fields.length, sourceIssue: statusIssue, sourceFieldErrors: fieldErrors });
+        // The place to type first (a rich-text body, not its toolbar), then a field, then any control (a picker).
+        const control = FIELD_FOCUS_ORDER.map((selector) => fieldRoot.querySelector<HTMLElement>(selector)).find(Boolean);
+        fieldRoot.scrollIntoView({ block: "center" });
+        control?.focus({ preventScroll: true });
       },
       restoreFocus: () => {
         requestAnimationFrame(() => {
@@ -354,7 +341,7 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
       },
       issueProgress: currentIssueProgress
     }),
-    [currentIssueProgress, fieldErrors, rootRef, statusIssue, view]
+    [currentIssueProgress, fieldErrors, rootRef, statusIssue]
   );
   const dialog = confirmation.open && confirmation.kind === "delete" && actions.openReference && collectionId && recordId ? (
     <DeleteRecordsDialog
@@ -618,13 +605,46 @@ const actionLabels: Record<PublishActionKind, string> = {
   unpublish: "Unpublish"
 };
 
+const selectHistoryRecord = (view: RecordSessionView) => view.record;
+const selectHistoryBlock = (view: RecordSessionView) => {
+  if (view.hasConflict) return "Reload the latest changes before restoring a version.";
+  if (view.isSaving || view.uploadingField) return "Wait for your changes to finish saving before restoring.";
+  if (view.isDirty) return "Save or discard your changes before restoring a version.";
+  return null;
+};
+
+function History({ onClose }: { onClose: () => void }) {
+  const record = useEditor(selectHistoryRecord);
+  const collection = useEditor(selectCollection);
+  const blocked = useEditor(selectHistoryBlock);
+  const { actions } = useEditorSource();
+  if (!record || !collection || !actions.onRestored) return null;
+  return (
+    <VersionHistoryDialog
+      key={`${collection.id}/${record.id}/${record.modifiedAt}`}
+      blocked={blocked}
+      collection={collection}
+      record={record}
+      onClose={onClose}
+      onRestored={actions.onRestored}
+    />
+  );
+}
+
 /**
  * Contextual publish actions (see `planPublishActions`): one primary action
  * only when there is something to publish, the rest in a menu, never a no-op.
  * Status changes are serialised behind any in-flight autosave.
  */
-export function PublishActions() {
+export function PublishActions({ children, more = [], enabled = true }: { children?: ReactNode; more?: CardMenuItem[]; enabled?: boolean }) {
   const { actions } = useEditorSource();
+  const { info, openItemReview, running } = useSitePublishing();
+  const canPublishItem = !info?.localSchedule && (info?.environments?.production?.version || info?.environments?.staging?.version);
+  const collection = useEditor(selectCollection);
+  const id = useEditor(selectRecordId);
+  const title = useEditor(selectTitle);
+  const modifiedAt = useEditor(selectModifiedAt);
+  const saved = useEditor(selectSaveState, sameSaveState).kind === "saved";
   const { confirm } = useEditorUi();
   const publishable = useEditor(selectPublishable);
   const editable = useEditor(selectEditable);
@@ -633,11 +653,10 @@ export function PublishActions() {
   const hasLive = useEditor(selectHasLive);
   const differs = useEditor(selectDiffersFromLive);
   const { restoreFocus } = useEditorUi();
+  const [historyOpen, setHistoryOpen] = useState(false);
   // A ref, not disabled state: disabling the focused button would drop focus to <body>.
   const pending = useRef(false);
-  if (!publishable || !editable || !status) return null;
-
-  const plan = planPublishActions(status, hasLive, differs);
+  const plan = enabled && publishable && editable && status ? planPublishActions(status, hasLive, differs) : null;
   const run = (kind: PublishActionKind) => {
     if (kind === "unpublish") {
       confirm("unpublish");
@@ -651,34 +670,39 @@ export function PublishActions() {
       restoreFocus();
     });
   };
-  const disabled = hasConflict;
-  const options = plan.secondary.map((kind) => ({ label: actionLabels[kind], onSelect: () => run(kind) }));
-  // The header has no live-state line, so Revert to live version lives in this menu.
-  if (hasLive && differs && actions.revertToLive) options.push({ label: "Revert to live version", onSelect: () => confirm("revert") });
-
-  if (plan.primary) {
-    return (
-      <div className="contents" data-publish-actions="">
-        {options.length > 0 ? (
-          <SplitButton disabled={disabled} label={actionLabels[plan.primary]} onClick={() => run("queue")} options={options} />
-        ) : (
-          <Button disabled={disabled} onClick={() => run("queue")} variant="primary">{actionLabels[plan.primary]}</Button>
-        )}
-      </div>
-    );
+  const options: CardMenuItem[] = (plan?.secondary ?? []).map((kind) => ({
+    label: actionLabels[kind], disabled: hasConflict, onSelect: () => run(kind)
+  }));
+  if (canPublishItem && plan && collection && id && (plan.effectiveStatus === "draft" || plan.effectiveStatus === "queued_to_publish")) {
+    const subject = collection.settingsView === "pages" ? "this page" : collection.settingsView === "site" ? "site settings" : "this item";
+    options.unshift({
+      label: saved ? `Publish ${subject}…` : "Save before publishing",
+      disabled: !saved || hasConflict || running !== null,
+      onSelect: () => openItemReview({ collection, id, title, modifiedAt })
+    });
   }
-  if (options.length === 0) return null;
+  if (plan && hasLive && differs && actions.revertToLive) {
+    options.push({ label: "Revert to live version", disabled: hasConflict, onSelect: () => confirm("revert") });
+  }
+  if (actions.onRestored && editable && collection && hasVersionHistory(collection)) {
+    options.push({ label: "Version history", onSelect: () => setHistoryOpen(true) });
+  }
+  options.push(...more);
   return (
-    <div className="contents" data-publish-actions="">
-    <Menu.Root>
-      <Menu.Trigger aria-label="More publish options" className={cn(buttonVariants({ variant: "normal" }), "px-1.5")} disabled={disabled}>
-        <DotsThreeIcon aria-hidden="true" size={15} />
-      </Menu.Trigger>
-      <MenuPopup className="min-w-46">
-        <MenuItems items={options} />
-      </MenuPopup>
-    </Menu.Root>
-    </div>
+    <>
+      {plan?.primary ? (
+        <div className="contents" data-publish-actions="">
+          <Button disabled={hasConflict} onClick={() => run("queue")} variant="primary">{actionLabels[plan.primary]}</Button>
+        </div>
+      ) : null}
+      {children}
+      {options.length > 0 ? (
+        <div className="contents" data-publish-actions="">
+          <CardMenu items={options} label="More actions" />
+        </div>
+      ) : null}
+      {historyOpen && <History onClose={() => setHistoryOpen(false)} />}
+    </>
   );
 }
 
@@ -901,6 +925,10 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const liveValue = useEditor(useCallback((view: RecordSessionView) => view.record?.liveValues?.[key], [key]));
   const inventoryHelp = useEditor(useCallback((view: RecordSessionView) =>
     key === "inventory" && view.collection?.id === "products" && view.record ? inventoryGuidance(view.record, view.lastSaved) : undefined, [key]));
+  const slugSaved = useEditor(useCallback((view: RecordSessionView) => key === "slug" && !view.hasConflict &&
+    view.lastSaved?.values.slug === view.record?.values.slug, [key]));
+  const linkedRedirect = useEditor(useCallback((view: RecordSessionView) =>
+    isManagedPath(view.collection?.id, view.record?.values.ruleId, key), [key]));
   const uploading = useEditor(useCallback((view: RecordSessionView) => (view.uploadingField === key ? key : null), [key]));
   const slugFromTitle = useEditor(
     useCallback(
@@ -925,6 +953,8 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
       onUpdateValue={actions.updateValue}
       liveValue={liveValue}
       inventoryHelp={inventoryHelp}
+      linkedRedirect={linkedRedirect}
+      slugSaved={slugSaved}
       readOnly={!editable}
       recordId={recordId}
       references={references ?? undefined}
@@ -979,48 +1009,21 @@ export function Relations() {
   return <RecordRelations collectionId={collectionId} onOpen={actions.openReference} recordId={recordId} uses={uses} />;
 }
 
-/** The draft through the site's renderer (registry `preview`). */
-export function Preview() {
-  const collection = useEditor(selectCollection);
-  const record = useEditor(selectRecord);
-  if (!collection?.preview || !record) return null;
-  return (
-    <Suspense fallback={<p className="m-0 px-6 py-6 text-ui text-cms-subtle" role="status">Loading preview…</p>}>
-      <RecordPreview collection={collection} record={record} />
-    </Suspense>
-  );
-}
-
-/**
- * The scrolling body: fields and details by default, with Write / Preview
- * tabs whenever the collection declares a registry `preview`.
- */
-// A Tab stop (Base UI): its focus must show, inset so the scroll viewport never clips it.
-const tabPanelClass = "flex min-h-0 flex-1 flex-col outline-none";
-
 export function Content({ children }: { children?: ReactNode }) {
-  const hasPreview = useEditor(selectHasPreview);
-  const { view, setView } = useEditorUi();
   const body = children ?? (
     <>
       <Fields />
       <Relations />
       <Details />
+      <Footer className="empty:hidden" edge="none">
+        <Duplicate />
+        <Discard />
+        <Delete />
+      </Footer>
     </>
   );
 
-  if (!hasPreview) return <Layout.Body>{body}</Layout.Body>;
-
-  return (
-    <Tabs.Root className="flex min-h-0 flex-1 flex-col" onValueChange={(value) => setView(String(value))} value={view}>
-      <Bar className="gap-1" render={<Tabs.List aria-label="Editor view" />}>
-        <Tab render={<Tabs.Tab value="write" />} variant="pill"><PencilLineIcon aria-hidden="true" size={13} />Write</Tab>
-        <Tab render={<Tabs.Tab value="preview" />} variant="pill"><EyeIcon aria-hidden="true" size={13} />Preview</Tab>
-      </Bar>
-      <Tabs.Panel className={tabPanelClass} value="write"><Layout.Body>{body}</Layout.Body></Tabs.Panel>
-      <Tabs.Panel className={tabPanelClass} tabIndex={-1} value="preview"><Layout.Body><Preview /></Layout.Body></Tabs.Panel>
-    </Tabs.Root>
-  );
+  return <Layout.Body>{body}</Layout.Body>;
 }
 
 export function Duplicate() {
@@ -1101,17 +1104,11 @@ export function DefaultLayout() {
             <SaveState />
           </StatusLine>
           <Status />
-          <PublishActions />
-          <SaveButton />
+          <PublishActions><SaveButton /></PublishActions>
         </Actions>
       </Header>
       <IssueToasts />
       <Content />
-      <Footer>
-        <Duplicate />
-        <Discard />
-        <Delete />
-      </Footer>
     </Root>
   );
 }

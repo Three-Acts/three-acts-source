@@ -130,6 +130,10 @@ export async function requestPreview(apiFetch: ApiFetch, request: PreviewRequest
     cache: "no-store",
     signal
   });
+  return validatePreview(page, request);
+}
+
+export function validatePreview(page: PreviewPage, request: PreviewRequest) {
   if (!page || typeof page.html !== "string" || !page.html.trim() || !validPath(page.path) ||
       !Array.isArray(page.paths) || !page.paths.every(validPath) || !page.paths.includes(page.path) ||
       (request.path && page.path !== request.path)) {
@@ -140,8 +144,8 @@ export async function requestPreview(apiFetch: ApiFetch, request: PreviewRequest
     if (!Array.isArray(page.pages) || !page.pages.every(item => item && available.delete(item.path) &&
       (item.kind === "page" || item.kind === "cms") && typeof item.label === "string" && item.label.trim() &&
       ((item.collectionId === undefined && item.collectionLabel === undefined) ||
-        (item.kind === "cms" && typeof item.collectionId === "string" && item.collectionId &&
-        typeof item.collectionLabel === "string" && item.collectionLabel.trim())) &&
+        (item.kind === "cms" && typeof item.collectionId === "string" && item.collectionId.trim() &&
+          typeof item.collectionLabel === "string" && item.collectionLabel.trim())) &&
       item.publishStatus && ["draft", "queued_to_publish", "published", "not_published"].includes(item.publishStatus))) {
       throw new Error("Invalid preview pages.");
     }
@@ -172,6 +176,8 @@ export function previewPolicy({ assetOrigin, mediaOrigin }: Pick<PreviewPage, "a
 export function previewProblem(error: unknown) {
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
   switch (code) {
+    case "local_preview_unconfigured":
+      return { title: "Local preview is unavailable", detail: "Run Source on localhost with the three-acts-web checkout and its dependencies installed alongside it." };
     case "preview_unconfigured":
       return { title: "Draft preview isn’t set up", detail: "Ask your site administrator to connect this website’s preview renderer." };
     case "preview_page_missing":

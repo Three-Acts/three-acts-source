@@ -264,7 +264,7 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
         title: `Replaced with ${file.name}`,
         description: saved.publishStatus === "queued_to_publish"
           ? "Image replacement queued. Publish to update the website."
-          : usedIn > 0 ? `The ${plural(usedIn, "place")} that ${usedIn === 1 ? "uses" : "use"} the old file keep it until you pick this one.` : undefined,
+          : usedIn > 0 ? `The old file is still used in ${plural(usedIn, "place")}. Choose the replacement in the affected records to update them.` : undefined,
         duration: usedIn > 0 || saved.publishStatus === "queued_to_publish" ? 8000 : 4000
       })
     });
@@ -292,7 +292,12 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
     clearSelectionNotice();
     const version = selectionVersion.current;
     setRemoving(true);
-    const results = await Promise.allSettled(targets.map((asset) => data.deleteRecord(collection.id, asset.id)));
+    // Every delete rechecks the site's references. Limit concurrent scans.
+    const results: PromiseSettledResult<void>[] = [];
+    for (let index = 0; index < targets.length; index += 4) {
+      const batch = targets.slice(index, index + 4);
+      results.push(...await Promise.allSettled(batch.map(asset => data.deleteRecord(collection.id, asset.id))));
+    }
     const deleted = new Set(targets.filter((_, index) => results[index].status === "fulfilled").map(({ id }) => id));
     edits.forget(deleted);
     setRecords((current) => current?.filter(({ id }) => !deleted.has(id)) ?? current);
@@ -627,8 +632,9 @@ function AssetDetails({ asset, onOpenRecord, edit, removing, onClose, onDelete, 
   const replaceInput = useRef<HTMLInputElement>(null);
   const [alt, setAlt] = useState<string | null>(null);
   const locked = removing || edit?.status === "reloading";
-  const { lookup, retry } = useAssetUses(assetFileUrls(asset.record.values));
+  const { lookup, retry } = useAssetUses([asset]);
   const uses = lookup?.uses.filter(use => use.assetUrl === asset.url) ?? [];
+  const replacingDisabled = locked || edit?.replacing || Boolean(edit?.message) || !lookup?.complete;
   const facts: Array<[string, string]> = [
     ["Type", typeLabel(asset)],
     ...(asset.width > 0 && asset.height > 0 ? [["Dimensions", `${asset.width} × ${asset.height}`] as [string, string]] : []),
@@ -736,17 +742,18 @@ function AssetDetails({ asset, onOpenRecord, edit, removing, onClose, onDelete, 
         render={<footer />}
         start={
           <div className="flex items-center gap-1.5">
-            <Button disabled={locked || edit?.replacing || Boolean(edit?.message)} onClick={() => replaceInput.current?.click()}>
+            <Button disabled={replacingDisabled} onClick={() => replaceInput.current?.click()}>
               <ArrowsClockwiseIcon aria-hidden="true" size={13} />
               Replace
             </Button>
             <input
               accept={ACCEPTED_ASSET_TYPES}
+              disabled={replacingDisabled}
               hidden
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
-                if (file) onReplace(file, uses.length);
+                if (file && !replacingDisabled) onReplace(file, uses.length);
               }}
               ref={replaceInput}
               tabIndex={-1}
@@ -764,15 +771,15 @@ function AssetDetails({ asset, onOpenRecord, edit, removing, onClose, onDelete, 
 }
 
 function DeleteAssets({ assets, onClose, onConfirm }: { assets: Asset[]; onClose: () => void; onConfirm: () => void }) {
-  const { lookup, retry } = useAssetUses(assets.flatMap(asset => assetFileUrls(asset.record.values)));
+  const { lookup, retry } = useAssetUses(assets);
   const uses = lookup?.uses ?? [];
   const many = assets.length > 1;
   const message = lookup === null
-    ? "Checking current and previous files…"
+    ? "Checking current and previous files in content and on staging…"
     : !lookup.complete
-      ? "Some uses couldn’t be checked. Check again before deleting."
+      ? lookup.problem ?? "Some uses couldn’t be checked. Check again before deleting."
       : uses.length
-        ? `Still in use by ${describeUses(uses).toLowerCase()}. Remove those references first.${uses.some(use => use.live) ? " Publish the updated live records." : ""}${many ? " To delete other assets, cancel and deselect the ones in use." : ""}`
+        ? `Still in use by ${describeUses(uses).toLowerCase()}. Remove those references first.${uses.some(use => use.live) ? " Publish the updated live records." : ""}${uses.some(use => use.snapshot === "staging") ? " Publish the changes to staging." : ""}${many ? " To delete other assets, cancel and deselect the ones in use." : ""}`
         : "Unused files, including earlier versions, are removed after the next publish goes live. This can’t be undone.";
   return (
     <ConfirmDialog

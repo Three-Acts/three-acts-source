@@ -1,7 +1,4 @@
-import type { ApiFetch } from "@three-acts/sdk/auth";
-import { requestPreview, type PreviewPage, type PreviewRequest } from "./preview-document";
-
-export type PreviewSelection = PreviewRequest & { anchor?: string };
+import type { PreviewPage } from "./preview-document";
 
 export function accessLost(error: unknown) {
   if (!error || typeof error !== "object") return false;
@@ -28,51 +25,17 @@ function pause(ms: number, signal: AbortSignal) {
   });
 }
 
-/**
- * A site has one renderer. Aborting a fetch does not release its server lock.
- * Finish an active build, discard obsolete results and render only the last
- * choice made meanwhile. Another tab's lock gets a short, bounded wait.
- */
-export function previewLoader(
-  apiFetch: ApiFetch,
-  accept: (page: PreviewPage, selection: PreviewSelection) => void,
-  fail: (error: unknown) => void
-) {
-  const controller = new AbortController();
-  const { signal } = controller;
-  let pending: PreviewSelection | undefined;
-
-  async function drain() {
-    // React StrictMode can immediately dispose the initial session.
+/** A renderer in another tab may hold the lock. Only retry explicit contention. */
+export async function loadPreview(render: () => Promise<PreviewPage>, signal: AbortSignal): Promise<PreviewPage> {
+  for (let attempt = 0; ; attempt++) {
+    // StrictMode can dispose the initial session before a render is needed.
     await Promise.resolve();
-    let attempts = 0;
-    while (pending && !signal.aborted) {
-      const current: PreviewSelection = pending;
-      const { target, path } = current;
-      try {
-        const page = await requestPreview(apiFetch, { target, path }, signal);
-        if (signal.aborted) return;
-        if (current !== pending) continue;
-        accept(page, current);
-      } catch (error) {
-        if (signal.aborted) return;
-        if (busy(error) && attempts < delays.length) {
-          await pause(delays[attempts++], signal);
-          continue;
-        }
-        if (current !== pending && !accessLost(error)) continue;
-        fail(error);
-      }
-      pending = undefined;
+    signal.throwIfAborted();
+    try {
+      return await render();
+    } catch (error) {
+      if (!busy(error) || attempt >= delays.length || signal.aborted) throw error;
+      await pause(delays[attempt], signal);
     }
   }
-
-  return {
-    load(selection: PreviewSelection) {
-      const idle = !pending;
-      pending = { ...selection };
-      if (idle) void drain();
-    },
-    stop() { controller.abort(); }
-  };
 }

@@ -63,10 +63,12 @@ export interface AgencyClient {
   deleteWorkspace(key: string): Promise<void>;
   createProject(key: string, input: { name: string; slug: string }): Promise<WorkspaceView>;
   renameProject(key: string, projectKey: string, input: { name: string }): Promise<WorkspaceView>;
+  deleteProject(key: string, projectKey: string): Promise<WorkspaceView>;
   projectSharing?(key: string, projectKey: string, signal?: AbortSignal): Promise<ProjectSharingView>;
   availability?(key: string, slug: string, projectKey?: string): Promise<SiteAvailability>;
   retrySetup?(key: string, slug: string): Promise<WorkspaceView>;
   createSite(key: string, input: SiteInput): Promise<WorkspaceView>;
+  moveSite(key: string, siteSlug: string, projectKey: string | null): Promise<WorkspaceView>;
   removeSite(key: string, siteSlug: string): Promise<WorkspaceView>;
   siteFeatures(key: string, siteSlug: string, signal?: AbortSignal): Promise<SiteFeatureSettings>;
   updateSiteFeatures(key: string, siteSlug: string, features: readonly SiteFeature[] | null): Promise<SiteFeatureSettings>;
@@ -131,11 +133,13 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     },
     createProject: (key, input) => call("POST", `workspaces/${segment(key)}/projects`, input),
     renameProject: (key, projectKey, input) => call("PATCH", `workspaces/${segment(key)}/projects/${segment(projectKey)}`, input),
+    deleteProject: (key, projectKey) => call("DELETE", `workspaces/${segment(key)}/projects/${segment(projectKey)}`),
     projectSharing: (key, projectKey, signal) =>
       apiFetch<ProjectSharingView>(`/cms/agency/workspaces/${segment(key)}/projects/${segment(projectKey)}/sharing`, { signal }),
     availability: (key, slug, projectKey) => call("POST", `workspaces/${segment(key)}/sites/availability`, { slug, projectKey }),
     retrySetup: (key, slug) => call("POST", `workspaces/${segment(key)}/sites/${segment(slug)}/provision`, { confirm: true }),
     createSite: (key, input) => call("POST", `workspaces/${segment(key)}/sites`, input),
+    moveSite: (key, siteSlug, projectKey) => call("PATCH", `workspaces/${segment(key)}/sites/${segment(siteSlug)}/project`, { projectKey }),
     removeSite: (key, siteSlug) => call("DELETE", `workspaces/${segment(key)}/sites/${segment(siteSlug)}`),
     siteFeatures: (key, siteSlug, signal) => apiFetch<unknown>(siteApiPaths.agencyFeatures(key, siteSlug), { method: "GET", signal })
       .then(readSiteFeatureSettings),

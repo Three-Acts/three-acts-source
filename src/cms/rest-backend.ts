@@ -34,7 +34,6 @@ import type {
   SiteDeployStatus,
   SiteDeployStatusQuery,
   SiteDeployTrigger,
-  SiteDomainAction,
   SitePerson,
   SitePersonAction,
   SitePersonActionResult,
@@ -137,6 +136,9 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
     return result;
   }
 
+  const publishingPath = (target?: PublishTarget) =>
+    target ? `${cmsApiPaths.publishing()}/${target}` as const : cmsApiPaths.publishing();
+
   return {
     name: "rest",
 
@@ -183,8 +185,8 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
         return cmsRequest<ImportUpdateResult>(cmsApiPaths.import(collectionId), jsonInit(body));
       },
 
-      publishQueued(collectionId?: string, reviewed?: PublishBody["reviewed"], target?: PublishTarget) {
-        const body: PublishBody = { collectionId, reviewed, target };
+      publishQueued(collectionId?: string, reviewed?: PublishBody["reviewed"], target?: PublishTarget, version?: string, scope?: "selected") {
+        const body: PublishBody = { collectionId, reviewed, target, version, scope };
         return cmsRequest<{ published: number; revision?: string; journalRebuildFailures?: JournalRebuildFailure[] }>(cmsApiPaths.publish(), jsonInit(body));
       },
 
@@ -248,24 +250,30 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
       get() {
         return cmsRequest<SitePublishing>(cmsApiPaths.publishing());
       },
-      addDomain(name: string) {
-        return cmsRequest<SitePublishing>(cmsApiPaths.domains(), jsonInit({ name }));
+      addDomain(name, target) {
+        return cmsRequest<SitePublishing>(`${publishingPath(target)}/domains`, jsonInit({ name }));
       },
-      domainAction(name: string, action: SiteDomainAction) {
-        return cmsRequest<SitePublishing>(cmsApiPaths.domainAction(name, action), { method: "POST" });
+      domainAction(name, action, target) {
+        return cmsRequest<SitePublishing>(`${publishingPath(target)}/domains/${encodeURIComponent(name)}/${action}`, { method: "POST" });
       },
-      removeDomain(name: string) {
-        return cmsRequest<SitePublishing>(cmsApiPaths.domain(name), { method: "DELETE" });
+      removeDomain(name, target) {
+        return cmsRequest<SitePublishing>(`${publishingPath(target)}/domains/${encodeURIComponent(name)}`, { method: "DELETE" });
       },
       reconcileAddress(name: string) {
         return cmsRequest<SitePublishing>(`${cmsApiPaths.domain(name)}/reconcile`, { method: "POST" });
       },
-      prepareDeploy(target: PublishTarget, revision?: string) {
-        const params = new URLSearchParams({ target, ...(revision ? { revision } : {}) });
+      prepareDeploy(target, revision, version) {
+        const params = new URLSearchParams({ target, ...(revision ? { revision } : {}), ...(version ? { version } : {}) });
         return cmsRequest<Pick<SiteDeployTrigger, "triggeredAt" | "revision">>(`${cmsApiPaths.deploy()}?${params}`, { cache: "no-store" });
       },
-      deploy(revision?: string, target?: PublishTarget) {
-        return cmsRequest<SiteDeployTrigger>(cmsApiPaths.deploy(), revision || target ? jsonInit({ revision, target }) : { method: "POST" });
+      branches(target) {
+        return cmsRequest<string[]>(`${publishingPath(target)}/branches`);
+      },
+      setBranch(target, branch, version) {
+        return cmsRequest<SitePublishing>(`${publishingPath(target)}/branches`, jsonInit({ branch, version }));
+      },
+      deploy(revision, target, version) {
+        return cmsRequest<SiteDeployTrigger>(cmsApiPaths.deploy(), revision || target ? jsonInit({ revision, target, version }) : { method: "POST" });
       },
       deployStatus(query: SiteDeployStatusQuery) {
         const params = new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === "string"));

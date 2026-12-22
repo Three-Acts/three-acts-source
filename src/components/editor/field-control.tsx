@@ -27,11 +27,14 @@ import { RichTextSkeleton } from "../rich-text/rich-text-skeleton";
 import { ReferenceControl } from "./reference-control";
 import { StructuredControl } from "./structured-control";
 import { MultiReferenceControl } from "./multi-reference-control";
+import { SlugRedirect } from "./slug-redirect";
 
 const READ_ONLY_FIELD_HINT = "Set by the site";
 
 /** The site URL a slug is published under, e.g. "threeacts.dev/examples/". */
 function slugUrlPrefix(field: SlugField, siteOrigin: string | undefined) {
+  // Older schemas supply a URL prefix even for a retired redirect path.
+  if (field.key === "sourcePath") return undefined;
   return field.urlPrefix && siteOrigin !== undefined
     ? `${siteOrigin}${field.urlPrefix.replace(/^(?:https?:\/\/)?[^/]+/i, "") || "/"}`
     : field.urlPrefix;
@@ -85,6 +88,8 @@ export type FieldControlProps = {
   error?: string;
   /** Slug fields: the value is still generated from the title (record never live, slug not edited by hand). */
   slugFromTitle?: boolean;
+  slugSaved?: boolean;
+  linkedRedirect?: boolean;
   /** Slug fields: records in other collections pointing at the saved slug — it can't change while they do. */
   references?: readonly ReferenceUse[];
 };
@@ -177,7 +182,7 @@ export function FieldControl(props: FieldControlProps) {
   // (`readOnly`, e.g. form submissions) or because this specific field is
   // (`isReadOnlyField`, e.g. an order's total — editors may still change its
   // status even though the money fields are set by checkout).
-  const fieldReadOnly = readOnly || isReadOnlyField(field);
+  const fieldReadOnly = props.linkedRedirect || readOnly || isReadOnlyField(field);
 
   if (field.type === "reference" && field.cardinality === "multiple") return <MultiReferenceControl error={error} field={field} onChange={next => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} value={String(value)} />;
   if (field.cardinality === "multiple" || field.type === "object") return <StructuredControl {...props} readOnly={fieldReadOnly} />;
@@ -398,7 +403,7 @@ export function FieldControl(props: FieldControlProps) {
     const isSyntheticRecordId =
       field.type === "readonly" && /id/i.test(field.key) && (field.key === "id" || field.storageType !== "uuid");
     const shown = value || (isSyntheticRecordId ? recordId : "");
-    const hint = readOnlyHint(field, fields);
+    const hint = props.linkedRedirect ? "Managed by the linked item’s slug" : readOnlyHint(field, fields);
     const computed = isComputedField(field);
     const HintIcon = computed ? CalculatorIcon : LockIcon;
     const slugPrefix = field.type === "slug" && shown ? slugUrlPrefix(field as SlugField, siteOrigin) : undefined;
@@ -412,7 +417,7 @@ export function FieldControl(props: FieldControlProps) {
               // Room for the trailing hint icon inside the control. Read-only
               // values are 28 like an input (Input State=Read-only); a
               // calculated one is 32 (ComputedNumber); text is a 76 textarea.
-              "min-w-0 whitespace-pre-wrap pr-8",
+              "min-w-0 whitespace-pre-wrap wrap-anywhere pr-8",
               computed ? "min-h-control" : "min-h-control-sm",
               field.type === "textarea" && "min-h-19 items-start py-1.5",
               // Mono is for identifiers, not for every read-only value — a
@@ -426,6 +431,9 @@ export function FieldControl(props: FieldControlProps) {
           <ReadOnlyHint className={cn("absolute right-2.5", field.type === "textarea" ? "top-2.5" : "top-1/2 -translate-y-1/2")} hint={hint} icon={HintIcon} />
         </div>
         {slugPrefix ? <SlugPreview prefix={slugPrefix} slug={String(shown)} /> : null}
+        {props.linkedRedirect && field.key === "targetUrl" && (
+          <p className="m-0 text-ui text-cms-subtle">The linked item’s slug controls both paths. This redirect takes effect when the new slug is published. To choose different paths, delete this rule and add a manual redirect.</p>
+        )}
       </FormField>
     );
   }
@@ -487,6 +495,9 @@ export function FieldControl(props: FieldControlProps) {
     const liveSlug = liveValue;
     const liveSlugChanged = typeof liveSlug === "string" && liveSlug !== "" && liveSlug !== String(value);
     const lockedByReferences = Boolean(references?.length);
+    // Article aliases are stored with the working copy. Only offer a separate
+    // linked rule for records without that built-in redirect control.
+    const articleAliases = props.collectionId === "articles" && fields?.some(({ key }) => key === "previousSlugs");
     const helpId = `${uploadId}-help`;
     const referenceUsesId = `${uploadId}-reference-uses`;
     const slugLabel = lockedByReferences ? <>{field.label}<LockIcon aria-hidden="true" className="text-cms-subtle" size={12} /></> : field.label;
@@ -502,8 +513,17 @@ export function FieldControl(props: FieldControlProps) {
         />
         {slugFromTitle && String(value) !== "" ? <p className="m-0 text-ui text-cms-subtle">Generated from the title — edit to override.</p> : null}
         {lockedByReferences ? <p className="m-0 text-ui text-cms-subtle" id={referenceUsesId}>This slug is in use. Manage its references in Relations below.</p> : null}
-        {liveSlugChanged && !(props.collectionId === "articles" && fields?.some(({ key }) => key === "previousSlugs")) ? (
-          // Static text (it names the live URL, not the one being typed) so it is announced once.
+        {liveSlugChanged && !articleAliases && props.collectionId && field.key === "slug" && slugField.urlPrefix && !lockedByReferences ? (
+          <SlugRedirect
+            collectionId={props.collectionId}
+            key={JSON.stringify([props.collectionId, recordId, liveSlug])}
+            liveSlug={liveSlug}
+            prefix={slugField.urlPrefix}
+            recordId={recordId}
+            saved={Boolean(props.slugSaved)}
+            slug={String(value)}
+          />
+        ) : liveSlugChanged && !articleAliases ? (
           <div className="flex items-start gap-2 rounded-cms border border-cms-line-strong bg-cms-raised px-2.5 py-2 text-ui text-cms-text" role="status">
             <WarningIcon aria-hidden="true" className="mt-0.5 shrink-0 text-cms-draft" size={13} />
             <p className="m-0 min-w-0">

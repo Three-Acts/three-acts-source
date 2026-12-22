@@ -8,12 +8,17 @@ import {
   canSignIn,
   changeMemberRole,
   checkLogo,
+  conflict,
   createProject,
   createSite,
   createWorkspace,
   deleteWorkspace,
   directoryView,
   findPersonByEmail,
+  findWorkspace,
+  forbidden,
+  invalid,
+  notFound,
   invitationPreviewView,
   inviteMember,
   inviteTeammate,
@@ -36,6 +41,7 @@ import {
   updateSettings,
   updateTeammate,
   updateWorkspace,
+  workspaceCapabilities,
   workspaceDetailView,
   type AgencyDocument,
   type Command,
@@ -119,6 +125,15 @@ async function settle<T>(work: () => T, latency = LATENCY_MS): Promise<T> {
   }
 }
 
+type MockWorkspace = AgencyDocument["workspaces"][number];
+
+function detachSite(workspace: MockWorkspace, site: MockWorkspace["sites"][number]) {
+  if (workspace.projects?.some(project => project.key === site.slug)) {
+    throw conflict("address_taken", `Move ${site.name} to another project first. Its site key is already used by a project.`, "projectKey");
+  }
+  delete site.projectKey;
+}
+
 function randomId(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`;
 }
@@ -182,6 +197,17 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     commit(applied.doc);
     return applied.result;
   };
+  // The pinned authoring package predates the move and delete-project commands.
+  // Use the same permission check and atomic command transaction for both.
+  const editProjects = (key: string, edit: (workspace: MockWorkspace) => void) => settle(() => {
+    run((draft, context) => {
+      const workspace = findWorkspace(draft, key);
+      if (!workspace) throw notFound("This workspace no longer exists.");
+      if (!workspaceCapabilities(draft, context.actorId, workspace).manageSites) throw forbidden();
+      edit(workspace);
+    }, {});
+    return workspaceDetailView(doc, actor(), key);
+  });
   const sent = (invitation: Invitation): InvitationSent => storage()?.getItem(DELIVERY_KEY) === "link"
     ? { invitationId: invitation.id, delivery: "link", link: mockLink(invitation) }
     : { invitationId: invitation.id, delivery: "email" };
@@ -252,6 +278,20 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     createSite: (key, input) => settle(() => {
       run(createSite, { key, ...input });
       return workspaceDetailView(doc, actor(), key);
+    }),
+    deleteProject: (key, projectKey) => editProjects(key, workspace => {
+      if (!workspace.projects?.some(project => project.key === projectKey)) throw notFound("This project no longer exists.");
+      workspace.projects = workspace.projects.filter(project => project.key !== projectKey);
+      for (const site of workspace.sites) {
+        if (site.projectKey === projectKey) detachSite(workspace, site);
+      }
+    }),
+    moveSite: (key, siteSlug, projectKey) => editProjects(key, workspace => {
+      const site = workspace.sites.find(item => item.slug === siteSlug);
+      if (!site) throw notFound("This site no longer exists.");
+      if (projectKey === null) return detachSite(workspace, site);
+      if (!workspace.projects?.some(project => project.key === projectKey)) throw invalid("projectKey", "Choose a project in this workspace.");
+      site.projectKey = projectKey;
     }),
     removeSite: (key, siteSlug) => settle(() => {
       run(removeSite, { key, siteSlug });

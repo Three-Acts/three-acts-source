@@ -168,18 +168,17 @@ export function SubmissionPane() {
             ) : null}
           </DetailList>
         </Section>
+        <Layout.Footer
+          className="gap-3"
+          end={manager ? (
+            <Button onClick={() => setConfirmingDelete(true)} variant="danger-subtle">
+              <TrashIcon aria-hidden="true" size={13} />
+              Delete
+            </Button>
+          ) : null}
+          start={<p className="m-0 min-w-0 truncate text-ui text-cms-subtle">{submissionSourceNote(formName)}</p>}
+        />
       </ScrollArea>
-
-      <Layout.Footer
-        className="gap-3"
-        end={manager ? (
-          <Button onClick={() => setConfirmingDelete(true)} variant="danger-subtle">
-            <TrashIcon aria-hidden="true" size={13} />
-            Delete
-          </Button>
-        ) : null}
-        start={<p className="m-0 min-w-0 truncate text-ui text-cms-subtle">{submissionSourceNote(formName)}</p>}
-      />
 
       <ConfirmDialog
         confirmLabel="Delete submission"

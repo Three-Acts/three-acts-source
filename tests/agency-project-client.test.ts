@@ -25,11 +25,43 @@ test("Source sends project mutations and optional site association through the w
   assert.equal(await agency.createSite("cedar-house", { name: "New Site", slug: "new-site", projectKey: "retail" }), workspace);
   await agency.createSite("cedar-house", { name: "Blog", slug: "blog" });
 
+  assert.equal(await agency.moveSite("cedar-house", "blog", "retail"), workspace);
+  await agency.moveSite("cedar-house", "blog", null);
+  assert.equal(await agency.deleteProject("cedar-house", "retail"), workspace);
   assert.deepEqual(requests, [
     { path: "/cms/agency/workspaces/cedar-house/projects", method: "POST", body: { name: "Retail", slug: "retail" } },
     { path: "/cms/agency/workspaces/cedar-house/projects/retail", method: "PATCH", body: { name: "Retail Group" } },
     { path: "/cms/agency/workspaces/cedar-house/sites", method: "POST", body: { name: "New Site", slug: "new-site", projectKey: "retail" } },
-    { path: "/cms/agency/workspaces/cedar-house/sites", method: "POST", body: { name: "Blog", slug: "blog" } }
+    { path: "/cms/agency/workspaces/cedar-house/sites", method: "POST", body: { name: "Blog", slug: "blog" } },
+    { path: "/cms/agency/workspaces/cedar-house/sites/blog/project", method: "PATCH", body: { projectKey: "retail" } },
+    { path: "/cms/agency/workspaces/cedar-house/sites/blog/project", method: "PATCH", body: { projectKey: null } },
+    { path: "/cms/agency/workspaces/cedar-house/projects/retail", method: "DELETE", body: undefined }
+  ]);
+});
+
+test("moving a managed site leaves provisioning consent and hosting details separate", async () => {
+  const calls: unknown[] = [];
+  const site = {
+    name: "Catalog", slug: "catalog", projectKey: "retail",
+    hosting: { state: "ready", stagingUrl: "https://catalog-staging.vercel.app" },
+    previewImageUrl: "https://catalog.vercel.app/three-acts-thumbnail.jpg"
+  };
+  const agency = createRestAgencyClient(async <T>(path: `/${string}`, init?: RequestInit) => {
+    calls.push([path, init?.method, JSON.parse(String(init?.body))]);
+    return { sites: [site] } as T;
+  });
+  const input = { name: "Catalog", slug: "catalog", projectKey: "shop", confirm: true, visibility: "public" } as const;
+  await agency.availability?.("cedar-house", "catalog", "shop");
+  await agency.createSite("cedar-house", input);
+  await agency.retrySetup?.("cedar-house", "catalog");
+  const moved = await agency.moveSite("cedar-house", "catalog", "retail");
+  assert.deepEqual(moved.sites, [site]);
+  const base = "/cms/agency/workspaces/cedar-house/sites";
+  assert.deepEqual(calls, [
+    [base + "/availability", "POST", { slug: "catalog", projectKey: "shop" }],
+    [base, "POST", input],
+    [base + "/catalog/provision", "POST", { confirm: true }],
+    [base + "/catalog/project", "PATCH", { projectKey: "retail" }]
   ]);
 });
 

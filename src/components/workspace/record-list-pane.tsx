@@ -1,7 +1,8 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
+import { sitePath } from "../../lib/table-values";
 import { singularize } from "../../lib/format";
 import { canCreate, getRecordTitle, hasPublishWorkflow } from "../../lib/records";
 import { BareIconButton, columnHeaderClass, currentRowBarClass, insetFocusRing, Bar, ScrollArea, StatusBadge, statusSummary, Tooltip } from "../atoms";
@@ -25,10 +26,15 @@ type RecordListPaneProps = {
 // at the row's end, the full status in a tooltip on hover or focus, and an
 // accessible description, so the button's name stays the title.
 export function RecordListPane({ collection, onCreate, onSelectRecord, records, selectedRecordId, title = collection.label }: RecordListPaneProps) {
+  const redirects = collection.id === "redirect-rules";
   const columnLabel = collection.listColumns[0]?.label ?? "Name";
   const newLabel = `New ${singularize(collection.label)}`;
   const publishable = hasPublishWorkflow(collection);
   const idPrefix = useId();
+  const selectedRow = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selectedRow.current?.scrollIntoView({ block: "nearest" });
+  }, [selectedRecordId]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -46,12 +52,13 @@ export function RecordListPane({ collection, onCreate, onSelectRecord, records, 
         start={<h1 className="m-0 min-w-0 truncate text-title font-semibold text-cms-text">{title}</h1>}
       />
       <div className={cn(columnHeaderClass, "flex justify-between px-3")}>
-        <span>{columnLabel}</span>
+        <span>{redirects ? "Source → Target" : columnLabel}</span>
         {publishable ? <span>Status</span> : null}
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <ul aria-label={`${collection.label} records`} className="m-0 list-none p-0">
           {records.map((record) => {
+            const rowTitle = redirects && record.values.sourcePath ? sitePath(String(record.values.sourcePath)) : getRecordTitle(collection, record);
             const selected = record.id === selectedRecordId;
             const statusId = `${idPrefix}-${record.id}-status`;
             const summary = publishable ? statusSummary(record.publishStatus, Boolean(record.liveValues)) : "";
@@ -65,9 +72,17 @@ export function RecordListPane({ collection, onCreate, onSelectRecord, records, 
                   insetFocusRing
                 )}
                 onClick={() => onSelectRecord(record.id)}
+                ref={selected ? selectedRow : undefined}
                 type="button"
               >
-                <span className="min-w-0 flex-1 truncate">{getRecordTitle(collection, record)}</span>
+                {redirects ? (
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <span className="truncate text-cms-text" title={rowTitle}>{rowTitle}</span>
+                    <span className="truncate font-normal text-cms-muted" title={String(record.values.targetUrl || "")}>
+                      → {String(record.values.targetUrl || "No target")}
+                    </span>
+                  </span>
+                ) : <span className="min-w-0 flex-1 truncate">{rowTitle}</span>}
                 {collection.id === "form-submissions" && record.values.unread === "yes" ? <span className="font-medium text-cms-text">Unread</span> : null}
                 {publishable ? (
                   // One line-height tall, so the glyph centres on the title's first line.

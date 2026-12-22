@@ -2,7 +2,7 @@
 // screens and by keyboard.
 // - UXF-09 (1440×1000): typing after scrolling past the caret
 //   brings the caret into view below the sticky toolbar, never under it.
-// - UXF-03 (1440×1000): the Preview can be reached and scrolled by keyboard —
+// - UXF-03 (1440×1000): the editor body can be reached and scrolled by keyboard —
 //   Tab reaches the scroll region with a visible focus ring, PageDown/End scroll.
 // One long fixture article is created through the API and deleted afterwards.
 async page => {
@@ -111,9 +111,9 @@ async page => {
     const bar = await toolbarBox(p);
     check(caret !== null && bar.bottom > 0 && caret >= bar.bottom && caret < 1000, `1440x1000: after typing, the caret (y ${caret}) is on-screen below the sticky toolbar (bottom ${bar.bottom})`);
 
-    await p.getByRole('tab', { name: 'Preview', exact: true }).click();
-    await p.getByRole('heading', { name: 'Section 59' }).waitFor();
-    await p.waitForTimeout(300);
+    const editor = p.locator('#record-editor');
+    await editor.locator('[data-scroll-viewport]').first().evaluate(el => { el.scrollTop = 0; });
+    await editor.locator('header button:enabled').last().focus();
     const stops = [];
     let region = null;
     for (let index = 0; index < 3 && !region; index++) {
@@ -128,18 +128,18 @@ async page => {
       stops.push(stop);
       if (stop.scrolls) region = stop;
     }
-    check(Boolean(region), `Tab from the Preview tab reaches the scrolling preview (${stops.map(stop => `${stop.tag}${stop.role ? `[${stop.role}]` : ''}`).join(' → ')})`);
+    check(Boolean(region), `Tab from editor actions reaches the scrolling form (${stops.map(stop => `${stop.tag}${stop.role ? `[${stop.role}]` : ''}`).join(' → ')})`);
     check(stops.every(stop => stop.ring), 'every Tab stop on the way shows a visible focus ring');
     const before = await p.evaluate(() => document.activeElement.scrollTop);
     await p.keyboard.press('PageDown');
     await p.waitForTimeout(400);
     const afterPageDown = await p.evaluate(() => document.activeElement.scrollTop);
-    check(afterPageDown > before, `PageDown scrolls the preview (${before} → ${afterPageDown})`);
+    check(afterPageDown > before, `PageDown scrolls the form (${before} → ${afterPageDown})`);
     await p.keyboard.press('End');
     await p.waitForTimeout(400);
     const atEnd = await p.evaluate(() => { const el = document.activeElement; return el.scrollTop + el.clientHeight >= el.scrollHeight - 4; });
-    check(Boolean(region) && atEnd, 'End scrolls the preview to its end');
-    await p.screenshot({ path: `${env.out}/loop4-preview-keyboard.png` });
+    check(Boolean(region) && atEnd, 'End scrolls the form to its end');
+    await p.screenshot({ path: `${env.out}/loop4-editor-keyboard.png` });
     if (failures.length) throw new Error(`${failures.length} failed:\n${results.join('\n')}`);
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results };
   } catch (error) {

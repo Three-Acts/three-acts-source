@@ -1,7 +1,7 @@
-import type { CmsCollection, CmsCollectionSummary, CmsRecord, CmsRecordValue, CollectionMode } from "../cms/types";
+import type { CmsCollection, CmsRecord, CmsRecordValue, CollectionMode } from "../cms/types";
 import { canCreateRecords, recordSourceFor } from "../cms/types";
 
-export function getRecordTitle(collection: CmsCollectionSummary, record: CmsRecord) {
+export function getRecordTitle(collection: CmsCollection, record: CmsRecord) {
   const titleKey = collection.titleField ?? "name";
   // A brand-new or imported record can have an empty title; show a readable
   // placeholder rather than a blank cell or a raw UUID.

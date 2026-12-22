@@ -1,9 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createApiClient } from "@three-acts/sdk";
 import { collectionRegistry } from "@three-acts/authoring/cms";
 import type { CmsCollection, CmsRecord } from "../src/cms/types.ts";
 import { assetMeta, detailsMeta, formatBytes, isAcceptedAssetFile, mediaTypeOf, toAsset, typeLabel, viewAssets } from "../src/components/assets/asset-files.ts";
-import { assetUseSources, describeUses, findAssetUses, loadAssetUses } from "../src/components/assets/asset-uses.ts";
+import { assetUseSources, describeUses, findAssetUses, loadAssetUses, loadSiteAssetUses } from "../src/components/assets/asset-uses.ts";
 
 function record(id: string, values: CmsRecord["values"], createdAt = "2026-12-01T10:00:00.000Z"): CmsRecord {
   return { id, values, status: "draft", createdAt, modifiedAt: createdAt } as CmsRecord;
@@ -137,4 +138,49 @@ describe("asset uses", () => {
     assert.equal(result.complete, false);
     assert.deepEqual(result.uses.map(({ recordTitle }) => recordTitle), ["Workshop"]);
   });
+});
+
+it("checks JSON-LD cache variants without confusing similarly named assets", () => {
+  const collection = collectionRegistry.find(item => item.id === "site-settings")!;
+  const url = "https://cdn.example/uploads/hero.jpg";
+  const page = record("settings", { schemaMarkup: JSON.stringify({ image: url + ".old" }) });
+  page.liveValues = { schemaMarkup: JSON.stringify({ image: url + "?v=2" }) };
+  const uses = findAssetUses(collection, [page], [url + "#full"]);
+  assert.deepEqual(uses.map(use => [use.fieldPath, use.snapshot]), [["schemaMarkup", "published"]]);
+});
+
+it("marks partial lookup results incomplete even when the server returns a successful first page", async () => {
+  const partial = { async listRecords() { return { records: [], total: 2 }; } };
+  const lookup = await loadAssetUses(partial, collectionRegistry, ["/demo.jpg"]);
+  assert.equal(lookup.complete, false);
+});
+
+it("sends only scoped library IDs and retains confirmed staging and live uses on a later batch failure", async () => {
+  const ids = Array.from({ length: 101 }, (_, index) => String(index));
+  const requested: string[][] = [];
+  const use = {
+    assetUrl: "/previous.jpg", collectionId: "articles", collectionLabel: "Articles", recordId: "intro",
+    recordTitle: "Intro", fieldPath: "coverImage", fieldLabel: "Cover"
+  };
+  const client = createApiClient({
+    baseUrl: "https://api.example.test/api",
+    fetch: async (url, init) => {
+      assert.equal(String(url), "https://api.example.test/api/cms/media/uses");
+      assert.equal(init?.method, "POST");
+      const body = JSON.parse(String(init?.body));
+      assert.deepEqual(Object.keys(body), ["ids"]);
+      requested.push(body.ids);
+      if (requested.length === 2) throw new Error("Disconnected");
+      return Response.json({ ok: true, data: { complete: true, uses: [
+        { ...use, snapshot: "working", working: true, live: true },
+        { ...use, snapshot: "staging" }
+      ] } });
+    }
+  });
+  const result = await loadSiteAssetUses(client.apiFetch, collectionRegistry, ids, new AbortController().signal);
+  assert.deepEqual(requested, [ids.slice(0, 100), ids.slice(100)]);
+  assert.equal(result.complete, false);
+  assert.deepEqual(result.uses.map(({ snapshot, working, live }) => [snapshot, working, live]), [
+    ["working", true, true], ["staging", false, false]
+  ]);
 });
