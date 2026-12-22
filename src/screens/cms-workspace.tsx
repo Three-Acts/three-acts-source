@@ -455,6 +455,10 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         setPreview(null);
         setStagingPreview(preview);
       }} renderTopBar={renderTopBar} target={preview.target} /> : renderTopBar()}
+      {/* A shop that is switched off has no Orders area, but its last payments may still need someone. */}
+      {operations === true && !features.includes("commerce") && !preview ? (
+        <Suspense fallback={null}><PaymentRecovery quiet /></Suspense>
+      ) : null}
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
