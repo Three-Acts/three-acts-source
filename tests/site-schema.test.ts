@@ -64,6 +64,13 @@ test("problems name the collection or field to fix", () => {
   assert.deepEqual(Object.keys(problems), ["custom-a.a", "custom-a.b", "custom-a.c", "custom-a.d", "custom-b"]);
 });
 
+test("a form's saved questions aren't checked again until they're renamed", () => {
+  const form = { id: "custom-a", label: "Quote", fields: [{ key: "x", label: "Size", type: "text" as const }, { key: "y", label: "size", type: "text" as const }] };
+  assert.deepEqual(formProblems({ ...form, enabled: false }, [form]), {});
+  assert.deepEqual(Object.keys(formProblems(form, [])), ["y"]);
+  assert.deepEqual(Object.keys(formProblems({ ...form, fields: [...form.fields, { key: "z", label: "Size", type: "text" }] }, [form])), ["z"]);
+});
+
 test("a saved definition can grow and be renamed, never retyped or cut", () => {
   const change = (fields: SchemaCollection["fields"]) => schemaChangeProblem([team], [{ ...team, fields }]);
   assert.equal(change([{ ...team.fields[0], label: "Portrait" }, { key: "bio", label: "Bio", type: "textarea" }]), undefined);

@@ -41,6 +41,23 @@ export function labelProblem(label: string, what = "name"): string | undefined {
   if (/[\p{Cc}\u2028\u2029]/u.test(label)) return "Use a single line.";
 }
 
+const sameName = (label: string) => label.trim().toLowerCase();
+
+/** Whether a name was added or changed. Saved names may predate a rule, so they're left alone until someone edits them. */
+export const isRenamed = (label: string, saved: { label: string } | undefined) => !saved || sameName(label) !== sameName(saved.label);
+
+/** The new or renamed entries whose name is already used. */
+export function repeatedNames<Entry extends { label: string }>(entries: readonly Entry[], renamed: (entry: Entry) => boolean, reserved: readonly string[] = []): Set<Entry> {
+  const taken = new Set([...reserved, ...entries.filter((entry) => !renamed(entry)).map(({ label }) => sameName(label))]);
+  return new Set(entries.filter((entry) => {
+    if (!renamed(entry)) return false;
+    const name = sameName(entry.label);
+    const repeated = taken.has(name);
+    taken.add(name);
+    return repeated;
+  }));
+}
+
 export function choicesProblem(choices: readonly Choice[] | undefined): string | undefined {
   if (!choices?.length) return "Add at least one choice.";
   if (choices.length > MAX_CHOICES) return `Use up to ${MAX_CHOICES} choices.`;

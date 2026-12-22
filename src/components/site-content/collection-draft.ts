@@ -43,8 +43,7 @@ export function applyDraft(draft: CollectionDraft, collections: readonly SchemaC
   const id = draft.id || newCollectionId(draft.label, collections);
   const saved: SchemaCollection = { id, label: draft.label.trim(), fields: keyedFields(draft.fields.map(toField), newFieldKey) };
   const next = draft.id ? collections.map((collection) => collection.id === id ? saved : collection) : [...collections, saved];
-  // Names are compared in order, so this collection goes last to be the one that's told it repeats another.
-  const found = schemaProblems([...next.filter((collection) => collection !== saved), saved]);
+  const found = schemaProblems(next, collections);
   const problems: Record<string, string> = found[id] ? { label: found[id] } : {};
   saved.fields.forEach(({ key }, index) => {
     const problem = found[`${id}.${key}`];

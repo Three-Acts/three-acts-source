@@ -76,7 +76,7 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
         authorize(key, siteSlug, "manageSites");
         const current = mockSiteContent().forms;
         if (expectedVersion !== current.version) throw conflict("forms_changed", "Reload the form settings before editing.");
-        const problem = definitions && definitionsProblem(definitions);
+        const problem = definitions && definitionsProblem(definitions, current.definitions);
         if (problem) throw invalid("definitions", problem);
         const refusal = recipients && recipientsProblem(recipients);
         if (refusal) throw invalid(refusal.field, refusal.message);
