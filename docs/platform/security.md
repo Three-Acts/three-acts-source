@@ -18,7 +18,7 @@ Send the immutable workspace key in `X-Workspace` and the site slug in `X-Site`.
 - Shopper account endpoints and order history are scoped to the active shopper and their site. An explicitly approved project can resolve certain operations through its designated owner. Each requester site still validates its own session. A stale or wrong-site session cannot supply access.
 - Public content APIs expose published snapshots. A static build can embed public content and media references. Keep drafts, orders, private files, entitlements and session material out of generated assets and public caches.
 
-Use a per-request server SDK client and carry only the current request's session. Store provider credentials, service keys, session-signing secrets and deployment hooks in the API environment. Keep credentials, tokens, personal information and storage links out of analytics and diagnostics. [HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md) · [Session implementation](https://github.com/Three-Acts/three-acts-api/blob/main/src/services/auth/sessions.ts)
+Use a per-request server SDK client and carry only the current request's session. Store provider credentials, service keys, session-signing secrets and deployment hooks in the API environment. Payment keys stay in each website's own Vercel project. Keep credentials, tokens, personal information and storage links out of analytics and diagnostics. [HTTP contract](https://github.com/Three-Acts/three-acts-api/blob/main/docs/http-contract.md) · [Session implementation](https://github.com/Three-Acts/three-acts-api/blob/main/src/services/auth/sessions.ts)
 
 ## Form submission access
 

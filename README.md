@@ -2,7 +2,7 @@
 
 Source is the shared management app for Three Acts and authorised clients. Staff and client editors sign in, open a workspace and website they can access, then manage its content, settings, publishing and enabled operational areas.
 
-The repository root is the standalone React and Vite application. Three Acts API owns access control, data, deployment orchestration and provider credentials. Source uses the Three Acts SDK for transport and sessions, and the API-maintained authoring package for collection definitions and types. Three Acts Web is the Astro template for client websites. [API](https://github.com/Three-Acts/three-acts-api) · [SDK](https://github.com/Three-Acts/three-acts-sdk) · [Web](https://github.com/Three-Acts/three-acts-web)
+The repository root is the standalone React and Vite application. Three Acts API owns access control, data, deployment orchestration and provider credentials. Payments are the exception: each website sets up its own provider in code and keeps the keys in its Vercel project. Source uses the Three Acts SDK for transport and sessions, and the API-maintained authoring package for collection definitions and types. Three Acts Web is the Astro template for client websites. [API](https://github.com/Three-Acts/three-acts-api) · [SDK](https://github.com/Three-Acts/three-acts-sdk) · [Web](https://github.com/Three-Acts/three-acts-web)
 
 ## Run Source locally
 

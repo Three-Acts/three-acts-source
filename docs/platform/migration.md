@@ -12,7 +12,7 @@ Before retiring the duplicate, compare the last remote refs and metadata to the 
 
 ## Verify release revisions and dependencies
 
-Record the API revision that owns the wire sources, the SDK source and versioned artifact, and the Source and Web candidate heads. Run the dependency bootstrap for both consumers and verify the lockfile digests from clean checkouts. Record the root application builds, the existing enquiry contract checks, browser parity and the cross-repository workflows. Keep site credentials and provider configuration in the API environment.
+Record the API revision that owns the wire sources, the SDK source and versioned artifact, and the Source and Web candidate heads. Run the dependency bootstrap for both consumers and verify the lockfile digests from clean checkouts. Record the root application builds, the existing enquiry contract checks, browser parity and the cross-repository workflows. Keep site credentials and provider configuration in the API environment, and payment keys in each website's own Vercel project.
 
 Source builds from its repository root. The shared API also builds from its root, with one dispatcher for hosted and local serving. The enquiry contract remains available through the shared dispatcher. The established enquiry hostname retains its health behavior. Use the platform health route for internal platform monitoring. [API routes and setup](https://github.com/Three-Acts/three-acts-api)
 
