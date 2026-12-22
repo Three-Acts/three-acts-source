@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { NavItem } from "../atoms";
 import type { CmsCollectionSummary } from "../../cms/types";
 import * as SitePanel from "../site/site-panel";
@@ -8,6 +9,8 @@ export type CollectionGroup = {
 };
 
 type CollectionSidebarProps = {
+  /** A control in the panel's header, such as editing the collections themselves. */
+  action?: ReactNode;
   activeCollectionId: string;
   groups: CollectionGroup[];
   isLoading: boolean;
@@ -17,9 +20,9 @@ type CollectionSidebarProps = {
 };
 
 /** A collection area's panel: the collections by group, with their counts. */
-export function CollectionSidebar({ activeCollectionId, groups, isLoading, onSelectCollection, title = "Collections" }: CollectionSidebarProps) {
+export function CollectionSidebar({ action, activeCollectionId, groups, isLoading, onSelectCollection, title = "Collections" }: CollectionSidebarProps) {
   return (
-    <SitePanel.Root label={`${title}: collections`} title={title}>
+    <SitePanel.Root action={action} label={`${title}: collections`} title={title}>
       {isLoading ? <SitePanel.Message>Loading collections…</SitePanel.Message> : null}
       {groups.map((group) => (
         <SitePanel.Group key={group.group} title={group.group}>

@@ -26,9 +26,8 @@ export type SchemaField = {
 };
 export type SchemaCollection = { id: string; label: string; fields: SchemaField[] };
 export type SiteSchema = { version: number; collections: SchemaCollection[] };
-export type SchemaRemoval = { expectedVersion: number; collectionId: string } & (
-  { kind: "collection" } | { kind: "field"; fieldKey: string }
-);
+export type SchemaRemovalTarget = { collectionId: string } & ({ kind: "collection" } | { kind: "field"; fieldKey: string });
+export type SchemaRemoval = SchemaRemovalTarget & { expectedVersion: number };
 
 export const MAX_COLLECTIONS = 16;
 export const MAX_FIELDS = 24;

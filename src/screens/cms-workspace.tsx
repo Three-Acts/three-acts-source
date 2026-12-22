@@ -13,7 +13,7 @@ import { canDeleteEditorRecord } from "../lib/order-editor";
 import { canCreate, hasPublishWorkflow } from "../lib/records";
 import { describeDeleteImpact, isReferencedCollection, loadReferenceUses, recordReferenceUses } from "../lib/reference-uses";
 import { DeleteRecordsDialog } from "../components/editor/delete-records-dialog";
-import { useCmsBackend, useCmsConnection } from "../cms/backend-context";
+import { useCmsBackend, useCmsConnection, useSiteAdministration } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
 import { Button, ConfirmDialog, focusRing, NavItem, ToastProvider, useToast, ViewportBarrier } from "../components/atoms";
 import { CollectionSidebar, RecordListPane, Toolbar, RecordTable } from "../components/workspace";
@@ -35,6 +35,7 @@ const CollectionImport = lazy(() => import("../components/import/collection-impo
 const EditorPane = lazy(() => import("./editor-pane"));
 const AssetsView = lazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
 const SubmissionPane = lazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
+const CollectionsDialog = lazy(() => import("../components/site-content/collections-dialog"));
 const FormBuilder = lazy(() => import("../components/forms/form-builder"));
 const PaymentRecovery = lazy(() => import("../components/finance/payment-recovery").then((module) => ({ default: module.PaymentRecovery })));
 const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
@@ -178,6 +179,9 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
     features.includes("forms") && areaFromHash(window.location.hash) === "forms" ? "forms" : openingArea(availableAreas)
   );
   const requestedSubmission = useRef(/^#forms\/([a-f0-9-]{36})$/i.exec(window.location.hash)?.[1]);
+  const [editingCollections, setEditingCollections] = useState(false);
+  const administration = useSiteAdministration();
+  const editCollections = administration?.manageCollections ? () => guard(() => setEditingCollections(true)) : undefined;
   const [preview, setPreview] = useState<{ target?: PreviewTarget } | null>(null);
   const [selectedSettingsId, setSelectedSettingsId] = useState<string | null>(null);
   const [preparingPreview, setPreparingPreview] = useState(false);
@@ -441,7 +445,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
-        {collectionView && !collectionStatus && !emptyCms ? <Sidebar area={area} /> : null}
+        {collectionView && !collectionStatus && !emptyCms ? <Sidebar area={area} onEditCollections={editCollections} /> : null}
 
         {collectionStatus ? (
           <main className="grid flex-1 place-items-center p-8 text-center">
@@ -529,11 +533,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           <main className="grid flex-1 place-items-center p-8 text-center">
             <div className="w-full max-w-lg">
               <EmptyState
-                action={<Button onClick={() => {
+                action={editCollections ? <Button onClick={editCollections} variant="primary">Create a collection</Button> : <Button onClick={() => {
                   setRetrying(true);
                   void actions.collections.refresh().finally(() => setRetrying(false));
                 }}>Refresh collections</Button>}
-                description="Collections will appear here when they’re added to this website."
+                description={editCollections ? "A collection holds one kind of content, such as team members or events." : "Collections will appear here when they’re added to this website."}
                 icon="rail-database"
                 title="No collections yet"
               />
@@ -541,7 +545,15 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         )}
       </div>
-
+      {editingCollections && administration ? (
+        <Suspense fallback={null}>
+          <CollectionsDialog
+            content={administration.content}
+            onClose={() => setEditingCollections(false)}
+            onSaved={(opened) => void actions.collections.refresh().then(() => { if (opened) actions.collections.select(opened); })}
+          />
+        </Suspense>
+      ) : null}
     </div>
     </SitePublishingProvider>
   );
@@ -709,12 +721,12 @@ const selectActiveId = (view: CollectionsView) => view.activeId;
 const selectCollectionsLoading = (view: CollectionsView) => view.isLoading;
 
 /** A collection area's panel: its collections by group. */
-function Sidebar({ area }: { area: CollectionArea }) {
+function Sidebar({ area, onEditCollections }: { area: CollectionArea; onEditCollections?: () => void }) {
   if (area === "forms") return <FormsSidebar />;
-  return <CollectionsSidebar area={area} />;
+  return <CollectionsSidebar area={area} onEdit={area === "cms" ? onEditCollections : undefined} />;
 }
 
-function CollectionsSidebar({ area }: { area: Exclude<CollectionArea, "forms"> }) {
+function CollectionsSidebar({ area, onEdit }: { area: Exclude<CollectionArea, "forms">; onEdit?: () => void }) {
   const { guard } = useNavigationGuard();
   const { collections } = useWorkspaceActions();
   const groups = areaGroups(area, useCollections(selectGroups));
@@ -722,6 +734,7 @@ function CollectionsSidebar({ area }: { area: Exclude<CollectionArea, "forms"> }
   const isLoading = useCollections(selectCollectionsLoading);
   return (
     <CollectionSidebar
+      action={onEdit ? <Button aria-label="Edit collections" onClick={onEdit} variant="ghost">Edit</Button> : undefined}
       activeCollectionId={activeId}
       groups={groups}
       isLoading={isLoading}
