@@ -13,6 +13,7 @@ import type {
   WorkspaceRole,
   WorkspaceView
 } from "@three-acts/authoring/agency";
+import type { SiteConfig, SiteConfigPatch } from "./site-config";
 import { readFileAsBase64 } from "../lib/read-file";
 
 export type SiteAvailability = {
@@ -24,6 +25,9 @@ export type SiteInput = {
   name: string; slug: string; siteUrl?: string; projectKey?: string;
   confirm?: boolean; visibility?: SiteAvailability["visibility"];
 };
+export type DuplicateSiteInput = Pick<SiteInput, "name" | "slug" | "confirm" | "visibility">;
+/** What a site on the shared CMS supports. The API refuses to save anything else. */
+export const SHARED_SITE_FEATURES: readonly SiteFeature[] = ["forms", "analytics"];
 export type EditorAccess = { projects: string[]; sites: string[] };
 export type WorkspaceInvitation = { email: string; role: WorkspaceRole; access?: EditorAccess };
 export type SettingsPatch = Partial<{ name: string; replyTo: string; teamDomains: string[]; clientsCanInvite: boolean }>;
@@ -69,7 +73,16 @@ export interface AgencyClient {
   retrySetup?(key: string, slug: string): Promise<WorkspaceView>;
   createSite(key: string, input: SiteInput): Promise<WorkspaceView>;
   moveSite(key: string, siteSlug: string, projectKey: string | null): Promise<WorkspaceView>;
-  removeSite(key: string, siteSlug: string): Promise<WorkspaceView>;
+  updateSite(key: string, siteSlug: string, patch: { name?: string; siteUrl?: string | null }): Promise<WorkspaceView>;
+  /** Copies the setup, never content, media, addresses or keys. */
+  duplicateSite(key: string, siteSlug: string, input: DuplicateSiteInput): Promise<WorkspaceView>;
+  /** Takes the site out of Source and keeps everything for `restoreSite`. The public website stays online. */
+  archiveSite(key: string, siteSlug: string): Promise<WorkspaceView>;
+  restoreSite(key: string, siteSlug: string): Promise<WorkspaceView>;
+  siteConfig(key: string, siteSlug: string, signal?: AbortSignal): Promise<SiteConfig>;
+  updateSiteConfig(key: string, siteSlug: string, patch: SiteConfigPatch): Promise<SiteConfig>;
+  /** Whether the site is on the shared CMS, which supports fewer features. */
+  sharedSite(key: string, siteSlug: string, signal?: AbortSignal): Promise<boolean>;
   siteFeatures(key: string, siteSlug: string, signal?: AbortSignal): Promise<SiteFeatureSettings>;
   updateSiteFeatures(key: string, siteSlug: string, features: readonly SiteFeature[] | null): Promise<SiteFeatureSettings>;
 
@@ -109,6 +122,8 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     apiFetch<T>(`/cms/agency/${path}`, body === undefined ? { method } : { method, body: JSON.stringify(body) });
   const invitation = <T>(body: Record<string, unknown>) => apiFetch<T>("/auth/invitation", { method: "POST", body: JSON.stringify(body) });
 
+  const site = (key: string, slug: string) => `workspaces/${segment(key)}/sites/${segment(slug)}`;
+
   return {
     me: () => call("GET", "me"),
     settings: () => call("GET", "settings"),
@@ -140,7 +155,20 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     retrySetup: (key, slug) => call("POST", `workspaces/${segment(key)}/sites/${segment(slug)}/provision`, { confirm: true }),
     createSite: (key, input) => call("POST", `workspaces/${segment(key)}/sites`, input),
     moveSite: (key, siteSlug, projectKey) => call("PATCH", `workspaces/${segment(key)}/sites/${segment(siteSlug)}/project`, { projectKey }),
-    removeSite: (key, siteSlug) => call("DELETE", `workspaces/${segment(key)}/sites/${segment(siteSlug)}`),
+    updateSite: (key, siteSlug, patch) => call("PATCH", site(key, siteSlug), patch),
+    duplicateSite: (key, siteSlug, input) => call("POST", `${site(key, siteSlug)}/duplicate`, input),
+    archiveSite: (key, siteSlug) => call("DELETE", site(key, siteSlug)),
+    restoreSite: (key, siteSlug) => call("POST", `${site(key, siteSlug)}/restore`),
+    siteConfig: (key, siteSlug, signal) => apiFetch<SiteConfig>(`/cms/agency/${site(key, siteSlug)}/config`, { method: "GET", signal }),
+    updateSiteConfig: (key, siteSlug, patch) => call("PATCH", `${site(key, siteSlug)}/config`, patch),
+    // No response says where a site is hosted. Only shared sites have usage limits.
+    sharedSite: (key, siteSlug, signal) => apiFetch<unknown>(`/cms/agency/${site(key, siteSlug)}/usage`, { method: "GET", signal }).then(
+      () => true,
+      (error: unknown) => {
+        if (error instanceof ApiRequestError && error.status === 404) return false;
+        throw error;
+      }
+    ),
     siteFeatures: (key, siteSlug, signal) => apiFetch<unknown>(siteApiPaths.agencyFeatures(key, siteSlug), { method: "GET", signal })
       .then(readSiteFeatureSettings),
     updateSiteFeatures: (key, siteSlug, features) => apiFetch<unknown>(siteApiPaths.agencyFeatures(key, siteSlug), {

@@ -259,7 +259,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
 
   async function removeSite(target: DirectoryWorkspace, site: ClientSite) {
     try {
-      replace(await agency.removeSite(target.key, site.slug));
+      replace(await agency.archiveSite(target.key, site.slug));
       settled(`${site.name} couldn’t be removed`);
       toast.push({ tone: "success", title: `${site.name} removed`, duration: 5000 });
     } catch (error) {

@@ -14,7 +14,7 @@ export const apiFetch: ApiFetch = (path, init) => {
   if (isEditorLocked() && !path.startsWith("/auth/") && path !== "/cms/workspaces") {
     return Promise.reject(new ApiRequestError("api", "unauthorized", "Sign in to continue editing.", 401));
   }
-  const provisioning = init?.method === "POST" && /^\/cms\/agency\/workspaces\/[^/]+\/sites(\/availability|\/[^/]+\/provision)?$/.test(path);
+  const provisioning = init?.method === "POST" && /^\/cms\/agency\/workspaces\/[^/]+\/sites(\/availability|\/[^/]+\/(provision|duplicate))?$/.test(path);
   return (provisioning ? setup : client).apiFetch(path, init);
 };
 
