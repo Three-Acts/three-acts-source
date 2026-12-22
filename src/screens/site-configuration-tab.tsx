@@ -29,6 +29,7 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
   const [dirty, setDirty] = useState<Partial<Record<ConfigSection, boolean>>>({});
   const [leaving, setLeaving] = useState<() => void>();
   const [versions] = useState(configVersions);
+  const [restarts, setRestarts] = useState<Record<ConfigSection, number>>({ shop: 0, payments: 0, email: 0 });
   const agencyAdmin = capabilities.delete;
 
   useEffect(() => {
@@ -69,10 +70,15 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
     setState({ status: "ready", config: { ...saved, affectedPayments: undefined } });
     return saved;
   }
-  /** Loads the latest without leaving the page, so unsaved edits in the other sections stay. */
-  async function reload() {
+  /**
+   * Loads the latest without leaving the page, so unsaved edits in the other sections stay.
+   * Sections without any start again, or an old draft would read as an edit to the new settings.
+   */
+  async function reload(reloading: ConfigSection) {
     const config = await agency.siteConfig(key, site.slug);
+    const unedited = versions.unedited(reloading);
     versions.received(config);
+    setRestarts((current) => ({ ...current, ...Object.fromEntries(unedited.map((section) => [section, current[section] + 1])) }));
     setState({ status: "ready", config });
   }
   const onDirty = useMemo(() => Object.fromEntries(CONFIG_SECTIONS.map((section) => [section, (value: boolean) => {
@@ -88,7 +94,7 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
   const back = workspacePath(workspace.slug);
   const config = state.status === "ready" ? state.config : undefined;
   const props = (section: ConfigSection) => ({
-    onDirty: onDirty[section], onReload: reload, onSaved, save: (changes: ConfigChanges) => save(section, changes)
+    onDirty: onDirty[section], onReload: () => reload(section), onSaved, save: (changes: ConfigChanges) => save(section, changes)
   });
   return (
     <>
@@ -109,9 +115,9 @@ export default function SiteConfigurationTab({ agency, navigate, onLeaveGuard, s
         ]} />
       ) : (
         <div className="flex flex-col">
-          <ShopPricingSection config={config} {...props("shop")} />
-          {config.providers ? <PaymentsSection config={config} {...props("payments")} /> : null}
-          {config.source.email ? <EmailSenderSection config={config} {...props("email")} /> : null}
+          <ShopPricingSection config={config} key={`shop-${restarts.shop}`} {...props("shop")} />
+          {config.providers ? <PaymentsSection config={config} key={`payments-${restarts.payments}`} {...props("payments")} /> : null}
+          {config.source.email ? <EmailSenderSection config={config} key={`email-${restarts.email}`} {...props("email")} /> : null}
         </div>
       )}
       <ConfirmDialog

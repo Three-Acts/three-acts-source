@@ -43,6 +43,14 @@ test("edits to a section someone else changed never overwrite that change", () =
   assert.equal(versions.expected("payments"), 5);
 });
 
+test("a reload starts the other sections again unless they have unsaved edits", () => {
+  const versions = editing("shop", "payments");
+  assert.deepEqual(versions.unedited("payments"), ["email"]);
+  // A saved section can still hold a draft that matches what was saved.
+  versions.editing("shop", false);
+  assert.deepEqual(versions.unedited("payments"), ["shop", "email"]);
+});
+
 test("a section’s own save doesn’t hold back the edits beside it", () => {
   const versions = editing("shop", "payments");
   versions.received(paused, "payments");
