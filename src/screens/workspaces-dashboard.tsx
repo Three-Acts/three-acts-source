@@ -58,7 +58,7 @@ const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
 const SiteConfigurationTab = lazy(() => import("./site-configuration-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
-export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true } };
+export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true; manageCollections?: boolean } };
 
 export type WorkspaceDirectory =
   /** `me` is set when the agency store is on: roles, notifications and management. A retry keeps it while the list reloads. */

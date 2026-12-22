@@ -66,7 +66,7 @@ export function suspendManagement(directory: WorkspaceDirectory): WorkspaceDirec
     },
     workspaces: directory.workspaces.map((workspace) => ({
       ...workspace,
-      capabilities: { ...workspace.capabilities, manageSites: false, manageMembers: false, invite: false, editSettings: false, delete: false }
+      capabilities: { ...workspace.capabilities, manageCollections: false, manageSites: false, manageMembers: false, invite: false, editSettings: false, delete: false }
     }))
   };
 }
