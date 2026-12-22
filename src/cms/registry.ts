@@ -9,7 +9,12 @@ const siteControls: CmsField[] = [
   { key: "hideLlmsTxt", type: "boolean", label: "Disable llms.txt", helpText: "Omit the public guide to indexable pages. This file helps AI tools discover content and does not enforce crawler access." }
 ];
 
-export const collectionRegistry = pinned.map(collection => collection.id !== "site-settings" ? collection : {
+const added: Record<string, CmsField[]> = {
+  "site-settings": siteControls,
+  orders: [{ key: "testPayment", type: "boolean", label: "Test payment", readOnly: true, helpText: "Paid in the provider’s test mode. No money was taken, and sales totals leave it out." }]
+};
+
+export const collectionRegistry = pinned.map(collection => !added[collection.id] ? collection : {
   ...collection,
-  fields: [...collection.fields, ...siteControls.filter(field => !collection.fields.some(({ key }) => key === field.key))]
+  fields: [...collection.fields, ...added[collection.id].filter(field => !collection.fields.some(({ key }) => key === field.key))]
 });

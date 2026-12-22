@@ -5,6 +5,7 @@ import { articlePageSize, type ArticlePage } from "../../workspace/article-pages
 import { cn } from "../../lib/class-names";
 import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
 import { formatDateTime } from "../../lib/format";
+import { isTestPayment } from "../../lib/order-editor";
 import { getRecordTitle, sourceDescription } from "../../lib/records";
 import { formatCellMoney, formatCellNumber, selectOptionLabel, sitePath } from "../../lib/table-values";
 import { useReferenceLabels, type ReferenceLabels } from "../../hooks/use-reference-labels";
@@ -363,6 +364,8 @@ function renderColumnValue(collection: CmsCollectionSummary, record: CmsRecord, 
 
   if (valueType === "badge") {
     const label = selectOptionLabel(field, value);
+    // Said first, so a narrow column never cuts it off. The tone isn't the success of real money.
+    if (label && key === "paymentStatus" && isTestPayment(collection.id, record)) return <StatusBadge label={`Test · ${label}`} tone="neutral" />;
     return label ? <StatusBadge label={label} tone={column.tones?.[String(value)] ?? "neutral"} /> : null;
   }
 

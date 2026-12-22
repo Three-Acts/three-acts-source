@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CmsField, CmsRecord } from "../src/cms/types";
-import { canDeleteEditorRecord, orderEditorFields, orderRefundSummary } from "../src/lib/order-editor";
+import { markSampleTestPayment } from "../src/cms/mock-test-payment";
+import { canDeleteEditorRecord, isTestPayment, orderEditorFields, orderRefundSummary } from "../src/lib/order-editor";
 
 const trackingNumber = { key: "trackingNumber", type: "text", label: "Tracking number" } as const;
 const paymentAttemptId = { key: "paymentAttemptId", type: "readonly", label: "Payment attempt ID" } as const;
@@ -72,4 +73,26 @@ test("verified refunds lock the returned amount and show remaining payment witho
   assert.match(returned?.helpText ?? "", /Net paid ZAR 9\.07/);
   assert.equal(field("paymentStatus", "refunded")?.readOnly, true);
   assert.equal(field("status", "refunded")?.readOnly, true);
+});
+
+test("only a test payment shows the test field, and customer totals say it’s left out", () => {
+  const testPayment = { key: "testPayment", type: "boolean", label: "Test payment", readOnly: true } as const;
+  const shown = (record: CmsRecord) => orderEditorFields("orders", [...fields, testPayment], undefined, undefined, false, isTestPayment("orders", record))
+    .findIndex(({ key }) => key === "testPayment");
+  assert.equal(shown(order({ testPayment: true })), 0, "it comes first");
+  assert.equal(shown(order()), -1);
+  assert.equal(isTestPayment("customers", order({ testPayment: true })), false);
+  const [total] = orderEditorFields("customers", [{ key: "lifetimeValue", type: "number", label: "Lifetime value", helpText: "Sum of paid orders." }]);
+  assert.equal(total.helpText, "Sum of paid orders. Test payments aren’t counted.");
+});
+
+test("the sample test payment stays out of its customer’s totals", () => {
+  const paid = (id: string, placedAt: string, total: number): CmsRecord => ({ ...order({ paymentStatus: "paid", placedAt, total, customerEmail: "a@shop.example" }), id });
+  const records = {
+    orders: [paid("old", "2026-01-01T00:00:00.000Z", 10.1), paid("new", "2026-02-01T00:00:00.000Z", 20.2)],
+    customers: [order({ email: "a@shop.example", totalOrders: 2, lifetimeValue: 30.3 })]
+  };
+  markSampleTestPayment(records);
+  assert.deepEqual(records.orders.map(({ values }) => values.testPayment), [undefined, true]);
+  assert.deepEqual([records.customers[0].values.totalOrders, records.customers[0].values.lifetimeValue], [1, 10.1]);
 });

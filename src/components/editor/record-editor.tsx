@@ -9,7 +9,7 @@ import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
 import { inventoryGuidance } from "../../lib/product-inventory";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
-import { canDeleteEditorRecord, orderEditorFields, orderRefundSummary } from "../../lib/order-editor";
+import { canDeleteEditorRecord, isTestPayment, orderEditorFields, orderRefundSummary } from "../../lib/order-editor";
 import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
@@ -199,6 +199,7 @@ const selectRefundSummary = (view: RecordSessionView) => view.collection?.id ===
   : undefined;
 const selectDelivery = (view: RecordSessionView) =>
   view.collection?.id === "orders" && Boolean((view.lastSaved ?? view.record)?.values.billingName);
+const selectTestPayment = (view: RecordSessionView) => isTestPayment(view.collection?.id ?? "", view.lastSaved ?? view.record);
 const selectTitle = (view: RecordSessionView) => (view.collection && view.record ? getRecordTitle(view.collection, view.record) : "");
 // Autosave sessions serialise every save, so only uploads block actions there;
 // explicit-save sessions also wait for the save in flight.
@@ -890,12 +891,13 @@ export function Fields() {
   const savedOrderStatus = useEditor(selectProviderOrderStatus);
   const refundSummary = useEditor(selectRefundSummary);
   const delivery = useEditor(selectDelivery);
+  const testPayment = useEditor(selectTestPayment);
   const issue = useEditor(selectStatusIssue);
   const fieldErrors = useEditor(selectFieldErrors);
   const editorFields = useMemo(
-    () => collection ? orderEditorFields(collection.id, collection.fields, savedOrderStatus, refundSummary, delivery)
+    () => collection ? orderEditorFields(collection.id, collection.fields, savedOrderStatus, refundSummary, delivery, testPayment)
       .filter(({ key }) => collection.id !== "articles" || key !== "previousSlugs") : [],
-    [collection, savedOrderStatus, refundSummary, delivery]
+    [collection, savedOrderStatus, refundSummary, delivery, testPayment]
   );
   if (!collection || !hasRecord) return null;
   const editable = isEditable(collection);
