@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { SchemaMarkupField } from "./page-settings/fields";
 import { useCmsConnection, useSiteAdministration } from "../../cms/backend-context";
-import type { CmsField, ImageField } from "../../cms/types";
+import type { CmsField, CmsRecord, ImageField } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { checkAnalyticsId, isAnalyticsProvider, validateFieldValue } from "@three-acts/authoring/cms";
 import { formatDateTime } from "../../lib/format";
@@ -108,6 +108,17 @@ export function SiteSettingsView({
 
   useEffect(() => showSection(activeSection), [activeSection]);
 
+  // Read when a restore finishes, since someone may have started editing meanwhile.
+  const settingsDirty = useRef(isDirty);
+  useEffect(() => { settingsDirty.current = isDirty; }, [isDirty]);
+  function handleRestored(collectionId: string, record: CmsRecord) {
+    onSaved();
+    if (collectionId !== collection.id || settingsDirty.current) return;
+    // General still holds the values from before, and saving those would conflict.
+    load(record);
+    setLoadState("ready");
+  }
+
   function handleSectionChange(section: SettingsSection) {
     if (section === activeSection) return;
     // Returning to Redirects from the sidebar should show the list.
@@ -200,7 +211,7 @@ export function SiteSettingsView({
   if (section === "history" && administration) {
     return (
       <SiteSettingsLayout {...layoutProps}>
-        <SettingsShell title="Published versions"><PublishedVersions administration={administration} onOpenRecord={onOpenRecord} onRestored={onSaved} /></SettingsShell>
+        <SettingsShell title="Published versions"><PublishedVersions administration={administration} onOpenRecord={onOpenRecord} onRestored={handleRestored} /></SettingsShell>
       </SiteSettingsLayout>
     );
   }

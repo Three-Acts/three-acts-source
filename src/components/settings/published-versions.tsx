@@ -19,7 +19,8 @@ const items = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 type Props = {
   administration: Pick<SiteAdministration, "members">;
   onOpenRecord?: (collectionId: string, recordId: string) => void;
-  onRestored: () => void;
+  /** The restored item as it's saved now. */
+  onRestored: (collectionId: string, record: CmsRecord) => void;
 };
 
 /** Every publish of the site, to bring back an item as it was, including one that was deleted. */
@@ -114,7 +115,7 @@ function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
   client: Promise<SiteHistory>;
   onBack: () => void;
   onOpenRecord?: (collectionId: string, recordId: string) => void;
-  onRestored: () => void;
+  onRestored: Props["onRestored"];
   version: PublishedVersion;
 }) {
   const { backend: { data } } = useCmsConnection();
@@ -183,7 +184,7 @@ function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
         tone: "success", title: `Restored “${title(row)}”`, description: "Check it, then publish it to update your live site.", duration: 10_000,
         actions: onOpenRecord ? [{ label: "Open item", onClick: () => onOpenRecord(row.collection.id, restored.id) }] : undefined
       });
-      onRestored();
+      onRestored(row.collection.id, restored);
       // The restored item is now the current one. A deleted item comes back under a new ID, so it can't be added twice.
       setRows((current) => current?.map((entry) => entry === row ? { ...entry, current: restored, state: "same" } : entry));
     } catch (error) {
