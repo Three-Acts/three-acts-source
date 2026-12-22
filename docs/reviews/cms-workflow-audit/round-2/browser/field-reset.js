@@ -39,6 +39,8 @@ async page => {
     const name = page.getByRole('textbox', { name: 'Name', exact: true });
     const description = page.getByRole('textbox', { name: 'Description', exact: true });
     const changed = (label) => page.locator('[data-field-reset]').filter({ hasText: new RegExp(`^${label}$`) });
+    // A message on its way out is still on the page while it fades.
+    const message = page.locator('[data-cms-toast]:not([data-ending-style])').filter({ hasText: 'Description reset' });
     await name.waitFor();
     check(await page.locator('[data-field-reset]').count() === 0, 'a published item has no changed fields');
 
@@ -62,13 +64,12 @@ async page => {
     await until((record) => record.values.description === live.description && record.publishStatus === 'published', 'resetting the last change takes the item out of the queue');
     check(await page.locator('[data-field-reset]').count() === 0, 'no field is marked once the item matches the site');
 
-    await page.getByRole('dialog').filter({ hasText: 'Description reset' }).getByRole('button', { name: 'Undo', exact: true }).click();
+    await message.getByRole('button', { name: 'Undo', exact: true }).click();
     await until((record) => record.values.description === 'Draft description.' && record.publishStatus === 'queued_to_publish', 'Undo brings back the change and its place in the queue');
     check(await changed('Description').count() === 1, 'the undone field is marked again');
     await page.screenshot({ path: `${env.out}/${env.tag}-field-reset.png` });
 
     await changed('Description').click({ modifiers: ['Alt'] });
-    const message = page.getByRole('dialog').filter({ hasText: 'Description reset' });
     await message.waitFor();
     await until((record) => record.publishStatus === 'published', 'a second reset saves');
     check(await message.count() === 1, 'the message stays after the reset saves');
@@ -92,10 +93,19 @@ async page => {
     await until((record) => record.values.description === 'Finished typing.' && record.publishStatus === 'draft', 'the same change made by hand is a draft');
     await changed('Description').click({ modifiers: ['Alt'] });
     await until((record) => record.publishStatus === 'published', 'and can be reset');
-    await page.getByRole('dialog').filter({ hasText: 'Description reset' }).getByRole('button', { name: 'Undo', exact: true }).last().click();
+    await message.getByRole('button', { name: 'Undo', exact: true }).click();
     await until((record) => record.values.description === 'Finished typing.' && record.publishStatus === 'draft', 'Undo returns it to a draft, not to the queue');
     await page.waitForTimeout(1000);
     check((await stored()).publishStatus === 'draft', 'and it stays a draft');
+
+    // Leaving right after Undo keeps the item in the queue.
+    await page.getByRole('button', { name: 'Queue to publish', exact: true }).click();
+    await until((record) => record.publishStatus === 'queued_to_publish', 'the draft is queued once more');
+    await changed('Description').click({ modifiers: ['Alt'] });
+    await until((record) => record.publishStatus === 'published', 'and reset');
+    await message.getByRole('button', { name: 'Undo', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to table', exact: true }).first().click();
+    await until((record) => record.values.description === 'Finished typing.' && record.publishStatus === 'queued_to_publish', 'leaving right after Undo keeps the item queued');
     return { env: { cms: env.cms, api: env.api, tag: env.tag }, results };
   } finally {
     if (fixture && headers) await page.request.delete(`${base}/${fixture.id}`, { headers }).catch(() => {});
