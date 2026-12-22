@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { ApiFetch } from "@three-acts/sdk/auth";
 import { apiFetch as defaultApiFetch } from "../lib/api-client";
-import type { WorkspaceCapabilities } from "@three-acts/authoring/agency";
+import type { MembersView, WorkspaceCapabilities } from "@three-acts/authoring/agency";
 import type { AgencyClient } from "./agency-client";
 import type { SiteContentClient } from "./site-content-client";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
@@ -53,28 +53,37 @@ export type SiteAdministration = {
   /** Site administrators manage forms and see usage. */
   manageSite: boolean;
   content: OpenSite;
+  slug: string;
+  /** Who can open the workspace, to tell which form recipients may read answers. */
+  members: () => Promise<MembersView>;
 };
 
 /** What this person may set up for the open site, or null without the agency store. The API checks again. */
 export function useSiteAdministration(): SiteAdministration | null {
   const connection = useContext(CmsBackendContext);
-  const client = connection?.agency?.siteContent;
+  const agency = connection?.agency;
   const key = connection?.workspace?.key;
   const slug = connection?.site?.slug;
   const manageSite = connection?.capabilities?.manageSites ?? false;
   const manageCollections = connection?.capabilities?.manageCollections ?? connection?.capabilities?.delete ?? false;
-  return useMemo(() => client && key && slug ? {
-    manageCollections,
-    manageSite,
-    content: {
-      schema: () => client.schema(key, slug),
-      updateSchema: (version, collections) => client.updateSchema(key, slug, version, collections),
-      removeFromSchema: (removal) => client.removeFromSchema(key, slug, removal),
-      forms: () => client.forms(key, slug),
-      updateForms: (patch) => client.updateForms(key, slug, patch),
-      usage: () => client.usage(key, slug)
-    }
-  } : null, [client, key, manageCollections, manageSite, slug]);
+  return useMemo(() => {
+    if (!agency || !key || !slug) return null;
+    const client = agency.siteContent;
+    return {
+      manageCollections,
+      manageSite,
+      slug,
+      members: () => agency.members(key),
+      content: {
+        schema: () => client.schema(key, slug),
+        updateSchema: (version, collections) => client.updateSchema(key, slug, version, collections),
+        removeFromSchema: (removal) => client.removeFromSchema(key, slug, removal),
+        forms: () => client.forms(key, slug),
+        updateForms: (patch) => client.updateForms(key, slug, patch),
+        usage: () => client.usage(key, slug)
+      }
+    };
+  }, [agency, key, manageCollections, manageSite, slug]);
 }
 
 /** Standalone controls can still upload when no site library is mounted. */

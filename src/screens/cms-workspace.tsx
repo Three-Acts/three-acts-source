@@ -36,6 +36,7 @@ const EditorPane = lazy(() => import("./editor-pane"));
 const AssetsView = lazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
 const SubmissionPane = lazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
 const CollectionsDialog = lazy(() => import("../components/site-content/collections-dialog"));
+const FormsDialog = lazy(() => import("../components/site-content/forms-dialog"));
 const FormBuilder = lazy(() => import("../components/forms/form-builder"));
 const PaymentRecovery = lazy(() => import("../components/finance/payment-recovery").then((module) => ({ default: module.PaymentRecovery })));
 const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
@@ -179,9 +180,10 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
     features.includes("forms") && areaFromHash(window.location.hash) === "forms" ? "forms" : openingArea(availableAreas)
   );
   const requestedSubmission = useRef(/^#forms\/([a-f0-9-]{36})$/i.exec(window.location.hash)?.[1]);
-  const [editingCollections, setEditingCollections] = useState(false);
+  const [editingContent, setEditingContent] = useState<"collections" | "forms" | null>(null);
   const administration = useSiteAdministration();
-  const editCollections = administration?.manageCollections ? () => guard(() => setEditingCollections(true)) : undefined;
+  const editCollections = administration?.manageCollections ? () => guard(() => setEditingContent("collections")) : undefined;
+  const editForms = administration?.manageSite ? () => guard(() => setEditingContent("forms")) : undefined;
   const [preview, setPreview] = useState<{ target?: PreviewTarget } | null>(null);
   const [selectedSettingsId, setSelectedSettingsId] = useState<string | null>(null);
   const [preparingPreview, setPreparingPreview] = useState(false);
@@ -445,7 +447,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
-        {collectionView && !collectionStatus && !emptyCms ? <Sidebar area={area} onEditCollections={editCollections} /> : null}
+        {collectionView && !collectionStatus && !emptyCms ? <Sidebar area={area} onEdit={area === "cms" ? editCollections : area === "forms" ? editForms : undefined} /> : null}
 
         {collectionStatus ? (
           <main className="grid flex-1 place-items-center p-8 text-center">
@@ -545,13 +547,18 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         )}
       </div>
-      {editingCollections && administration ? (
+      {editingContent === "collections" && administration ? (
         <Suspense fallback={null}>
           <CollectionsDialog
             content={administration.content}
-            onClose={() => setEditingCollections(false)}
+            onClose={() => setEditingContent(null)}
             onSaved={(opened) => void actions.collections.refresh().then(() => { if (opened) actions.collections.select(opened); })}
           />
+        </Suspense>
+      ) : null}
+      {editingContent === "forms" && administration ? (
+        <Suspense fallback={null}>
+          <FormsDialog administration={administration} onClose={() => setEditingContent(null)} onSaved={() => void actions.collections.refresh()} />
         </Suspense>
       ) : null}
     </div>
@@ -721,9 +728,9 @@ const selectActiveId = (view: CollectionsView) => view.activeId;
 const selectCollectionsLoading = (view: CollectionsView) => view.isLoading;
 
 /** A collection area's panel: its collections by group. */
-function Sidebar({ area, onEditCollections }: { area: CollectionArea; onEditCollections?: () => void }) {
-  if (area === "forms") return <FormsSidebar />;
-  return <CollectionsSidebar area={area} onEdit={area === "cms" ? onEditCollections : undefined} />;
+function Sidebar({ area, onEdit }: { area: CollectionArea; onEdit?: () => void }) {
+  if (area === "forms") return <FormsSidebar onEdit={onEdit} />;
+  return <CollectionsSidebar area={area} onEdit={onEdit} />;
 }
 
 function CollectionsSidebar({ area, onEdit }: { area: Exclude<CollectionArea, "forms">; onEdit?: () => void }) {
@@ -749,7 +756,7 @@ function CollectionsSidebar({ area, onEdit }: { area: Exclude<CollectionArea, "f
 const selectListView = (view: RecordListView) => view;
 
 /** Forms' panel: every submission, then one row per form, with counts. */
-function FormsSidebar() {
+function FormsSidebar({ onEdit }: { onEdit?: () => void }) {
   const { guard } = useNavigationGuard();
   const { list, session } = useWorkspaceActions();
   const selectedRecordId = useRecordSession(selectSelectedId);
@@ -768,7 +775,7 @@ function FormsSidebar() {
     });
   };
   return (
-    <SitePanel.Root title="Form submissions">
+    <SitePanel.Root action={onEdit ? <Button aria-label="Edit forms" onClick={onEdit} variant="ghost">Edit</Button> : undefined} title="Form submissions">
       <SitePanel.List>
         <NavItem active={!fieldFilter} count={ready ? records.length : undefined} onSelect={() => open(null)}>
           All submissions{badge(unread.length)}
