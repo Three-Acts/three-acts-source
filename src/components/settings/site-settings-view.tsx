@@ -18,6 +18,7 @@ import * as SitePanel from "../site/site-panel";
 import { SETTINGS_SECTIONS, settingsSectionFromHash, type SettingsSection } from "../site/site-areas";
 import { FaviconPicker } from "./favicon-picker";
 import type { SettingsViewProps } from "./index";
+import { PublishedVersions } from "./published-versions";
 import { PublishingSettings } from "./publishing-settings";
 import { RedirectSettingsView } from "./redirect-settings-view";
 import { usageMeters } from "../../lib/usage";
@@ -70,9 +71,10 @@ export function SiteSettingsView({
   initialRedirectId,
   onDirtyChange,
   onSaved,
+  onOpenRecord,
   onSelectionChange,
   redirectCollection
-}: SettingsViewProps & { analyticsEnabled?: boolean; initialRedirectId?: string }) {
+}: SettingsViewProps & { onOpenRecord?: (collectionId: string, recordId: string) => void; analyticsEnabled?: boolean; initialRedirectId?: string }) {
   const { backend: { data }, site } = useCmsConnection();
   const siteName = site?.name;
   const administration = useSiteAdministration();
@@ -122,10 +124,10 @@ export function SiteSettingsView({
 
   // Kept for sites in the shared database, and shown to people who manage the site.
   const showUsage = usage.state !== "unavailable";
-  const section = activeSection === "usage" ? (showUsage ? activeSection : "general") : activeSection;
+  const section = activeSection === "history" || activeSection === "usage" ? (showUsage ? activeSection : "general") : activeSection;
   const layoutProps = {
     activeSection: section,
-    hidden: [...(redirectCollection ? [] : ["redirects"]), ...(showUsage && usage.state !== "unknown" ? [] : ["usage"])],
+    hidden: [...(redirectCollection ? [] : ["redirects"]), ...(showUsage && usage.state !== "unknown" ? [] : ["history", "usage"])],
     nearLimit: Boolean(usage.value && usageMeters(usage.value).some(({ level }) => level !== "ok")),
     onSectionChange: handleSectionChange,
     navigationGuard: (
@@ -191,6 +193,14 @@ export function SiteSettingsView({
     return (
       <SiteSettingsLayout {...layoutProps}>
         <SettingsShell title="Usage"><UsageSettings usage={usage} /></SettingsShell>
+      </SiteSettingsLayout>
+    );
+  }
+
+  if (section === "history" && administration) {
+    return (
+      <SiteSettingsLayout {...layoutProps}>
+        <SettingsShell title="Published versions"><PublishedVersions administration={administration} onOpenRecord={onOpenRecord} onRestored={onSaved} /></SettingsShell>
       </SiteSettingsLayout>
     );
   }

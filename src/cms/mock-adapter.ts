@@ -28,6 +28,7 @@ import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { restoreDigest } from "../lib/restore-operation";
 import { createMockPeople } from "./mock-people";
 import { createMockHistory } from "./mock-history";
+import { createMockSiteHistory } from "./mock-site-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
 import { assertNotScheduled } from "./mock-schedules";
 import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
@@ -616,6 +617,8 @@ const backend = {
         row.modifiedAt = new Date(Math.max(Date.now(), Date.parse(row.modifiedAt) + 1)).toISOString();
       }
 
+      siteHistory.capture();
+
       // Without a site to rebuild the new snapshot is live now; otherwise the READY deployment collects.
       const publishedAt = Date.now();
       markFileDeletionsPublished(publishedAt);
@@ -745,6 +748,27 @@ export const mockCmsBackend: CmsBackend = {
 
 const history = createMockHistory(getCollection, mockCmsBackend.data, assertRestorableMockAssets);
 export const mockVersionHistory = history.client;
+
+function liveItems() {
+  return mockRegistry().filter(hasPublishWorkflow).flatMap(({ id: collection }) => (records[collection] ?? []).flatMap((row) => {
+    const values = row.liveValues ?? (row.publishStatus === "published" ? row.values : null);
+    return values ? [{ collection, id: row.id, values }] : [];
+  }));
+}
+
+const siteHistory = createMockSiteHistory(liveItems, mockCmsBackend.data);
+export const mockSiteHistory = withMockFailures(siteHistory.client, "siteHistory.");
+{
+  // Two earlier publishes. Since the older one, an article was renamed and a testimonial deleted.
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString();
+  const items = structuredClone(liveItems());
+  const article = items.find(({ collection }) => collection === "articles");
+  if (article) article.values.title = `${article.values.title} (first version)`;
+  const testimonial = items.find(({ collection }) => collection === "testimonials");
+  if (testimonial) items.push({ ...testimonial, id: "testimonial-since-deleted", values: { ...testimonial.values, customerName: "Imani Clarke" } });
+  siteHistory.capture("person-cameron", day(9), items);
+  siteHistory.capture("person-cameron", day(1));
+}
 
 /** What the live site holds, as the publishing settings count it: published pages and every other published record. */
 function countPublished(): { records: number; pages: number } {

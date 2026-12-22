@@ -501,6 +501,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             ) : (
               <SiteSettingsView
                 analyticsEnabled={managesAnalytics !== false}
+                onOpenRecord={openWorkspaceRecord}
                 collection={settingsCollection}
                 initialRecordId={settingsEntry.recordId}
                 initialRedirectId={settingsEntry.redirectId}
