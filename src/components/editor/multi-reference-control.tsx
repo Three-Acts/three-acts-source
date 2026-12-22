@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { LinkSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { moveValue, parseMultipleValue, type CmsRecordValue, type ReferenceField } from "../../cms/types";
@@ -10,6 +10,8 @@ import { useReferenceChoices } from "./use-reference-choices";
 
 type MultiReferenceControlProps = {
   field: ReferenceField;
+  /** The visible label; the field's name by default. */
+  label?: ReactNode;
   value: CmsRecordValue;
   onChange: (value: string) => void;
   error?: string;
@@ -46,7 +48,7 @@ type PendingFocus = { kind: "remove"; index: number } | { kind: "add" };
  * Add opens a menu of the records not yet linked. Stored as a JSON array of
  * record IDs.
  */
-export function MultiReferenceControl({ error, field, onChange, readOnly, value }: MultiReferenceControlProps) {
+export function MultiReferenceControl({ error, field, label = field.label, onChange, readOnly, value }: MultiReferenceControlProps) {
   const parsed = useMemo(() => parseIds(value), [value]);
   const { choices, collectionLabel, error: loadError, loading, retry } = useReferenceChoices(field.collectionId);
   const ids = parsed.ids;
@@ -94,7 +96,7 @@ export function MultiReferenceControl({ error, field, onChange, readOnly, value 
 
   if (parsed.error) {
     return (
-      <FormField description={field.helpText} error={error} label={field.label} required={!readOnly && field.required}>
+      <FormField description={field.helpText} error={error} label={label} required={!readOnly && field.required}>
         <p className="m-0 text-ui text-cms-danger" role="alert">{parsed.error} The saved value was kept.</p>
       </FormField>
     );
@@ -131,7 +133,7 @@ export function MultiReferenceControl({ error, field, onChange, readOnly, value 
   );
 
   return (
-    <FormField description={field.helpText} error={error} label={field.label} required={!readOnly && field.required}>
+    <FormField description={field.helpText} error={error} label={label} required={!readOnly && field.required}>
       <span aria-live="polite" className="sr-only" role="status">{sortable.announcement}</span>
       <ListField
         actions={editable}

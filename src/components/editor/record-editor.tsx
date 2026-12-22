@@ -22,6 +22,7 @@ import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
+import { FieldLabel } from "./field-label";
 import { ArticleRedirect } from "./article-redirect";
 import { isManagedPath } from "../../cms/slug-redirect";
 import { groupEditorFields } from "./field-groups";
@@ -208,6 +209,8 @@ const selectBusy = (view: RecordSessionView) => view.uploadingField !== null || 
 const selectDiffersFromLive = (view: RecordSessionView) => view.differsFromLive;
 const selectIsSaving = (view: RecordSessionView) => view.isSaving;
 const selectPublishStatus = (view: RecordSessionView) => view.record?.publishStatus ?? null;
+/** The items editors write and publish. Orders, discounts and redirects share this editor but have no live version to compare with; page and site settings have their own screens. */
+const selectIsContentItem = (view: RecordSessionView) => (view.collection ? hasPublishWorkflow(view.collection) && !view.collection.settingsView : false);
 const selectHasLive = (view: RecordSessionView) => Boolean(view.record?.liveValues);
 const selectIsDirty = (view: RecordSessionView) => view.isDirty;
 const selectHasConflict = (view: RecordSessionView) => view.hasConflict;
@@ -944,6 +947,8 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const references = useEditor(
     useCallback((view: RecordSessionView) => (field.type === "slug" && view.collection && referencedValueFields(view.collection.id).includes(key) && view.referenceUses?.length ? view.referenceUses : null), [field.type, key])
   );
+  const isContentItem = useEditor(selectIsContentItem);
+  const label = useMemo(() => (isContentItem ? <FieldLabel field={field} /> : undefined), [field, isContentItem]);
   if (!recordId) return null;
   const control = (
     <MemoFieldControl
@@ -951,6 +956,7 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
       error={error}
       field={field}
       fields={fields}
+      label={label}
       onAssetUpload={actions.uploadAsset}
       onGalleryItemUpload={actions.uploadGalleryItem}
       onGalleryUpload={actions.uploadGallery}
