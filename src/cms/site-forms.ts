@@ -12,6 +12,8 @@ export type SiteFormSettings = {
   version: number;
   definitions: SiteFormDefinition[];
   recipients: FormRecipients;
+  /** Nothing is stored here, and the developer's own setting decides who is emailed. Saving any addresses replaces it for every form. */
+  environmentInbox?: true;
   /** Every form with stored submissions, whether or not it has a definition. */
   seen: SeenForm[];
 };

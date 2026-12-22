@@ -89,3 +89,15 @@ test("forms save definitions and recipients separately, and count what the site 
   assert.equal(usage.submissions, saved.seen.reduce((total, { count }) => total + count, 0));
   assert.ok(usage.records > 0 && usage.bytes > 0);
 });
+
+test("a developer's own address setting lasts until addresses are saved here", async () => {
+  const session = new Map([["three-acts:mock-form-inbox", "1"]]);
+  Object.assign(globalThis.window, { sessionStorage: { getItem: (key: string) => session.get(key) ?? null, setItem: (key: string, value: string) => session.set(key, value) } });
+  const before = await owner.forms(...site);
+  assert.deepEqual([before.environmentInbox, before.recipients], [true, { default: [], forms: {} }]);
+  const renamed = await owner.updateForms(...site, { expectedVersion: before.version, definitions: [{ id: "custom-visit", label: "Visit", fields: [] }] });
+  assert.equal(renamed.environmentInbox, true);
+  const saved = await owner.updateForms(...site, { expectedVersion: renamed.version, recipients: { default: ["a@b.co"], forms: {} } });
+  assert.equal("environmentInbox" in saved, false);
+  session.clear();
+});
