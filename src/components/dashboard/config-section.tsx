@@ -42,13 +42,19 @@ export function ConfigNote({ children }: { children: ReactNode }) {
   );
 }
 
-export function SaveFailure({ failure, onReload }: { failure?: { message: string; changed?: boolean }; onReload: () => void }) {
+export function SaveFailure({ busy, failure, onReload }: { busy: boolean; failure?: { message: string; changed?: boolean }; onReload: () => void }) {
   return (
     <div className="empty:hidden" role="alert">
       {failure ? (
         <div className="flex w-140 max-w-full flex-wrap items-center gap-3 text-ui text-cms-danger">
           <span className="min-w-0 flex-1 basis-60">{failure.message}</span>
-          {failure.changed ? <Button onClick={onReload}>Reload settings</Button> : null}
+          {failure.changed ? (
+            <Button disabled={busy} onClick={(event) => {
+              // As with Cancel changes, the button goes away with the message.
+              event.currentTarget.form?.focus({ preventScroll: true });
+              onReload();
+            }}>Reload settings</Button>
+          ) : null}
         </div>
       ) : null}
     </div>

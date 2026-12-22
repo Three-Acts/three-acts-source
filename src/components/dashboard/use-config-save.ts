@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { SiteConfig, SiteConfigPatch } from "../../cms/site-config";
+import { refusalMessage } from "./action-toasts";
 import { configFailure, type ConfigErrors } from "./site-config-text";
 
 export type ConfigChanges = Omit<SiteConfigPatch, "expectedVersion">;
@@ -9,8 +10,8 @@ export type ConfigSectionProps = {
   save: SaveConfig;
   /** Reports unsaved changes, so leaving the page asks first. */
   onDirty: (dirty: boolean) => void;
-  /** Loads the latest settings after someone else changed them. */
-  onReload: () => void;
+  /** Loads the latest settings after someone else changed them. Rejects when they can’t load. */
+  onReload: () => Promise<void>;
   onSaved: (title: string, description?: string) => void;
 };
 
@@ -18,7 +19,7 @@ export type ConfigSectionProps = {
 export const configField = "mb-0 w-140 max-w-full";
 
 /** Saving one section: its own errors, so a problem in one never blocks another. */
-export function useConfigSave({ onDirty, save }: Pick<ConfigSectionProps, "onDirty" | "save">, dirty: boolean, fields: readonly string[]) {
+export function useConfigSave({ onDirty, onReload, save }: Pick<ConfigSectionProps, "onDirty" | "onReload" | "save">, dirty: boolean, fields: readonly string[]) {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<ConfigErrors>({});
   const [failure, setFailure] = useState<{ message: string; changed?: boolean }>();
@@ -49,10 +50,28 @@ export function useConfigSave({ onDirty, save }: Pick<ConfigSectionProps, "onDir
     }
   }
 
+  /** Swaps this section’s edits for the latest settings. When those can’t load, the edits stay and it can be tried again. */
+  async function reload(reset: () => void) {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      await onReload();
+      reset();
+      setErrors({});
+      setFailure(undefined);
+    } catch (error) {
+      setFailure({ message: refusalMessage(error) ?? "The latest settings couldn’t load. Check your connection and try again.", changed: true });
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
   function clear(...names: string[]) {
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !names.includes(name))));
     setFailure((current) => current?.changed ? current : undefined);
   }
 
-  return { busy, errors, failure, setErrors, run, clear };
+  return { busy, errors, failure, setErrors, run, reload, clear };
 }

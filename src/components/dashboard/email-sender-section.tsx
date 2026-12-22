@@ -8,7 +8,7 @@ import { emailDraft, emailFromDraft, validateEmail, type EmailDraft, type KeyRow
 const FIELDS = ["email.from", "email.replyTo", `secrets.${EMAIL_KEY}`];
 
 /** Who emails from this site come from, and optionally the site's own Resend account. */
-export function EmailSenderSection({ config, onReload, onSaved, ...props }: ConfigSectionProps) {
+export function EmailSenderSection({ config, onSaved, ...props }: ConfigSectionProps) {
   const stored = config.source.email === "stored";
   const saved = emailDraft(stored ? config.email : null);
   const [edited, setEdited] = useState<EmailDraft>();
@@ -93,7 +93,7 @@ export function EmailSenderSection({ config, onReload, onSaved, ...props }: Conf
             {cannotSaveKeys ? null : <Button disabled={form.busy} onClick={() => setEnteringKey(true)}>{source === "stored" ? "Replace key" : "Use the site’s own account"}</Button>}
           </div>
         )}
-        <SaveFailure failure={form.failure} onReload={onReload} />
+        <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(reset)} />
         <div className="flex flex-wrap gap-2">
           <Button disabled={!dirty || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save email sender"}</Button>
           {dirty || enteringKey ? <CancelChanges disabled={form.busy} onCancel={() => { reset(); form.clear(...Object.keys(form.errors)); }} />

@@ -21,7 +21,7 @@ function usePassed(time: number | undefined): boolean {
 }
 
 /** Provider, test or live, methods and keys. What could strand a payment in progress is locked until payments are paused. */
-export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigSectionProps) {
+export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProps) {
   const providers = config.providers ?? [];
   const payments = config.payments ?? undefined;
   const saved = paymentsDraft(payments, providers);
@@ -171,7 +171,7 @@ export function PaymentsSection({ config, onReload, onSaved, ...props }: ConfigS
             ))}
           </div>
         ) : null}
-        <SaveFailure failure={form.failure} onReload={onReload} />
+        <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(reset)} />
         <div className="flex gap-2">
           <Button disabled={(payments ? !dirty : noKeys && cannotSaveKeys) || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save payments"}</Button>
           {dirty || replacing.length ? <CancelChanges disabled={form.busy} onCancel={() => { reset(); form.clear(...Object.keys(form.errors)); }} /> : null}

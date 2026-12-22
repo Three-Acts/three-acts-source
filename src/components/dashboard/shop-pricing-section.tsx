@@ -14,7 +14,7 @@ function freeOverCopy(value: string): string {
 }
 
 /** Currency, VAT and delivery fees. */
-export function ShopPricingSection({ config, onReload, onSaved, ...props }: ConfigSectionProps) {
+export function ShopPricingSection({ config, onSaved, ...props }: ConfigSectionProps) {
   const saved = shopDraft(config.shop);
   const [edited, setEdited] = useState<ShopDraft>();
   const draft = edited ?? saved;
@@ -93,7 +93,7 @@ export function ShopPricingSection({ config, onReload, onSaved, ...props }: Conf
           {draft.keepFees ? <Button disabled={form.busy} onClick={() => edit({ keepFees: false })}>Stop charging it</Button> : null}
         </div>
       ) : null}
-      <SaveFailure failure={form.failure} onReload={onReload} />
+      <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(() => setEdited(undefined))} />
       <div><Button disabled={!dirty || form.busy} type="submit" variant="primary">{form.busy ? "Saving…" : "Save shop pricing"}</Button></div>
     </ConfigForm>
   );
