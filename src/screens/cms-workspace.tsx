@@ -282,8 +282,13 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const handlePublished = useCallback(() => {
     void actions.list.refresh();
     void actions.collections.refresh();
-    if (!isSettingsDirty) setSettingsEntry(({ revision }) => ({ revision: revision + 1, recordId: selectedSettingsId ?? undefined }));
-  }, [actions, isSettingsDirty, selectedSettingsId]);
+    // Site settings stay on the page they show. Pages need theirs named.
+    if (!isSettingsDirty) setSettingsEntry(({ revision }) => ({ revision: revision + 1, recordId: area === "pages" ? selectedSettingsId ?? undefined : undefined }));
+  }, [actions, area, isSettingsDirty, selectedSettingsId]);
+  const handleRestored = useCallback(() => {
+    void actions.list.refresh();
+    void actions.collections.refresh();
+  }, [actions]);
 
   // A link to an area (`#ecommerce`) lands on one of its collections once they load.
   useEffect(() => {
@@ -507,15 +512,16 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             ) : (
               <SiteSettingsView
                 analyticsEnabled={managesAnalytics !== false}
-                onOpenRecord={openWorkspaceRecord}
                 collection={settingsCollection}
                 initialRecordId={settingsEntry.recordId}
                 initialRedirectId={settingsEntry.redirectId}
                 key={`${settingsCollection.id}-${settingsEntry.revision}`}
                 onDirtyChange={setSettingsDirty}
+                onRestored={handleRestored}
                 onSaved={actions.collections.refresh}
                 onSelectionChange={setSelectedSettingsId}
                 redirectCollection={redirectRulesCollection}
+                sells={features.includes("commerce")}
               />
             )}
             </Suspense>

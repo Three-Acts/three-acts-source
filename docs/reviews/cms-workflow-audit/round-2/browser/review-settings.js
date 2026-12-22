@@ -60,7 +60,7 @@ async page => {
       const guard = p.getByRole('alertdialog');
       const guarded = await guard.waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
       check(guarded, 'leaving dirty site settings asks first');
-      if (guarded) await guard.getByRole('button', { name: 'Cancel', exact: true }).click();
+      if (guarded) await guard.getByRole('button', { name: 'Keep editing', exact: true }).click();
       check(await handle.inputValue() === '@qa_review', 'Cancel keeps the site edit');
       const isPut = r => r.url().includes('/collections/site-settings/records/') && r.request().method() === 'PUT';
       const [early] = await Promise.all([p.waitForResponse(isPut, { timeout: 2500 }).catch(() => null), p.keyboard.press('ControlOrMeta+s')]);
@@ -127,7 +127,7 @@ async page => {
       // Delete the first redirect from the list.
       await p.getByRole('button', { name: 'Back to table', exact: true }).first().click().catch(() => {});
       const guard = p.getByRole('alertdialog');
-      if (await guard.isVisible().catch(() => false)) await guard.getByRole('button', { name: 'Discard', exact: true }).click();
+      if (await guard.isVisible().catch(() => false)) await guard.getByRole('button', { name: 'Discard changes', exact: true }).click();
       const grid = p.getByRole('grid').first();
       await grid.waitFor();
       await grid.getByRole('row').filter({ hasText: `qa-review-old-${stamp}` }).first().click();
@@ -187,7 +187,7 @@ async page => {
       const guard = p.getByRole('alertdialog');
       const guarded = await guard.waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
       check(guarded, 'switching page with unsaved SEO asks first');
-      if (guarded) await guard.getByRole('button', { name: 'Cancel', exact: true }).click();
+      if (guarded) await guard.getByRole('button', { name: 'Keep editing', exact: true }).click();
       check(await meta.inputValue() === `QA review SEO ${stamp}`, 'Cancel keeps the page edit');
       await p.reload();
       note(`browser reload with unsaved page SEO: beforeunload prompts=${dialogs.filter(d => d === 'beforeunload').length}`);

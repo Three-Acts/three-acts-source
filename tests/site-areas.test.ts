@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { collectionRegistry } from "@three-acts/authoring/cms";
 import type { CmsCollectionSummary, CmsDataAdapter, CmsStorageAdapter } from "../src/cms/types.ts";
-import { SITE_AREAS, areaFromHash, areaGroups, collectionArea, isAreaEmpty, landingCollection, recordDestination } from "../src/components/site/site-areas.ts";
+import { SETTINGS_SECTIONS, SITE_AREAS, areaFromHash, areaGroups, collectionArea, isAreaEmpty, landingCollection, recordDestination, settingsSectionFromHash } from "../src/components/site/site-areas.ts";
 import type { CollectionGroup } from "../src/components/workspace/collection-sidebar.tsx";
 import { createWorkspaceController } from "../src/workspace/controller.ts";
 
@@ -132,5 +132,11 @@ describe("site areas", () => {
     assert.equal(landingCollection("ecommerce", groups, "products"), "products");
     assert.equal(landingCollection("cms", groups, "products"), "articles");
     assert.equal(landingCollection("ecommerce", groups, "customers"), "orders");
+  });
+
+  it("gives every settings page its own address, and General to anything else", () => {
+    assert.deepEqual(SETTINGS_SECTIONS.map(({ label }) => label), ["General", "Publishing", "Analytics & SEO", "Redirects", "Shop", "Emails", "Published versions"]);
+    for (const { id } of SETTINGS_SECTIONS) assert.equal(settingsSectionFromHash(`#settings/${id}`), id);
+    for (const hash of ["#settings", "#settings/usage", "#pages/shop", ""]) assert.equal(settingsSectionFromHash(hash), "general");
   });
 });

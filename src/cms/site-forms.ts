@@ -19,11 +19,8 @@ export type SiteFormSettings = {
 };
 export type SiteFormsPatch = { expectedVersion: number; definitions?: SiteFormDefinition[]; recipients?: FormRecipients };
 
-export type SiteUsage = {
-  records: number; maxRecords: number;
-  bytes: number; maxBytes: number;
-  submissions: number; maxSubmissions: number;
-};
+/** What a site holds. Source has no limits to compare it with. */
+export type SiteUsage = { records: number; bytes: number; submissions: number };
 
 export const MAX_FORMS = 16;
 export const MAX_FORM_FIELDS = 16;
