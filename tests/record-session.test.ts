@@ -29,7 +29,9 @@ const collection = {
     { key: "title", label: "Title", type: "text" },
     { key: "gallery", label: "Gallery", type: "text" },
     { key: "publishedAt", label: "Published at", type: "datetime", required: true },
-    { key: "published", label: "Published", type: "boolean" }
+    { key: "published", label: "Published", type: "boolean" },
+    { key: "slug", label: "Slug", type: "slug" },
+    { key: "previousSlugs", label: "Redirect old addresses", type: "text" }
   ],
   listColumns: [],
   count: 1,
@@ -95,7 +97,7 @@ function fakeBackend(options: { validationDetails?: boolean } = {}) {
     }
   } as unknown as CmsDataAdapter;
   const storage = { uploadAsset: async () => ({ path: "", url: "", fileName: "", size: 0 }) } as CmsStorageAdapter;
-  return { data, storage, control, stored };
+  return { data, storage, control, stored, extraRecords };
 }
 
 async function openRecord(options: { validationDetails?: boolean } = {}) {
@@ -214,6 +216,418 @@ test("revert from queued takes the server status and removes the record from its
   assert.equal(view.record?.publishStatus, "published");
   assert.equal(view.differsFromLive, false);
   assert.equal(view.isDirty, false);
+});
+
+/** Lets every save that an action started finish, including a status change after it. */
+async function settle(session: Awaited<ReturnType<typeof openRecord>>["session"]) {
+  for (let round = 0; round < 4; round++) {
+    await flushMicrotasks();
+    await session.flush();
+  }
+}
+
+const viewOf = (controller: Awaited<ReturnType<typeof openRecord>>["controller"]) => controller.views.session(controller.store.get());
+
+/** An item in the queue whose only change is its date. */
+async function openQueued() {
+  const opened = await openRecord();
+  opened.stored.liveValues = { ...opened.stored.liveValues, publishedAt: "2026-11-01T10:00:00.000Z" };
+  await opened.session.reload();
+  opened.session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+  assert.equal(await opened.session.changeStatus("queued_to_publish"), true);
+  return opened;
+}
+
+test("resetting one field restores only that field and saves", async () => {
+  const { controller, session, stored } = await openRecord();
+  session.updateValue("title", "Edited");
+  session.updateValue("gallery", '[{"src":"/b.jpg"}]');
+  assert.equal(await session.flush(), true);
+
+  const reset = session.resetField("title");
+  assert.equal(reset?.otherChanges, 1);
+  assert.equal(viewOf(controller).record?.values.title, "Live", "the editor shows the live value at once");
+  assert.equal(await session.flush(), true);
+  assert.equal(stored.publishStatus, "draft", "the gallery still has a change");
+  assert.deepEqual(stored.values, { title: "Live", gallery: '[{"src":"/b.jpg"}]' });
+  assert.equal(session.resetField("title"), null, "a field that matches has nothing to reset");
+
+  reset?.undo();
+  assert.equal(await session.flush(), true);
+  assert.equal(stored.values.title, "Edited");
+  assert.equal(stored.values.gallery, '[{"src":"/b.jpg"}]');
+});
+
+test("a reset clears a value the live version never had, and works before the edit is saved", async () => {
+  const { controller, session, stored } = await openRecord();
+  session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+  assert.equal(session.resetField("publishedAt")?.otherChanges, 0);
+  assert.equal(await session.flush(), true);
+  assert.equal(stored.values.publishedAt ?? null, null);
+  assert.equal(stored.publishStatus, "published", "the last change is gone");
+  assert.equal(viewOf(controller).isDirty, false);
+});
+
+test("resetting the last change of a queued item takes it out of the queue, and Undo puts it back", async () => {
+  const { controller, session, stored } = await openQueued();
+  assert.equal(stored.publishStatus, "queued_to_publish");
+
+  const reset = session.resetField("publishedAt");
+  assert.equal(await session.flush(), true);
+  assert.equal(stored.publishStatus, "published");
+  assert.equal(viewOf(controller).record?.publishStatus, "published");
+
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("a queued item keeps its place while another field still has a change", async () => {
+  const { session, stored } = await openRecord();
+  session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+  session.updateValue("title", "Queued edit");
+  assert.equal(await session.changeStatus("queued_to_publish"), true);
+  assert.equal(session.resetField("title")?.otherChanges, 1);
+  assert.equal(await session.flush(), true);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+  assert.equal(stored.values.title, "Live");
+});
+
+test("Undo never queues an edit made after the reset", async () => {
+  const { session, stored } = await openQueued();
+  const reset = session.resetField("publishedAt");
+  assert.equal(await session.flush(), true);
+  session.updateValue("title", "Written later");
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.values.title, "Written later");
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "draft");
+
+  // Nor one that was itself reset: it was never in the queue.
+  session.updateValue("publishedAt", "2026-11-01T10:00:00.000Z");
+  const later = session.resetField("title");
+  await settle(session);
+  assert.equal(stored.publishStatus, "published");
+  later?.undo();
+  await settle(session);
+  assert.equal(stored.values.title, "Written later");
+  assert.equal(stored.publishStatus, "draft");
+});
+
+test("undoing two resets returns the item to the queue in either order", async () => {
+  for (const order of [[0, 1], [1, 0]]) {
+    const { session, stored } = await openRecord();
+    stored.liveValues = { ...stored.liveValues, publishedAt: "2026-11-01T10:00:00.000Z" };
+    await session.reload();
+    session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+    session.updateValue("title", "Queued edit");
+    assert.equal(await session.changeStatus("queued_to_publish"), true);
+    const resets = [session.resetField("title"), session.resetField("publishedAt")];
+    await settle(session);
+    assert.equal(stored.publishStatus, "published");
+    for (const index of order) {
+      resets[index]?.undo();
+      await settle(session);
+    }
+    assert.equal(stored.values.title, "Queued edit");
+    assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+    assert.equal(stored.publishStatus, "queued_to_publish", `undone in order ${order.join()}`);
+  }
+});
+
+test("a reset that failed to save still takes the item out of the queue when it is retried", async () => {
+  const { control, session, stored } = await openQueued();
+  control.failSave = true;
+  session.resetField("publishedAt");
+  assert.equal(await session.flush(), false);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+  control.failSave = false;
+  assert.equal(await session.retry(), true);
+  assert.equal(stored.publishStatus, "published");
+});
+
+test("a reset while the item is still being queued leaves nothing in the queue", async () => {
+  const { control, session, stored } = await openRecord();
+  stored.liveValues = { ...stored.liveValues, publishedAt: "2026-11-01T10:00:00.000Z" };
+  await session.reload();
+  session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+  assert.equal(await session.flush(), true);
+  const hold = deferred();
+  control.holdSave = hold.promise;
+  const queueing = session.changeStatus("queued_to_publish");
+  await flushMicrotasks();
+  assert.equal(control.saves.at(-1)?.publishStatus, "queued_to_publish");
+  session.resetField("publishedAt");
+  hold.resolve();
+  assert.equal(await queueing, true);
+  await settle(session);
+  assert.equal(control.maxInFlight, 1);
+  assert.equal(stored.values.publishedAt, "2026-11-01T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "published");
+});
+
+test("typing back to the live text for a moment keeps the item in the queue", async () => {
+  const { session, stored } = await openQueued();
+  session.updateValue("publishedAt", "2026-11-01T10:00:00.000Z");
+  await settle(session);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+  session.updateValue("publishedAt", "2026-11-07T10:00:00.000Z");
+  await settle(session);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+
+  // Nor does an earlier reset, once something else has been edited.
+  session.updateValue("title", "Queued edit");
+  session.resetField("title");
+  session.updateValue("publishedAt", "2026-11-01T10:00:00.000Z");
+  await settle(session);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("Undo leaves an item a draft when the same change was made again by hand", async () => {
+  const { session, stored } = await openQueued();
+  session.resetField("publishedAt");
+  await settle(session);
+  assert.equal(stored.publishStatus, "published");
+  session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+  await settle(session);
+  assert.equal(stored.publishStatus, "draft");
+  const reset = session.resetField("publishedAt");
+  await settle(session);
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "draft");
+});
+
+test("Undo never queues an item that a colleague took out of the queue", async () => {
+  const { controller, session, stored } = await openQueued();
+  stored.publishStatus = "draft";
+  stored.modifiedAt = "colleague";
+  session.resetField("publishedAt");
+  await settle(session);
+  assert.equal(viewOf(controller).hasConflict, true);
+  await session.reload();
+  const reset = session.resetField("publishedAt");
+  await settle(session);
+  assert.equal(stored.publishStatus, "published");
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.publishStatus, "draft");
+});
+
+test("Undo never overrides a status chosen while the reset was being saved", async () => {
+  const { control, session, stored } = await openQueued();
+  const hold = deferred();
+  control.holdSave = hold.promise;
+  session.updateValue("title", "Typing");
+  const moving = session.changeStatus("draft");
+  await flushMicrotasks();
+  session.updateValue("title", "Live");
+  const reset = session.resetField("publishedAt");
+  hold.resolve();
+  assert.equal(await moving, true);
+  await settle(session);
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "draft");
+});
+
+test("undoing a reset that could not be saved keeps the item queued without a notice", async () => {
+  const { controller, control, session, stored } = await openQueued();
+  control.failSave = true;
+  const reset = session.resetField("publishedAt");
+  assert.equal(await session.flush(), false);
+  reset?.undo();
+  await flushMicrotasks();
+  control.failSave = false;
+  await session.retry();
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "queued_to_publish");
+  assert.equal(viewOf(controller).statusIssue, null);
+});
+
+test("Undo saves the change and its place in the queue together, so leaving at once loses neither", async () => {
+  const { control, session, stored } = await openQueued();
+  const reset = session.resetField("publishedAt");
+  await settle(session);
+  assert.equal(stored.publishStatus, "published");
+  const saves = control.saves.length;
+  reset?.undo();
+  // What Back, another item and the Publish button wait for.
+  assert.equal(await session.flush(), true);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+  assert.equal(control.saves.length, saves + 1);
+  session.select(null);
+  await flushMicrotasks();
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("resetting again right after Undo leaves nothing in the queue", async () => {
+  const { control, session, stored } = await openQueued();
+  session.resetField("publishedAt")?.undo();
+  await settle(session);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+  const reset = session.resetField("publishedAt");
+  await settle(session);
+  const hold = deferred();
+  control.holdSave = hold.promise;
+  reset?.undo();
+  await flushMicrotasks();
+  session.resetField("publishedAt");
+  hold.resolve();
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-01T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "published");
+});
+
+test("a reset made while the edit is being saved for the queue leaves nothing to queue until it is undone", async () => {
+  const { control, session, stored } = await openRecord();
+  stored.liveValues = { ...stored.liveValues, publishedAt: "2026-11-01T10:00:00.000Z" };
+  await session.reload();
+  const hold = deferred();
+  control.holdSave = hold.promise;
+  session.updateValue("publishedAt", "2026-11-06T10:00:00.000Z");
+  const queueing = session.changeStatus("queued_to_publish");
+  await flushMicrotasks();
+  const reset = session.resetField("publishedAt");
+  hold.resolve();
+  assert.equal(await queueing, true);
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-01T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "published");
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("an Undo that could not be saved keeps its place in the queue for the retry", async () => {
+  const { control, session, stored } = await openQueued();
+  const reset = session.resetField("publishedAt");
+  await settle(session);
+  control.failSave = true;
+  reset?.undo();
+  assert.equal(await session.flush(), false);
+  control.failSave = false;
+  assert.equal(await session.retry(), true);
+  assert.equal(stored.values.publishedAt, "2026-11-06T10:00:00.000Z");
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("an Undo keeps its text when the queue refuses the item", async () => {
+  const { controller, session, stored } = await openQueued();
+  session.updateValue("title", "Queued edit");
+  const reset = [session.resetField("title"), session.resetField("publishedAt")];
+  await settle(session);
+  assert.equal(stored.publishStatus, "published");
+  // Its required date has gone from the item meanwhile, so it cannot be queued.
+  stored.values = { ...stored.values, publishedAt: null };
+  stored.liveValues = { ...stored.liveValues, publishedAt: null };
+  controller.store.set((state) => ({ ...state, session: { ...state.session, draft: structuredClone(stored), lastSaved: structuredClone(stored) } }));
+  reset[0]?.undo();
+  await settle(session);
+  assert.equal(stored.values.title, "Queued edit");
+  assert.equal(stored.publishStatus, "draft");
+  assert.equal(viewOf(controller).isDirty, false);
+  assert.equal(viewOf(controller).statusIssue?.action, "queued_to_publish");
+});
+
+test("opening an item again ends its earlier resets", async () => {
+  const { session, stored } = await openQueued();
+  session.updateValue("title", "Queued edit");
+  session.resetField("title");
+  await settle(session);
+  session.select(null);
+  session.select("r1");
+  session.load("articles", "r1");
+  await flushMicrotasks();
+  session.updateValue("publishedAt", "2026-11-01T10:00:00.000Z");
+  await settle(session);
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("an edit made before a reset saves keeps the item in the queue", async () => {
+  const { control, session, stored } = await openQueued();
+  const hold = deferred();
+  control.holdSave = hold.promise;
+  session.updateValue("gallery", "[]");
+  void session.flush();
+  await flushMicrotasks();
+  session.updateValue("gallery", '[{"src":"/a.jpg"}]');
+  session.resetField("publishedAt");
+  session.updateValue("title", "Typed while saving");
+  hold.resolve();
+  await settle(session);
+  assert.equal(stored.values.title, "Typed while saving");
+  assert.equal(stored.publishStatus, "queued_to_publish");
+});
+
+test("an article's redirect choice goes back with its slug", async () => {
+  const { session, stored } = await openRecord();
+  stored.values = { ...stored.values, slug: "old", previousSlugs: "" };
+  stored.liveValues = { ...stored.liveValues, slug: "old", previousSlugs: "" };
+  await session.reload();
+  session.updateValue("slug", "new");
+  session.updateValue("previousSlugs", '["old"]');
+  const reset = session.resetField("slug");
+  assert.equal(reset?.otherChanges, 0);
+  await settle(session);
+  assert.deepEqual([stored.values.slug, stored.values.previousSlugs, stored.publishStatus], ["old", "", "published"]);
+  reset?.undo();
+  await settle(session);
+  assert.deepEqual([stored.values.slug, stored.values.previousSlugs], ["new", '["old"]']);
+});
+
+test("Undo keeps what was written after the reset, even once the item is unpublished", async () => {
+  const { session, stored } = await openRecord();
+  session.updateValue("title", "Edited");
+  const reset = session.resetField("title");
+  await settle(session);
+  assert.equal(await session.changeStatus("not_published"), true);
+  stored.liveValues = null;
+  await session.reload();
+  session.updateValue("title", "Newer text");
+  reset?.undo();
+  await settle(session);
+  assert.equal(stored.values.title, "Newer text");
+});
+
+test("Undo does nothing once the item is closed or another is open", async () => {
+  const { controller, extraRecords, session, stored } = await openRecord();
+  extraRecords.push({ ...structuredClone(stored), id: "r2" });
+  session.updateValue("title", "Edited");
+  assert.equal(await session.flush(), true);
+  const reset = session.resetField("title");
+  assert.equal(await session.flush(), true);
+  session.select(null);
+  reset?.undo();
+  await flushMicrotasks();
+  assert.equal(stored.values.title, "Live");
+  assert.equal(viewOf(controller).record, null);
+  session.select("r2");
+  session.load("articles", "r2");
+  await flushMicrotasks();
+  assert.equal(viewOf(controller).record?.id, "r2");
+  reset?.undo();
+  await settle(session);
+  assert.equal(extraRecords[0].values.title, "Live");
+});
+
+test("an item that was never published has nothing to reset to", async () => {
+  const { session, stored } = await openRecord();
+  stored.liveValues = null;
+  stored.publishStatus = "not_published";
+  session.select(null);
+  session.select("r1");
+  session.load("articles", "r1");
+  await flushMicrotasks();
+  session.updateValue("title", "Edited");
+  assert.equal(session.resetField("title"), null);
 });
 
 test("a deleted record keeps typing and saves as a new record after delayed create and list", async () => {

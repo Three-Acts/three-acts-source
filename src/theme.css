@@ -38,6 +38,10 @@
   --color-cms-accent-hover: #2B6DF0;
   --color-cms-accent-press: #1E4FAF;
   --color-cms-accent-ink: #FFFFFF;
+  /* The accent as text: the label of a CMS field that differs from the live
+   * site. The accent itself is 3.4:1 on the background; this is 8.3:1, and
+   * 6.2:1 on the strongest accent tint behind it. */
+  --color-cms-light: #5FBAFF;
 
   /* Status hues stay clear of the accent so state is never confused with action. */
   --color-cms-success: #7fd3a0;
