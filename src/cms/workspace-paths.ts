@@ -27,6 +27,11 @@ export function sitePath(workspace: string, site: string): string {
   return `${workspacePath(workspace)}/${site}`;
 }
 
+/** A site's shop pricing, payments and email sender. */
+export function siteConfigurationPath(workspace: string, site: string): string {
+  return `${sitePath(workspace, site)}/configuration`;
+}
+
 /** A client workspace's own pages beside Overview. The agency reserves these as site addresses, so no site can shadow them. */
 export type WorkspaceTab = "overview" | "members" | "settings";
 const WORKSPACE_TABS = new Set<string>(["members", "settings"]);
@@ -41,6 +46,7 @@ export type WorkspaceRoute =
   | { type: "settings" }
   | { type: "workspace"; workspaceSlug: string; tab: WorkspaceTab }
   | { type: "editor"; workspaceSlug: string; siteSlug: string }
+  | { type: "site-configuration"; workspaceSlug: string; siteSlug: string }
   | { type: "invalid" };
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -53,8 +59,9 @@ export function workspaceRoute(pathname: string): WorkspaceRoute {
   if (!path.startsWith(`${WORKSPACES_PATH}/`)) return { type: "invalid" };
 
   const slugs = path.slice(WORKSPACES_PATH.length + 1).split("/");
-  if (slugs.length > 2 || slugs.some((slug) => !slugPattern.test(slug))) return { type: "invalid" };
-  const [workspaceSlug, second] = slugs;
+  if (slugs.length > 3 || slugs.some((slug) => !slugPattern.test(slug))) return { type: "invalid" };
+  const [workspaceSlug, second, page] = slugs;
+  if (page) return page === "configuration" && !WORKSPACE_TABS.has(second) ? { type: "site-configuration", workspaceSlug, siteSlug: second } : { type: "invalid" };
   if (!second) return { type: "workspace", workspaceSlug, tab: "overview" };
   if (WORKSPACE_TABS.has(second)) return { type: "workspace", workspaceSlug, tab: second as WorkspaceTab };
   return { type: "editor", workspaceSlug, siteSlug: second };

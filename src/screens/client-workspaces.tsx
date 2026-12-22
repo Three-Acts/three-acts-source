@@ -6,7 +6,7 @@ import { editorGeneration, isEditorLocked } from "../auth/editor-lock";
 import { CmsBackendProvider } from "../cms/backend-context";
 import { listenForAccessChecks, suspendManagement, useDashboardAgency } from "../cms/dashboard-access";
 import type { ResolvedCmsBackend } from "../cms/resolve-backend";
-import { WORKSPACES_PATH, sitePath, workspacePath, workspaceRoute, workspaceTabPath } from "../cms/workspace-paths";
+import { WORKSPACES_PATH, siteConfigurationPath, sitePath, workspacePath, workspaceRoute, workspaceTabPath } from "../cms/workspace-paths";
 import { ToastProvider } from "../components/atoms";
 import type { LeaveGuard, Navigate } from "../components/dashboard";
 import { CmsWorkspace } from "./cms-workspace";
@@ -151,7 +151,7 @@ export function ClientWorkspaces({
   }, []);
 
   const workspaces = directory.status === "ready" ? directory.workspaces : undefined;
-  const workspaceSlug = route.type === "workspace" || route.type === "editor" ? route.workspaceSlug : undefined;
+  const workspaceSlug = "workspaceSlug" in route ? route.workspaceSlug : undefined;
   // After the first lookup, bind the open route to its immutable workspace.
   // A rename elsewhere must not hand a draft to whoever now holds the slug.
   const [bound, setBound] = useState<{ slug: string; key: string }>();
@@ -171,15 +171,17 @@ export function ClientWorkspaces({
   const fallback: { href: string; notice: DashboardNotice } | undefined = !workspaces || isEditorLocked() ? undefined
     : route.type === "invalid" || (workspaceSlug && !workspace) ? { href: WORKSPACES_PATH, notice: "workspace-unavailable" }
     : (route.type === "team" && !me?.capabilities.viewTeam) || (route.type === "settings" && !me?.capabilities.viewSettings) ? { href: WORKSPACES_PATH, notice: "page-unavailable" }
+    : route.type === "site-configuration" && workspace && !workspace.sites.some(({ slug }) => slug === route.siteSlug) ? { href: workspacePath(workspace.slug), notice: "site-unavailable" }
     : route.type === "editor" && workspace && !site ? { href: workspacePath(workspace.slug), notice: "site-unavailable" }
     : undefined;
   if (fallback) {
     setRoute(workspaceRoute(fallback.href));
     setNotice(fallback.notice);
     setFallbackAddress({ href: fallback.href });
-  } else if (workspace && workspace.slug !== workspaceSlug && !isEditorLocked() && (route.type === "workspace" || route.type === "editor")) {
+  } else if (workspace && workspace.slug !== workspaceSlug && !isEditorLocked() && "workspaceSlug" in route) {
     setRoute({ ...route, workspaceSlug: workspace.slug });
-    const href = route.type === "editor" ? sitePath(workspace.slug, route.siteSlug) : workspaceTabPath(workspace.slug, route.tab);
+    const href = route.type === "editor" ? sitePath(workspace.slug, route.siteSlug)
+      : route.type === "site-configuration" ? siteConfigurationPath(workspace.slug, route.siteSlug) : workspaceTabPath(workspace.slug, route.tab);
     setFallbackAddress({ href });
   }
   useEffect(() => {
@@ -247,7 +249,8 @@ export function ClientWorkspaces({
         updateWorkspaces={updateWorkspaces}
         tab={route.type === "team" || route.type === "settings" ? route.type : undefined}
         user={user}
-        workspaceSlug={route.type === "workspace" ? route.workspaceSlug : route.type === "editor" ? route.workspaceSlug : undefined}
+        configuring={route.type === "site-configuration" ? route.siteSlug : undefined}
+        workspaceSlug={workspaceSlug}
         workspaceTab={route.type === "workspace" ? route.tab : "overview"}
       />
     </ToastProvider>
