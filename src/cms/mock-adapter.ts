@@ -67,12 +67,18 @@ const restores = new Map<string, { input: string; ids: string[] }>();
 
 // Older seed archives predate these switches. Treat absent flags like the
 // database's false values, including when comparing a draft to its live copy.
-for (const settings of records["site-settings"] ?? []) {
-  for (const values of [settings.values, settings.liveValues]) {
-    if (!values) continue;
-    for (const key of ["analyticsPaused", "blockAiSearch", "blockAiTraining", "hideLlmsTxt"]) values[key] ??= false;
+for (const [id, keys] of Object.entries({
+  "site-settings": ["allowStagingIndexing", "analyticsPaused", "blockAiSearch", "blockAiTraining", "hideLlmsTxt"],
+  "page-settings": ["noindex"]
+})) {
+  for (const { liveValues, values: current } of records[id] ?? []) {
+    for (const values of [current, liveValues]) {
+      if (values) for (const key of keys) values[key] ??= false;
+    }
   }
 }
+// Shows a site from before settings were created with it.
+if (globalThis.sessionStorage?.getItem("three-acts:mock-empty-settings")) records["site-settings"] = [];
 
 // What a site sends from a form nobody has defined: any fields, numbers and lists included.
 for (const [index, [name, email, answers]] of ([

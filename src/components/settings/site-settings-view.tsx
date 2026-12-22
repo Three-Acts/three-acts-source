@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { SlidersHorizontalIcon, WarningIcon } from "@phosphor-icons/react";
 import { SchemaMarkupField } from "./page-settings/fields";
 import { useCmsBackend } from "../../cms/backend-context";
 import type { CmsField, ImageField } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { checkAnalyticsId, isAnalyticsProvider, validateFieldValue } from "@three-acts/authoring/cms";
 import { formatDateTime } from "../../lib/format";
+import { searchWarning } from "../../lib/search-warning";
 import { useSettingsRecord } from "../../hooks/use-settings-record";
 import { SettingsHeader } from "../editor/settings-header";
 import { Button, ConfirmDialog, NavItem, ScrollArea, StatusBadge } from "../atoms";
@@ -32,7 +33,7 @@ const RECORD_PAGES: Record<"general" | "analytics", FieldGroup[]> = {
   ],
   analytics: [
     { title: "Analytics & consent", keys: ["analyticsProvider", "analyticsId", "analyticsPaused", "analyticsConsent"] },
-    { title: "Search engines", keys: ["defaultMetaDescription", "allowIndexing"] },
+    { title: "Search engines", keys: ["defaultMetaDescription", "allowIndexing", "allowStagingIndexing"] },
     { title: "AI crawlers & discovery", keys: ["blockAiSearch", "blockAiTraining", "hideLlmsTxt"] },
     { title: "Social", keys: ["defaultOgImage", "twitterHandle"] }
   ]
@@ -267,10 +268,15 @@ export function SiteSettingsView({
       };
     }
     if (field.key === "allowIndexing") {
-      return { ...field, helpText: "Turn off to add noindex to every page and omit the sitemap and llms.txt. Crawlers can still read the noindex instruction." };
+      return { ...field, label: "Show the live site in search engines", helpText: "On by default. Google and other search engines can list your pages." };
+    }
+    if (field.key === "allowStagingIndexing") {
+      return { ...field, label: "Show the staging site in search engines", helpText: "Off by default, so a test copy never competes with your live site in search results." };
     }
     return field;
   }
+
+  const hidden = searchWarning(draft);
 
   function updateField(key: string, value: Parameters<typeof updateValue>[1]) {
     if (key === ANALYTICS_KEYS.provider && draft && value !== provider) {
@@ -313,6 +319,12 @@ export function SiteSettingsView({
           uploadingField={uploadingField}
           value={draft.values[field.key]}
         />
+        {field.key === "allowIndexing" && hidden ? (
+          <p className="m-0 mt-2 flex items-start gap-1.5 rounded-cms border border-cms-line-strong bg-cms-surface p-2 text-ui text-cms-text" role="status">
+            <WarningIcon aria-hidden="true" className="mt-px shrink-0 text-cms-draft" size={14} />
+            <span>{hidden}</span>
+          </p>
+        ) : null}
       </div>
     );
   }
