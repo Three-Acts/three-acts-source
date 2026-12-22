@@ -11,6 +11,8 @@ test("hosting problems name the provider and cause, and both stopped states can 
   const stopped = { ...hosting, state: "reconcile" as const, problem: { provider: "vercel" as const, message: "Sign in again." } };
   assert.equal(hostingProblem(stopped), "Sign in again.");
   assert.equal(hostingProblemTitle({ slug: "shop", name: "Shop", hosting: stopped }), "Hosting for Shop stopped at Vercel");
+  const named = { ...stopped, problem: { provider: "vercel" as const, message: "Vercel didn’t confirm the last request." } };
+  assert.equal(hostingProblemTitle({ slug: "shop", name: "Shop", hosting: named }), "Hosting for Shop isn’t finished", "the message already names it");
   assert.match(hostingProblem({ ...hosting, state: "failed" }), /production step/);
 });
 

@@ -11,8 +11,10 @@ export function needsRetry(site: ClientSite): boolean {
   return site.hosting?.state === "failed" || site.hosting?.state === "reconcile";
 }
 
+/** Names the provider only when the API's message under it doesn't. */
 export function hostingProblemTitle({ hosting, name }: ClientSite): string {
-  return `Hosting for ${name} ${hosting?.problem ? `stopped at ${hostingProviders[hosting.problem.provider]}` : "isn’t finished"}`;
+  const provider = hosting?.problem && hostingProviders[hosting.problem.provider];
+  return `Hosting for ${name} ${provider && !hosting.problem?.message.includes(provider) ? `stopped at ${provider}` : "isn’t finished"}`;
 }
 
 /** Why setup stopped, in the API's words when it says. */
