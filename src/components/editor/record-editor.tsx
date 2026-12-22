@@ -4,6 +4,7 @@ import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, LockIcon
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
 import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
+import { isReadOnlyField } from "../../cms/types";
 import { hasVersionHistory } from "../../cms/version-history";
 import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
@@ -15,13 +16,15 @@ import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
 import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/navigation";
-import type { EditorFocusIntent, UploadableField } from "../../workspace/record-session";
+import type { EditorFocusIntent, FieldReset, UploadableField } from "../../workspace/record-session";
+import { comparableValue, fieldDiffersFromLive } from "../../workspace/state";
 import { DeleteRecordsDialog } from "./delete-records-dialog";
 import { useStoreSelector, type Store } from "../../workspace/store";
 import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
+import { fieldFocusTarget } from "./field-focus";
 import { FieldLabel } from "./field-label";
 import { ArticleRedirect } from "./article-redirect";
 import { isManagedPath } from "../../cms/slug-redirect";
@@ -76,6 +79,8 @@ export type EditorActions = {
   retry?: () => void;
   changeStatus: (status: Exclude<PublishStatus, "published">) => void | Promise<unknown>;
   revertToLive?: () => void;
+  /** Puts one field back to its live value. Without it, no field label offers a reset. */
+  resetField?: (fieldKey: string) => FieldReset | null;
   onRestored?: (record: CmsRecord) => void;
   reload?: () => void;
   discard?: () => void;
@@ -127,6 +132,7 @@ function useWorkspaceSource(): EditorSource | null {
         retry: () => void session.retry(),
         changeStatus: (status) => session.changeStatus(status),
         revertToLive: () => void session.revertToLive(),
+        resetField: session.resetField,
         onRestored: session.onRestored,
         reload: () => void session.reload(),
         discard: session.discard,
@@ -245,13 +251,6 @@ export function Root(props: ComponentPropsWithRef<"section">) {
  * transition), Show field and focus restoration.
  * Used by `Root` (the full editor) and `Scope` (parts hosted elsewhere).
  */
-/** Where Show field puts focus inside a field, in order of preference. */
-const FIELD_FOCUS_ORDER = [
-  '[contenteditable="true"]',
-  'input:not([type="hidden"]):not([tabindex="-1"]):not([aria-hidden="true"]), textarea, select',
-  'button:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])'
-];
-
 function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   const source = useEditorSource();
   const title = useEditor(selectTitle);
@@ -324,10 +323,8 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
         if (!fieldRoot) return;
         lastShownField.current = fieldRoot;
         setIssueProgress({ current: fields.indexOf(fieldRoot) + 1, total: fields.length, sourceIssue: statusIssue, sourceFieldErrors: fieldErrors });
-        // The place to type first (a rich-text body, not its toolbar), then a field, then any control (a picker).
-        const control = FIELD_FOCUS_ORDER.map((selector) => fieldRoot.querySelector<HTMLElement>(selector)).find(Boolean);
         fieldRoot.scrollIntoView({ block: "center" });
-        control?.focus({ preventScroll: true });
+        fieldFocusTarget(fieldRoot)?.focus({ preventScroll: true });
       },
       restoreFocus: () => {
         requestAnimationFrame(() => {
@@ -411,7 +408,7 @@ function RootContent({ children, className, onBlur, ref: consumerRef, ...props }
         const field = root.querySelector<HTMLElement>(`[data-reference-field="${CSS.escape(intent.field.split(".")[0])}"]`);
         if (field) {
           field.scrollIntoView({ block: "center" });
-          (field.querySelector<HTMLElement>('button:not([disabled]), [role="combobox"]:not([disabled])') ?? field).focus({ preventScroll: true });
+          (field.querySelector<HTMLElement>('button:not([disabled]):not([data-field-reset]), [role="combobox"]:not([disabled])') ?? field).focus({ preventScroll: true });
           return;
         }
       }
@@ -923,6 +920,41 @@ export function Fields() {
   );
 }
 
+/** "It matches the live site again. 4 other fields still have changes." */
+function resetSummary(otherChanges: number): string {
+  const others = otherChanges === 0 ? "No other fields have changes." : otherChanges === 1 ? "1 other field still has changes." : `${otherChanges} other fields still have changes.`;
+  return `It matches the live site again. ${others}`;
+}
+
+/**
+ * Resets one field to its live value and confirms it with a toast that can
+ * undo it. The toast goes as soon as the field holds anything else or the item
+ * closes, so its message stays true.
+ */
+function useFieldReset(field: CmsField, recordId: string | null, value: CmsRecordValue | undefined, changed: boolean): () => void {
+  const { actions } = useEditorSource();
+  const toast = useToast();
+  const shown = useRef<string | null>(null);
+  const held = comparableValue(field, value);
+  useEffect(() => {
+    if (changed) return;
+    return () => {
+      const id = shown.current;
+      shown.current = null;
+      // Base UI's toast manager flushes synchronously, which React rejects inside an effect body.
+      if (id) window.setTimeout(() => toast.dismiss(id), 0);
+    };
+  }, [changed, held, recordId, toast]);
+  return useCallback(() => {
+    const reset = actions.resetField?.(field.key);
+    if (!reset) return;
+    shown.current = toast.push({
+      tone: "success", title: `${field.label} reset`, description: resetSummary(reset.otherChanges), duration: 10_000,
+      actions: [{ label: "Undo", onClick: reset.undo }]
+    });
+  }, [actions, field.key, field.label, toast]);
+}
+
 function FieldSlot({ editable, error, field, fields }: { editable: boolean; error?: string; field: CmsField; fields: readonly CmsField[] }) {
   const { actions } = useEditorSource();
   const key = field.key;
@@ -948,7 +980,11 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
     useCallback((view: RecordSessionView) => (field.type === "slug" && view.collection && referencedValueFields(view.collection.id).includes(key) && view.referenceUses?.length ? view.referenceUses : null), [field.type, key])
   );
   const isContentItem = useEditor(selectIsContentItem);
-  const label = useMemo(() => (isContentItem ? <FieldLabel field={field} /> : undefined), [field, isContentItem]);
+  // A slug other items point at is locked, so it is read-only here like any other.
+  const resettable = isContentItem && editable && !isReadOnlyField(field) && !references?.length && Boolean(actions.resetField);
+  const changed = useEditor(useCallback((view: RecordSessionView) => resettable && view.record !== null && fieldDiffersFromLive(view.record, field), [field, resettable]));
+  const reset = useFieldReset(field, recordId, value, changed);
+  const label = useMemo(() => (isContentItem ? <FieldLabel field={field} onReset={changed ? reset : undefined} /> : undefined), [changed, field, isContentItem, reset]);
   if (!recordId) return null;
   const control = (
     <MemoFieldControl
