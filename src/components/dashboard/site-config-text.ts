@@ -1,5 +1,4 @@
-import type { ConfigSource, ShopPricing, SiteEmail } from "../../cms/site-config";
-import { formatDateTime } from "../../lib/format";
+import type { ShopPricing, SiteEmail } from "../../cms/site-config";
 import { KEPT_COPY, refusalMessage, serviceMessage } from "./action-toasts";
 import { fieldRefusal } from "./dialog-errors";
 
@@ -136,14 +135,6 @@ export function countryOptions(current: string) {
     ...(current ? [] : [{ value: "", label: "Choose a country", placeholder: true }]),
     ...codes.map((value) => ({ value, label: countryName(value) })).sort((left, right) => left.label.localeCompare(right.label))
   ];
-}
-
-export type KeyRow = { name: string; label: string; source: ConfigSource; savedAt?: string };
-
-/** A saved key is only ever described, never shown. */
-export function keyStatus({ savedAt, source }: Pick<KeyRow, "savedAt" | "source">): string {
-  if (source === "stored") return savedAt ? `Saved · ${formatDateTime(savedAt, { dateOnly: true })}` : "Saved";
-  return source === "environment" ? "Set up by your developer, not saved here" : "Not set";
 }
 
 // Email ----------------------------------------------------------------------

@@ -1,10 +1,8 @@
 import type { FormEvent, ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
-import { Button, FormField, Input } from "../atoms";
+import { Button } from "../atoms";
 import { EditorSection } from "../editor/editor-section";
 import { settingsSectionClass } from "./settings-skeleton";
-import { keyStatus, type KeyRow } from "./site-config-text";
-import { configField } from "./use-config-save";
 
 export function ConfigForm({ children, label, onSubmit, title }: { children: ReactNode; label: string; onSubmit: () => void; title: string }) {
   return (
@@ -58,49 +56,5 @@ export function SaveFailure({ busy, failure, onReload }: { busy: boolean; failur
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** One key: what's saved in words, or an empty box for a new value. A saved value is never shown. */
-export function KeyField({ autoFocus, description, disabled, editing, error, onChange, onReplace, replaceDisabled, required, row, value }: {
-  /** Set when the person asked for this box, so typing continues there. */
-  autoFocus?: boolean;
-  description?: string;
-  disabled?: boolean;
-  editing: boolean;
-  error?: string;
-  onChange: (value: string) => void;
-  onReplace?: () => void;
-  replaceDisabled?: boolean;
-  required?: boolean;
-  row: KeyRow;
-  value: string;
-}) {
-  if (!editing) {
-    return (
-      <div className="flex w-140 max-w-full items-center justify-between gap-4 text-ui">
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-cms-muted">{row.label}</span>
-          <span className="text-cms-text">{keyStatus(row)}</span>
-          {error ? <span className="text-cms-danger" role="alert">{error}</span> : null}
-        </span>
-        {onReplace ? <Button aria-label={`Replace ${row.label.toLowerCase()}`} disabled={disabled || replaceDisabled} onClick={onReplace}>Replace</Button> : null}
-      </div>
-    );
-  }
-  return (
-    <FormField className={configField} description={description} error={error} label={row.label} required={required}>
-      <Input
-        autoComplete="new-password"
-        autoFocus={autoFocus}
-        disabled={disabled}
-        mono
-        onChange={(event) => onChange(event.target.value)}
-        required={required}
-        spellCheck={false}
-        type="password"
-        value={value}
-      />
-    </FormField>
   );
 }

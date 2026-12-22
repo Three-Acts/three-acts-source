@@ -55,9 +55,3 @@ test("a section’s own save doesn’t hold back the edits beside it", () => {
   assert.equal(versions.expected("email"), 4);
   assert.equal(versions.expected("shop"), 4);
 });
-
-test("a replaced key counts as a change to the email sender", () => {
-  const versions = editing("shop", "email");
-  versions.received({ ...base, version: 4, secrets: { RESEND_API_KEY: { set: true, updatedAt: "2026-12-22" } } });
-  assert.deepEqual([versions.expected("shop"), versions.expected("email")], [4, 3]);
-});

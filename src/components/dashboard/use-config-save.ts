@@ -4,10 +4,9 @@ import { refusalMessage } from "./action-toasts";
 import { configFailure, type ConfigErrors } from "./site-config-text";
 
 export type ConfigChanges = Omit<SiteConfigPatch, "expectedVersion">;
-export type SaveConfig = (changes: ConfigChanges) => Promise<SiteConfig>;
 export type ConfigSectionProps = {
   config: SiteConfig;
-  save: SaveConfig;
+  save: (changes: ConfigChanges) => Promise<SiteConfig>;
   /** Reports unsaved changes, so leaving the page asks first. */
   onDirty: (dirty: boolean) => void;
   /** Loads the latest settings after someone else changed them. Rejects when they can’t load. */

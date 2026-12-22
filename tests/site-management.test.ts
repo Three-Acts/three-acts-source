@@ -115,7 +115,7 @@ test("usage limits tell shared sites from dedicated ones", async () => {
 });
 
 test("the copy says what duplicating leaves out and that archiving keeps the website online", () => {
-  assert.match(duplicateSiteCopy("Shop"), /Content, media, website addresses and saved keys aren’t copied/);
+  assert.match(duplicateSiteCopy("Shop"), /Content, media and website addresses aren’t copied/);
   assert.match(archiveSiteCopy("Shop"), /public website stays online/);
 });
 

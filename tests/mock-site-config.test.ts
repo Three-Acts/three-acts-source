@@ -60,12 +60,10 @@ test("a site can’t be archived while a payment is open", async () => {
   await owner.archiveSite(key, site);
 });
 
-test("a sender with its own key can’t move to the agency’s account", async () => {
-  await save({ email, secrets: { RESEND_API_KEY: "re_sample" } });
-  await assert.rejects(save({ secrets: { RESEND_API_KEY: null } }), refused(409, "email_sender_active"));
+test("a duplicate keeps the pricing and the sender, and a cleared sender goes back to the agency’s", async () => {
+  await save({ email });
   await owner.duplicateSite(key, site, { name: "Outlet", slug: "outlet" });
   const copy = await owner.siteConfig(key, "outlet");
-  assert.equal(copy.source.email, "environment");
-  assert.deepEqual(copy.secrets, {});
-  await save({ email: null, secrets: { RESEND_API_KEY: null } });
+  assert.deepEqual([copy.version, copy.email, copy.source.email], [1, email, "stored"]);
+  assert.equal((await save({ email: null })).source.email, "environment");
 });

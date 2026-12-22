@@ -95,8 +95,8 @@ test("a sender keeps its name and address apart", () => {
 });
 
 test("a refused save shows the API’s message under its field or above the button", () => {
-  assert.deepEqual(configFailure(refusal("invalid", 422, "Paste it again.", "secrets.KEY"), ["secrets.KEY"]), { fields: { "secrets.KEY": "Paste it again." } });
-  for (const [code, status] of [["forbidden", 403], ["email_sender_active", 409], ["secrets_unconfigured", 503]] as const) {
+  assert.deepEqual(configFailure(refusal("invalid", 422, "Check the address.", "email.from"), ["email.from"]), { fields: { "email.from": "Check the address." } });
+  for (const [code, status] of [["forbidden", 403], ["agency_unconfigured", 503]] as const) {
     assert.deepEqual(configFailure(refusal(code, status, "The reason."), []), { fields: {}, message: "The reason.", changed: false });
   }
   assert.equal(configFailure(refusal("config_changed", 409, "Reload before saving."), []).changed, true);

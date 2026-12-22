@@ -44,7 +44,7 @@ export function siteConfigurationTitle(agencyAdmin: boolean): string {
 }
 
 export function duplicateSiteCopy(name: string): string {
-  return `Copies the setup of ${name}: collections, features, forms and settings. Form emails go to the same people. Content, media, website addresses and saved keys aren’t copied. An email sender that has its own key isn’t copied either.`;
+  return `Copies the setup of ${name}: collections, features, forms and settings. Form emails go to the same people. Content, media and website addresses aren’t copied.`;
 }
 
 export function deleteWorkspaceCopy({ archivedSites, name, sites }: Pick<ClientWorkspace, "archivedSites" | "name" | "sites">): string {

@@ -20,7 +20,6 @@ import { SHARED_SITE_FEATURES, type EditorAccess } from "./agency-client";
 import type { SavedConfig } from "./mock-site-config";
 import { mockSetting } from "./mock-faults";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
-import { EMAIL_KEY } from "./site-config";
 
 /**
  * Site management for the mock agency. The pinned authoring package predates
@@ -109,11 +108,7 @@ export const duplicateSite: Command<Target & { name: string; slug: string }, voi
   const copy: MockSite = createSite(doc, context, { key: workspace.key, name, slug, projectKey: source.projectKey });
   if (source.features) copy.features = [...source.features];
   else delete copy.features;
-  if (source.config) {
-    copy.config = { ...structuredClone(source.config), version: 1, secrets: {} };
-    // A sender that used the site's own email account would move to the agency's.
-    if (source.config.secrets[EMAIL_KEY]) delete copy.config.email;
-  }
+  if (source.config) copy.config = { ...structuredClone(source.config), version: 1 };
 };
 
 export const archiveSite: Command<Target, void> = (doc, context, { key, siteSlug }) => {

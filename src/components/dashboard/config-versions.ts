@@ -1,12 +1,11 @@
-import { EMAIL_KEY, type SiteConfig } from "../../cms/site-config";
+import type { SiteConfig } from "../../cms/site-config";
 
 export const CONFIG_SECTIONS = ["shop", "email"] as const;
 export type ConfigSection = (typeof CONFIG_SECTIONS)[number];
 
 /** What a section shows, to tell whether someone else changed it. */
-function shown({ email, secrets, shop, source }: SiteConfig, section: ConfigSection): string {
-  return JSON.stringify(section === "shop" ? [shop, source.shop]
-    : [email, source.email, source.credentials?.[EMAIL_KEY], secrets?.[EMAIL_KEY]]);
+function shown(config: SiteConfig, section: ConfigSection): string {
+  return JSON.stringify([config[section], config.source[section]]);
 }
 
 /**
