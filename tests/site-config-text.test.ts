@@ -4,7 +4,7 @@ import { ApiRequestError } from "@three-acts/sdk";
 import type { ShopPricing, SiteConfig } from "../src/cms/site-config.ts";
 import { siteConfigurationPath, workspaceRoute } from "../src/cms/workspace-paths.ts";
 import {
-  affectedPaymentsText, chargesHiddenDelivery, configFailure, countryOptions, currencyOptions, editableFrom, emailDraft, emailFromDraft, enteredKeys, keyRows, keyStatus,
+  affectedPaymentsText, chargesHiddenDelivery, configFailure, countryOptions, currencyOptions, editableFrom, emailDraft, emailFromDraft, enteredKeys, keyErrors, keyRows, keyStatus,
   missingKeys, paymentsStatus, replacedTogether, sameShopDraft, shopDraft, shopFromDraft, validateEmail, validateShop
 } from "../src/components/dashboard/site-config-text.ts";
 
@@ -108,6 +108,16 @@ test("a provider’s keys go together unless all are already saved", () => {
   assert.deepEqual(missingKeys(rows("stored"), { KEY: "value" }, false), {});
   assert.deepEqual(enteredKeys({ KEY: " value ", HOOK: " " }), { KEY: "value" });
   assert.equal(enteredKeys({ KEY: "" }), undefined);
+});
+
+test("keys that are needed but can’t be saved give one reason that doesn’t depend on an open box", () => {
+  const rows = [{ name: "KEY", label: "Secret key", source: "environment" as const }, { name: "HOOK", label: "Webhook signing secret", source: "environment" as const }];
+  const needed = { canSave: true, needed: true, together: true };
+  assert.deepEqual(keyErrors(rows, {}, needed), { "secrets.KEY": "Enter the secret key.", "secrets.HOOK": "Enter the webhook signing secret." });
+  assert.deepEqual(Object.keys(keyErrors(rows, { KEY: "value" }, needed)), ["secrets.HOOK"]);
+  assert.deepEqual(Object.keys(keyErrors(rows, {}, { ...needed, canSave: false })), ["secrets"]);
+  assert.deepEqual(keyErrors(rows, {}, { ...needed, canSave: false, needed: false }), {});
+  assert.deepEqual(keyErrors([], {}, { ...needed, canSave: false }), {});
 });
 
 test("the provider, mode and keys unlock a minute after payments are paused", () => {

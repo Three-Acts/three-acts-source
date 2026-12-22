@@ -7,10 +7,13 @@ import {
 } from "./site-config";
 
 /**
- * Mock-only switch (sessionStorage): `environment` shows settings that come
- * from the API's environment; `no-encryption` turns off saving keys.
+ * Mock-only switch (sessionStorage), one or both separated by a comma:
+ * `environment` shows settings that come from the API's environment;
+ * `no-encryption` turns off saving keys.
  */
 export const MOCK_CONFIG_KEY = "three-acts:mock-config";
+
+const mockConfig = (name: "environment" | "no-encryption") => mockSetting(MOCK_CONFIG_KEY).split(",").includes(name);
 
 /** Like the API, the mock never gives a key back. It doesn't even keep it, only which mode it was for. */
 export type SavedConfig = {
@@ -43,8 +46,7 @@ const environment = {
 };
 
 function view(config: SavedConfig | undefined, agencyAdmin: boolean): SiteConfig {
-  const setting = mockSetting(MOCK_CONFIG_KEY);
-  const inherited = setting === "environment" ? environment : undefined;
+  const inherited = mockConfig("environment") ? environment : undefined;
   const source = (stored: unknown, other: unknown) => stored ? "stored" : other ? "environment" : "none";
   const shop = { version: config?.version ?? 0, shop: config?.shop ?? inherited?.shop ?? null };
   const shopSource = source(config?.shop, inherited);
@@ -64,7 +66,7 @@ function view(config: SavedConfig | undefined, agencyAdmin: boolean): SiteConfig
       ])
     },
     providers,
-    encryption: setting !== "no-encryption"
+    encryption: !mockConfig("no-encryption")
   };
 }
 
@@ -136,7 +138,7 @@ export const updateSiteConfig: Command<{ key: string; siteSlug: string; patch: S
     if (saved && saved < paymentKeys.length) {
       throw invalid("secrets", "Save every Stripe credential together. Any credential left out would be missing at checkout.");
     }
-    if (!saved && storesKeys(site.config) && mockSetting(MOCK_CONFIG_KEY) === "environment") {
+    if (!saved && storesKeys(site.config) && mockConfig("environment")) {
       throw conflict("credentials_in_environment", "Remove this site’s Stripe credentials from the API environment first. Otherwise payments would switch to that account.");
     }
     if (next.email && site.config?.secrets[EMAIL_KEY] && !next.secrets[EMAIL_KEY]) {

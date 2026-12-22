@@ -188,6 +188,14 @@ export function missingKeys(rows: KeyRow[], entered: Record<string, string>, tog
   return Object.fromEntries(rows.filter(({ name }) => !entered[name]?.trim()).map(({ name, label }) => [`secrets.${name}`, `Enter the ${label.toLowerCase()} too. Both keys are saved together.`]));
 }
 
+/** What stops the keys being saved. `secrets` is for the whole group, when there’s no box to put it under. */
+export function keyErrors(rows: KeyRow[], entered: Record<string, string>, { canSave, needed, together }: { canSave: boolean; needed: boolean; together: boolean }): ConfigErrors {
+  if (!needed || !rows.length || rows.some(({ name }) => entered[name]?.trim())) return missingKeys(rows, entered, together);
+  return canSave
+    ? Object.fromEntries(rows.map(({ name, label }) => [`secrets.${name}`, `Enter the ${label.toLowerCase()}.`]))
+    : { secrets: "This needs new keys, and keys can’t be saved here yet. Ask your developer to set that up first." };
+}
+
 /** Only the keys someone typed. */
 export function enteredKeys(entered: Record<string, string>): Record<string, string> | undefined {
   const filled = Object.entries(entered).map(([name, value]) => [name, value.trim()]).filter(([, value]) => value);

@@ -4,7 +4,7 @@ import { Button, Checkbox, ConfirmDialog, FormField, Select, StatusBadge } from 
 import { CancelChanges, ConfigForm, ConfigNote, KeyField, SaveFailure } from "./config-section";
 import { configField, useConfigSave, type ConfigSectionProps } from "./use-config-save";
 import { ReplaceKeysDialog } from "./replace-keys-dialog";
-import { editableFrom, enteredKeys, keyRows, missingKeys, paymentsDraft, paymentsStatus, replacedTogether, type PaymentsDraft } from "./site-config-text";
+import { editableFrom, enteredKeys, keyErrors, keyRows, paymentsDraft, paymentsStatus, replacedTogether, type PaymentsDraft } from "./site-config-text";
 import { useDialog } from "./use-dialog";
 
 const FIELDS = ["payments.provider", "payments.mode", "payments.methods"];
@@ -38,6 +38,7 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
   const unlocked = !payments || passed;
   const accountChanges = Boolean(payments) && (draft.provider !== payments?.provider || draft.mode !== payments?.mode);
   const together = replacedTogether(rows, accountChanges);
+  const cannotSaveKeys = config.encryption !== true;
   const noKeys = rows.every(({ source }) => source === "none");
   const editing = (name: string) => noKeys || accountChanges || replacing.includes(name);
   const secrets = enteredKeys(Object.fromEntries(rows.filter(({ name }) => editing(name)).map(({ name }) => [name, keys[name] ?? ""])));
@@ -50,7 +51,7 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
 
   function edit(patch: Partial<PaymentsDraft>, field: string) {
     setEdited({ ...draft, ...patch });
-    form.clear(field);
+    form.clear(field, "secrets");
   }
 
   function reset() {
@@ -62,10 +63,7 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
 
   async function submit() {
     if (!dirty && payments) return;
-    const needsKeys = noKeys || accountChanges;
-    const errors = needsKeys && !secrets
-      ? Object.fromEntries(rows.map(({ name, label }) => [`secrets.${name}`, `Enter the ${label.toLowerCase()}.`]))
-      : missingKeys(rows, keys, together);
+    const errors = keyErrors(rows, keys, { canSave: !cannotSaveKeys, needed: noKeys || accountChanges, together });
     if (!draft.provider) errors["payments.provider"] = "Choose a payment provider.";
     else if (!draft.methods.length) errors["payments.methods"] = "Choose at least one way to pay.";
     form.setErrors(errors);
@@ -88,7 +86,6 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
   }
 
   const locked = form.busy || !unlocked;
-  const cannotSaveKeys = config.encryption !== true;
 
   return (
     <>
@@ -169,6 +166,7 @@ export function PaymentsSection({ config, onSaved, ...props }: ConfigSectionProp
                 value={keys[row.name] ?? ""}
               />
             ))}
+            {form.errors.secrets ? <p className="m-0 w-140 max-w-full text-ui text-cms-danger" role="alert">{form.errors.secrets}</p> : null}
           </div>
         ) : null}
         <SaveFailure busy={form.busy} failure={form.failure} onReload={() => void form.reload(reset)} />
