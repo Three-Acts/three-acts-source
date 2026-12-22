@@ -1,5 +1,6 @@
 import type { MembersView, MemberView, PersonSummary, WorkspaceRole } from "@three-acts/authoring/agency";
-import { invitationSummary, joinNames, plural } from "./team-text";
+import { plural } from "../../lib/plural";
+import { invitationSummary, joinNames } from "./team-text";
 
 /**
  * A client workspace's Members tab and invite dialog, in words: kept apart

@@ -13,6 +13,7 @@ export { ConfirmDialog } from "./confirm-dialog";
 export { FormField } from "./form-field";
 export { Modal } from "./modal";
 export { MenuItem, MenuItems, MenuPopup, MenuSeparator, menuItemClass, menuLabelClass, type MenuItemOption } from "./menu";
+export { CONTEXT_MENU_HINT, ContextMenu } from "./context-menu";
 export { NavItem } from "./nav-item";
 export { PopoverFooter, PopoverHeader, PopoverPopup } from "./popover";
 export { Counter } from "./counter";

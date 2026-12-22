@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
-import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CopyIcon, LockIcon, TrashIcon } from "@phosphor-icons/react";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
 import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
@@ -29,6 +29,8 @@ import { FieldLabel } from "./field-label";
 import { ArticleRedirect } from "./article-redirect";
 import { isManagedPath } from "../../cms/slug-redirect";
 import { groupEditorFields } from "./field-groups";
+import { SaveChangesButton, SaveStateLabel } from "./save-controls";
+import { useSaveShortcut } from "./use-save-shortcut";
 import { describeSaveIssue, planPublishActions, saveStateOf, statusIssueParts, type PublishActionKind } from "./save-state";
 import { isSlugLinked } from "../../workspace/slug";
 import { describeDeleteImpact, referencedValueFields } from "../../lib/reference-uses";
@@ -459,20 +461,11 @@ export function Scope({ children, saveShortcut = false }: { children: ReactNode;
   const rootRef = useRef<HTMLElement | null>(null);
   const { ui, dialog } = useEditorUiController(rootRef);
 
-  useEffect(() => {
-    if (!saveShortcut) return;
-    function saveFromKeyboard(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
-      // The screen's own handler (focus inside its panel) already took it.
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      const view = source.view(source.store.get());
-      // The source decides what a save during a save in flight means (run after it, or blocked with a reason).
-      if (view.isDirty && !view.hasConflict) source.actions.save();
-    }
-    window.addEventListener("keydown", saveFromKeyboard);
-    return () => window.removeEventListener("keydown", saveFromKeyboard);
-  }, [saveShortcut, source]);
+  useSaveShortcut(useCallback(() => {
+    const view = source.view(source.store.get());
+    // The source decides what a save during a save in flight means (run after it, or blocked with a reason).
+    if (view.isDirty && !view.hasConflict) source.actions.save();
+  }, [source]), saveShortcut);
 
   return (
     <EditorUiContext.Provider value={ui}>
@@ -535,9 +528,7 @@ export function StatusLine({ className, ...props }: ComponentPropsWithRef<"div">
 
 /**
  * Live save state (role=status): Saving… / Saved / Unsaved changes /
- * Couldn't save. A failed autosave offers Retry beside it. The label
- * fades in only when it settles (Saved, Couldn't save) — never on the
- * keystroke-driven Unsaved/Saving flips.
+ * Couldn't save. A failed autosave offers Retry beside it.
  */
 export function SaveState() {
   const { actions } = useEditorSource();
@@ -545,15 +536,9 @@ export function SaveState() {
   const autosaves = useEditor(selectAutosaves);
   const state = useEditor(selectSaveState, sameSaveState);
   if (!editable) return null;
-  const settles = state.kind === "saved" || state.kind === "failed" || state.kind === "invalid" || state.kind === "conflict";
   return (
     <>
-      <p aria-live="polite" className="m-0 flex items-center gap-1.5" role="status">
-        <SaveStateIcon kind={state.kind} />
-        <span className={cn(settles && "transition-[opacity,translate] duration-150 ease-out starting:translate-y-0.5 starting:opacity-0")} key={state.kind}>
-          {state.label}
-        </span>
-      </p>
+      <SaveStateLabel {...state} />
       {autosaves && state.kind === "failed" && actions.retry ? (
         <button className={cn("rounded-cms-sm font-medium text-cms-text underline decoration-cms-muted underline-offset-2 hover:decoration-cms-text", focusRing)} onClick={actions.retry} type="button">
           Retry
@@ -561,14 +546,6 @@ export function SaveState() {
       ) : null}
     </>
   );
-}
-
-/** One 12px glyph per save state, in its status hue (Figma SettingsHeader › Save state). */
-function SaveStateIcon({ kind }: { kind: ReturnType<typeof selectSaveState>["kind"] }) {
-  if (kind === "saved") return <CheckIcon aria-hidden="true" className="shrink-0 text-cms-success" size={12} />;
-  if (kind === "saving" || kind === "uploading") return <SpinnerGapIcon aria-hidden="true" className="shrink-0 text-cms-pending motion-safe:animate-spin" size={12} />;
-  if (kind === "unsaved") return <RadioButtonIcon aria-hidden="true" className="shrink-0 text-cms-draft" size={12} />;
-  return <WarningCircleIcon aria-hidden="true" className={cn("shrink-0", kind === "missing" ? "text-cms-draft" : "text-cms-danger")} size={12} />;
 }
 
 const selectLiveState = (view: RecordSessionView) => {
@@ -712,9 +689,6 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
 /** Explicit Save for sessions that do not autosave; a read-only notice for site-created records. */
 export function SaveButton() {
   const { actions } = useEditorSource();
-  // A pending or completed save should not drop keyboard focus to the document.
-  // Once focus leaves, the inactive button is natively disabled and skipped again.
-  const [focused, setFocused] = useState(false);
   const editable = useEditor(selectEditable);
   const publishable = useEditor(selectPublishable);
   const autosaves = useEditor(selectAutosaves);
@@ -731,18 +705,12 @@ export function SaveButton() {
   }
   if (autosaves) return null;
   return (
-    <Tooltip content="Save changes (⌘S / Ctrl+S)">
-      <Button
-        disabled={busy || hasConflict || !isDirty}
-        focusableWhenDisabled={focused}
-        onBlur={() => setFocused(false)}
-        onClick={actions.save}
-        onFocus={() => setFocused(true)}
-        variant={publishable ? "normal" : "primary"}
-      >
-        {isSaving ? "Saving…" : "Save"}
-      </Button>
-    </Tooltip>
+    <SaveChangesButton
+      disabled={busy || hasConflict || !isDirty}
+      onSave={actions.save}
+      saving={isSaving}
+      variant={publishable ? "normal" : "primary"}
+    />
   );
 }
 

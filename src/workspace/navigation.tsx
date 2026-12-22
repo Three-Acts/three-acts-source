@@ -1,9 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../components/atoms";
+import { discardPageCopy } from "../lib/discard-copy";
 import { useWorkspace } from "./hooks";
 
-type PendingNavigation = { action: () => void; reason: "unsaved" | "not-saved" };
+type PendingNavigation = { action: () => void; reason: "page" | "unsaved" | "not-saved"; lost?: string };
 
 export type NavigationGuard = {
   /**
@@ -13,8 +14,8 @@ export type NavigationGuard = {
    * - explicit-save record or dirty settings screen: asks to discard.
    */
   guard: (action: () => void) => void;
-  /** Settings screens own their draft and report dirtiness here. */
-  setSettingsDirty: (dirty: boolean) => void;
+  /** Screens that own their draft report dirtiness here. `lost` says what leaving loses, in their own words. */
+  setSettingsDirty: (dirty: boolean, lost?: string) => void;
   isSettingsDirty: boolean;
 };
 
@@ -22,8 +23,16 @@ const NavigationContext = createContext<NavigationGuard | null>(null);
 
 export function NavigationGuardProvider({ children }: { children: ReactNode }) {
   const { actions, store, views } = useWorkspace();
-  const [pending, setPending] = useState<PendingNavigation | null>(null);
-  const [isSettingsDirty, setSettingsDirty] = useState(false);
+  // Kept after the dialog closes, so its wording doesn't change while it fades out.
+  const [pending, setPending] = useState<PendingNavigation>();
+  const [isAsking, setIsAsking] = useState(false);
+  const ask = useCallback((navigation: PendingNavigation) => {
+    setPending(navigation);
+    setIsAsking(true);
+  }, []);
+  const [unsaved, setUnsaved] = useState<{ lost?: string } | null>(null);
+  const isSettingsDirty = unsaved !== null;
+  const setSettingsDirty = useCallback((dirty: boolean, lost?: string) => setUnsaved(dirty ? { lost } : null), []);
 
   // Browser Back leaves the editor document. Protect settings drafts there
   // as well as when the user takes one of the editor's guarded actions.
@@ -42,8 +51,8 @@ export function NavigationGuardProvider({ children }: { children: ReactNode }) {
   const guard = useCallback(
     (action: () => void) => {
       const request = ++latestRequest.current;
-      if (isSettingsDirty) {
-        setPending({ action, reason: "unsaved" });
+      if (unsaved) {
+        ask({ action, reason: "page", lost: unsaved.lost });
         return;
       }
       void (async () => {
@@ -59,41 +68,42 @@ export function NavigationGuardProvider({ children }: { children: ReactNode }) {
           const saved = await actions.session.flush();
           if (request !== latestRequest.current) return;
           if (saved) action();
-          else setPending({ action, reason: "not-saved" });
+          else ask({ action, reason: "not-saved" });
           return;
         }
         if (session.isDirty) {
-          setPending({ action, reason: "unsaved" });
+          ask({ action, reason: "unsaved" });
           return;
         }
         action();
       })();
     },
-    [actions, isSettingsDirty, store, views]
+    [actions, ask, store, unsaved, views]
   );
 
-  const value = useMemo(() => ({ guard, setSettingsDirty, isSettingsDirty }), [guard, isSettingsDirty]);
+  const copy = pending?.reason === "page" ? {
+    ...discardPageCopy, ...(pending.lost && { title: "Discard your changes?", description: pending.lost })
+  } : {
+    title: pending?.reason === "not-saved" ? "Changes not saved" : "Discard unsaved changes?",
+    description: pending?.reason === "not-saved"
+      ? "Your latest edits could not be saved. Leave and discard them, or cancel to stay and retry."
+      : "You have unsaved changes. Discard them?",
+    confirmLabel: "Discard"
+  };
+  const value = useMemo(() => ({ guard, setSettingsDirty, isSettingsDirty }), [guard, isSettingsDirty, setSettingsDirty]);
 
   return (
     <NavigationContext.Provider value={value}>
       {children}
       <ConfirmDialog
-        confirmLabel="Discard"
-        description={
-          pending?.reason === "not-saved"
-            ? "Your latest edits could not be saved. Leave and discard them, or cancel to stay and retry."
-            : "You have unsaved changes. Discard them?"
-        }
+        {...copy}
         onConfirm={() => {
           actions.session.discard();
           setSettingsDirty(false);
           pending?.action();
         }}
-        onOpenChange={(open) => {
-          if (!open) setPending(null);
-        }}
-        open={pending !== null}
-        title={pending?.reason === "not-saved" ? "Changes not saved" : "Discard unsaved changes?"}
+        onOpenChange={setIsAsking}
+        open={isAsking}
       />
     </NavigationContext.Provider>
   );
