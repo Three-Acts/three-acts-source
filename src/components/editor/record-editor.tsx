@@ -9,6 +9,7 @@ import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
 import { inventoryGuidance } from "../../lib/product-inventory";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
+import { UNSAVED_ID } from "../../lib/unsaved-record";
 import { canDeleteEditorRecord, orderEditorFields, orderRefundSummary } from "../../lib/order-editor";
 import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
@@ -673,7 +674,8 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
   const options: CardMenuItem[] = (plan?.secondary ?? []).map((kind) => ({
     label: actionLabels[kind], disabled: hasConflict, onSelect: () => run(kind)
   }));
-  if (canPublishItem && plan && collection && id && (plan.effectiveStatus === "draft" || plan.effectiveStatus === "queued_to_publish")) {
+  const stored = id !== UNSAVED_ID;
+  if (canPublishItem && stored && plan && collection && id && (plan.effectiveStatus === "draft" || plan.effectiveStatus === "queued_to_publish")) {
     const subject = collection.settingsView === "pages" ? "this page" : collection.settingsView === "site" ? "site settings" : "this item";
     options.unshift({
       label: saved ? `Publish ${subject}…` : "Save before publishing",
@@ -684,7 +686,7 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
   if (plan && hasLive && differs && actions.revertToLive) {
     options.push({ label: "Revert to live version", disabled: hasConflict, onSelect: () => confirm("revert") });
   }
-  if (actions.onRestored && editable && collection && hasVersionHistory(collection)) {
+  if (actions.onRestored && stored && editable && collection && hasVersionHistory(collection)) {
     options.push({ label: "Version history", onSelect: () => setHistoryOpen(true) });
   }
   options.push(...more);

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { SlidersHorizontalIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { SchemaMarkupField } from "./page-settings/fields";
-import { useCmsBackend } from "../../cms/backend-context";
+import { useCmsConnection } from "../../cms/backend-context";
 import type { CmsField, ImageField } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { checkAnalyticsId, isAnalyticsProvider, validateFieldValue } from "@three-acts/authoring/cms";
 import { formatDateTime } from "../../lib/format";
 import { searchWarning } from "../../lib/search-warning";
+import { isUnsaved, unsavedRecord } from "../../lib/unsaved-record";
 import { useSettingsRecord } from "../../hooks/use-settings-record";
 import { SettingsHeader } from "../editor/settings-header";
 import { Button, ConfirmDialog, NavItem, ScrollArea, StatusBadge } from "../atoms";
@@ -69,11 +70,12 @@ export function SiteSettingsView({
   onSelectionChange,
   redirectCollection
 }: SettingsViewProps & { analyticsEnabled?: boolean; initialRedirectId?: string }) {
-  const { data } = useCmsBackend();
+  const { backend: { data }, site } = useCmsConnection();
+  const siteName = site?.name;
   const settingsRecord = useSettingsRecord({ collection, onDirtyChange: ignoreDirtyChange, onSaved });
-  const { draft, isDirty, lastSaved, load, reportError, save, updateValue, uploadAsset, uploadGallery, uploadGalleryItem, uploadingField } = settingsRecord;
-  const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
+  const { draft, isDirty, lastSaved, load, save, updateValue, uploadAsset, uploadGallery, uploadGalleryItem, uploadingField } = settingsRecord;
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
+  const [attempt, setAttempt] = useState(0);
   const [redirectId, setRedirectId] = useState(initialRedirectId);
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => {
     if (initialRedirectId && redirectCollection) return "redirects";
@@ -87,9 +89,9 @@ export function SiteSettingsView({
   const idByProvider = useRef<Record<string, string>>({});
 
   useEffect(() => {
-    onSelectionChange?.(lastSaved?.id ?? null);
+    onSelectionChange?.(lastSaved && !isUnsaved(lastSaved) ? lastSaved.id : null);
     return () => onSelectionChange?.(null);
-  }, [lastSaved?.id, onSelectionChange]);
+  }, [lastSaved, onSelectionChange]);
 
   // General's hook remains mounted while another section is visible. Aggregate
   // its draft with the nested editor instead of letting two hooks overwrite the
@@ -135,7 +137,8 @@ export function SiteSettingsView({
     )
   };
 
-  // A singleton: whatever the collection holds first is the site's settings.
+  // A singleton: whatever the collection holds first is the site's settings. A
+  // site without any opens on the defaults, and its first save stores them.
   useEffect(() => {
     let isMounted = true;
 
@@ -144,25 +147,20 @@ export function SiteSettingsView({
       : data.listRecords(collection.id, { limit: 1 }).then(({ records }) => records[0] ?? null);
     read
       .then((record) => {
-        if (isMounted) {
-          load(record);
-        }
+        if (!isMounted) return;
+        load(record ?? unsavedRecord(collection, siteName ? { siteName } : {}));
+        setLoadState("ready");
       })
-      .catch((error) => {
-        if (isMounted) {
-          reportError(error, "Unable to load site settings");
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+      .catch(() => {
+        if (isMounted) setLoadState("failed");
       });
 
     return () => {
       isMounted = false;
     };
-  }, [collection.id, data, initialRecordId, load, reportError]);
+    // The collection's summary refreshes after a save. Only another collection is another record.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt, collection.id, data, initialRecordId, load]);
 
   if (activeSection === "redirects" && redirectCollection) {
     return (
@@ -182,51 +180,20 @@ export function SiteSettingsView({
 
   const pageTitle = SETTINGS_SECTIONS.find(({ id }) => id === activeSection)?.label ?? collection.label;
 
-  async function handleCreate() {
-    setIsCreating(true);
-
-    try {
-      load(await data.createRecord(collection.id));
-      onSaved();
-    } catch (error) {
-      reportError(error, "Unable to create site settings");
-    } finally {
-      setIsCreating(false);
-    }
-  }
-
-  if (isLoading) {
+  if (loadState !== "ready" || !draft) {
     return (
       <SiteSettingsLayout {...layoutProps}>
         <SettingsShell title={pageTitle}>
-        <div aria-busy="true" className="grid flex-1 place-items-center p-8 text-center">
-          <p className="m-0 text-ui text-cms-subtle">Loading site settings…</p>
-        </div>
-        </SettingsShell>
-      </SiteSettingsLayout>
-    );
-  }
-
-  if (!draft) {
-    return (
-      <SiteSettingsLayout {...layoutProps}>
-        <SettingsShell title={pageTitle}>
-        <div className="grid flex-1 place-items-center p-8">
-          <div className="grid max-w-sm justify-items-center gap-3 text-center">
-            <span className="grid size-9 place-items-center rounded-cms-lg bg-cms-surface text-cms-muted shadow-cms-control">
-              <SlidersHorizontalIcon size={16} aria-hidden="true" />
-            </span>
-            <div className="grid gap-1">
-              <p className="m-0 text-ui-lg font-semibold text-cms-text">No site settings yet</p>
-              <p className="m-0 text-ui text-cms-subtle">
-                Create them to set the site name, title template, and the SEO and social defaults every page falls back to.
-              </p>
+          {loadState === "failed" ? (
+            <div className="grid flex-1 place-content-center justify-items-center gap-3 p-8 text-center text-ui text-cms-muted" role="alert">
+              Site settings couldn’t be loaded.
+              <Button onClick={() => { setLoadState("loading"); setAttempt((count) => count + 1); }}>Try again</Button>
             </div>
-            <Button disabled={isCreating} onClick={handleCreate} variant="primary">
-              {isCreating ? "Creating…" : "Create site settings"}
-            </Button>
-          </div>
-        </div>
+          ) : (
+            <div aria-busy="true" className="grid flex-1 place-items-center p-8 text-center">
+              <p className="m-0 text-ui text-cms-subtle">Loading site settings…</p>
+            </div>
+          )}
         </SettingsShell>
       </SiteSettingsLayout>
     );
@@ -409,7 +376,7 @@ export function SiteSettingsView({
                 <StatusBadge live={Boolean(draft.liveValues)} status={draft.publishStatus} />
               </Fact>
               <Fact label="Modified">
-                <span className="tabular-nums">{formatDateTime(draft.modifiedAt)}</span>
+                {isUnsaved(draft) ? "Not saved yet. These are the defaults." : <span className="tabular-nums">{formatDateTime(draft.modifiedAt)}</span>}
               </Fact>
             </FactList>
           </EditorSection>

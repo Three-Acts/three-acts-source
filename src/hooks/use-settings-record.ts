@@ -18,6 +18,7 @@ import { isCmsError, parseImageGallery, parseImageValue, parseLinkValue, replace
 import { rememberAssetMeta, useToast } from "../components/atoms";
 import { getImageDimensions } from "../lib/image-dimensions";
 import { mergeRecordResponse } from "../lib/merge-record-response";
+import { isUnsaved, valuesToCreate } from "../lib/unsaved-record";
 
 type UseSettingsRecordOptions = {
   collection: CmsCollectionSummary;
@@ -46,6 +47,9 @@ function areValuesEqual(a: Record<string, CmsRecordValue>, b: Record<string, Cms
 
   return true;
 }
+
+const isSingletonTaken = (error: { details?: unknown }) =>
+  Boolean(error.details && typeof error.details === "object" && "singleton" in error.details);
 
 /**
  * Draft/saved state for ONE record edited outside the table workflow (the
@@ -99,6 +103,27 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   function isCurrent(request: RecordRequest): boolean {
     const current = selection.current;
     return mounted.current && request.collectionId === current.collectionId && request.recordId === current.recordId && request.generation === current.generation;
+  }
+
+  /**
+   * The record on screen now has a stored ID. It's still the same editing
+   * session, so a save or upload in flight carries on under the new ID.
+   */
+  function adopt(request: RecordRequest, record: CmsRecord) {
+    request.recordId = record.id;
+    selection.current.recordId = record.id;
+    for (const upload of uploadRequests.current.values()) upload.recordId = record.id;
+  }
+
+  /** Stores a record that only existed on screen, keeping anything typed meanwhile. */
+  async function create(request: RecordRequest, sent: CmsRecord): Promise<CmsRecord> {
+    const created = await data.createRecord(collection.id, valuesToCreate(collection, sent));
+    if (isCurrent(request)) {
+      adopt(request, created);
+      setDraft((current) => (current && isUnsaved(current) ? mergeRecordResponse(sent, current, created) : current));
+      setLastSaved(created);
+    }
+    return created;
   }
 
   function beginUpload(fieldKey: string, recordId: string): UploadRequest {
@@ -207,10 +232,15 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
     const sent = valuesOverride ? recordToSave : draft;
 
     try {
-      const saved = await data.saveRecord(collection.id, recordToSave, { expectedModifiedAt: lastSaved?.modifiedAt });
+      const created = isUnsaved(draft) ? await create(request, draft) : null;
+      const saved = created && !nextStatus ? created : await data.saveRecord(
+        collection.id,
+        created && nextStatus ? { ...created, publishStatus: nextStatus } : recordToSave,
+        { expectedModifiedAt: (created ?? lastSaved)?.modifiedAt }
+      );
 
       if (isCurrent(request)) {
-        setDraft((current) => isCurrent(request) && current?.id === saved.id ? mergeRecordResponse(sent, current, saved, { preserveConcurrentStatus: !nextStatus }) : current);
+        setDraft((current) => isCurrent(request) && current?.id === saved.id ? mergeRecordResponse(created ?? sent, current, saved, { preserveConcurrentStatus: !nextStatus }) : current);
         setLastSaved((current) => isCurrent(request) && current?.id === saved.id ? saved : current);
       }
       // The write still succeeded if the editor moved elsewhere. Summaries
@@ -220,7 +250,8 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
     } catch (error) {
       if (isCurrent(request)) {
         // A conflict is the header's toast, with Reload latest (SettingsHeader → RecordEditor.IssueToasts).
-        if (isCmsError(error) && error.code === "conflict") setHasConflict(true);
+        // Someone else saving the first settings is the same race.
+        if (isCmsError(error) && (error.code === "conflict" || (isUnsaved(draft) && isSingletonTaken(error)))) setHasConflict(true);
         else reportError(error, "Changes not saved");
       }
       return null;
@@ -254,8 +285,17 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
     const request = { collectionId: collection.id, recordId: draft.id, generation: selection.current.generation };
     reloadRequest.current = request;
     try {
-      const record = await data.getRecord(collection.id, draft.id);
-      if (!isCurrent(request) || reloadRequest.current !== request) return;
+      const record = isUnsaved(draft)
+        ? (await data.listRecords(collection.id, { limit: 1 })).records[0] ?? lastSaved
+        : await data.getRecord(collection.id, draft.id);
+      if (!record || !isCurrent(request) || reloadRequest.current !== request) return;
+      if (record.id !== draft.id) {
+        adopt(request, record);
+        setDraft((current) => (current && isUnsaved(current) ? mergeRecordResponse(draft, current, record) : current));
+        setLastSaved(record);
+        setHasConflict(false);
+        return;
+      }
       // Discard the edits present at request time while retaining any text
       // entered during the reload. Replacing both states with load(record)
       // would silently erase that newer work.
@@ -272,8 +312,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
       return;
     }
 
-    const recordId = draft.id;
-    const request = beginUpload(field.key, recordId);
+    const request = beginUpload(field.key, draft.id);
 
     try {
       const [result, dimensions] = await Promise.all([
@@ -284,7 +323,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
       const typed = { src: result.url, fileName: result.fileName, size: result.size, ...(file.type ? { contentType: file.type } : {}) };
 
       setDraft((current) => {
-        if (!isCurrentUpload(request) || !current || current.id !== recordId) {
+        if (!isCurrentUpload(request) || !current || current.id !== request.recordId) {
           return current;
         }
 
@@ -331,8 +370,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
       return;
     }
 
-    const recordId = draft.id;
-    const request = beginUpload(field.key, recordId);
+    const request = beginUpload(field.key, draft.id);
     const current = parseImageGallery(draft.values[field.key]).length;
     const slots = field.maxItems === undefined ? files.length : Math.max(0, field.maxItems - current);
 
@@ -341,7 +379,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
       const added = outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
 
       setDraft((record) =>
-        isCurrentUpload(request) && record && record.id === recordId
+        isCurrentUpload(request) && record && record.id === request.recordId
           ? {
               ...record,
               values: { ...record.values, [field.key]: serializeImageGallery([...parseImageGallery(record.values[field.key]), ...added]) }
@@ -363,18 +401,17 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
       return;
     }
 
-    const recordId = draft.id;
     // The gallery may change while the file uploads, so find the image again by its file.
     const original = parseImageGallery(draft.values[field.key])[index];
     if (!original) {
       return;
     }
-    const request = beginUpload(field.key, recordId);
+    const request = beginUpload(field.key, draft.id);
 
     try {
       const image = await uploadImage(field, file);
       setDraft((record) => {
-        if (!isCurrentUpload(request) || !record || record.id !== recordId) {
+        if (!isCurrentUpload(request) || !record || record.id !== request.recordId) {
           return record;
         }
 

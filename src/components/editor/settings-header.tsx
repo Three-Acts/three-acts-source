@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { CmsCollectionSummary, CmsRecord, PublishStatus } from "../../cms/types";
+import { isUnsaved } from "../../lib/unsaved-record";
 import { useToast } from "../atoms";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import * as RecordEditor from "./record-editor";
@@ -205,7 +206,7 @@ function EditorHeader({
         {heading}
         <div className="flex shrink-0 items-center gap-2">
           <RecordEditor.StatusLine>
-            <RecordEditor.SaveState />
+            {isUnsaved(settings.draft) && !settings.isDirty && !settings.isSaving ? <span className="text-cms-subtle">Using the defaults</span> : <RecordEditor.SaveState />}
           </RecordEditor.StatusLine>
           {statusBadge ? <RecordEditor.Status /> : null}
           <RecordEditor.PublishActions enabled={publishAction} more={more}>
