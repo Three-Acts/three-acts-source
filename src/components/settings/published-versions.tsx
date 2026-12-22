@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import type { MembersView } from "@three-acts/authoring/agency";
 import { useCmsConnection, type SiteAdministration } from "../../cms/backend-context";
-import { itemState, restSiteHistory, type ItemState, type PublishedItem, type PublishedVersion, type SiteHistory } from "../../cms/site-history";
+import { itemState, restorableItems, restSiteHistory, type ItemState, type PublishedItem, type PublishedVersion, type SiteHistory } from "../../cms/site-history";
 import type { CmsCollection, CmsRecord } from "../../cms/types";
 import { formatDateTime } from "../../lib/format";
 import { getRecordTitle } from "../../lib/records";
@@ -138,17 +138,15 @@ function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
       published.push(...page);
       if (page.length < ITEMS) break;
     }
-    const collections = new Map((await data.listCollections()).map((collection) => [collection.id, collection]));
-    const ids = [...new Set(published.map(({ collection }) => collection))].filter((id) => collections.has(id));
+    const { items: restorable, skipped } = restorableItems(published, await data.listCollections());
+    const ids = [...new Set(restorable.map(({ collection }) => collection.id))];
     const current = new Map(await Promise.all(ids.map(async (id) =>
       [id, new Map((await data.listRecords(id)).records.map((record) => [record.id, record]))] as const)));
     return {
-      // A collection that has been removed has nowhere to restore to.
-      skipped: published.filter(({ collection }) => !collections.has(collection)).length,
-      rows: published.flatMap((item): Row[] => {
-        const collection = collections.get(item.collection);
-        const record = current.get(item.collection)?.get(item.id);
-        return collection ? [{ item, collection, current: record, state: itemState(collection, item, record) }] : [];
+      skipped,
+      rows: restorable.map(({ item, collection }): Row => {
+        const record = current.get(collection.id)?.get(item.id);
+        return { item, collection, current: record, state: itemState(collection, item, record) };
       })
     };
   }, [client, data, version]);

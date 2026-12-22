@@ -752,13 +752,14 @@ const history = createMockHistory(getCollection, mockCmsBackend.data, assertRest
 export const mockVersionHistory = history.client;
 
 function liveItems() {
-  return mockRegistry().filter(hasPublishWorkflow).flatMap(({ id: collection }) => (records[collection] ?? []).flatMap((row) => {
-    const values = row.liveValues ?? (row.publishStatus === "published" ? row.values : null);
+  // A version also holds the redirects and files that were live, though neither can be restored.
+  return mockRegistry().filter((collection) => hasPublishWorkflow(collection) || ["redirects", "media"].includes(collection.settingsView ?? "")).flatMap(({ id: collection }) => (records[collection] ?? []).flatMap((row) => {
+    const values = row.liveValues ?? (row.publishStatus === "published" || collection === "redirect-rules" ? row.values : null);
     return values ? [{ collection, id: row.id, values }] : [];
   }));
 }
 
-const siteHistory = createMockSiteHistory(liveItems, mockCmsBackend.data);
+const siteHistory = createMockSiteHistory(liveItems, mockCmsBackend.data, (id) => mockRegistry().some((collection) => collection.id === id && hasPublishWorkflow(collection)));
 export const mockSiteHistory = withMockFailures(siteHistory.client, "siteHistory.");
 {
   // Two earlier publishes. Since the older one, an article was renamed and a testimonial deleted.

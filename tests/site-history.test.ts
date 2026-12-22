@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiRequestError } from "@three-acts/sdk";
 import { mockCmsBackend, mockSiteHistory } from "../src/cms/mock-adapter.ts";
-import { itemState, restSiteHistory } from "../src/cms/site-history.ts";
+import { itemState, restorableItems, restSiteHistory } from "../src/cms/site-history.ts";
 import { contentFailure, historyFailure, notOnThisSite, restoreFailure } from "../src/components/site-content/content-errors.ts";
 
 Object.assign(globalThis, { window: globalThis });
@@ -35,6 +35,20 @@ test("an item is restored as a draft, and a deleted one comes back as a new item
   assert.equal(added.values.customerName, "Imani Clarke");
   assert.notEqual(added.publishStatus, "published");
   await assert.rejects(mockSiteHistory.restore(revision, { collection: "articles", id: "nope" }, null), { code: "not_found" });
+});
+
+test("redirects and files are in a version but never offered, since the API refuses them", async () => {
+  const [{ revision, itemCount }] = await mockSiteHistory.versions(0, 1);
+  const published = await all(revision, itemCount);
+  const redirect = published.find(({ collection }) => collection === "redirect-rules")!;
+  assert.ok(redirect);
+  await assert.rejects(mockSiteHistory.restore(revision, redirect, null), { code: "validation" });
+  const collections = await data.listCollections();
+  const { items, skipped } = restorableItems([...published, { collection: "custom-gone", id: "x", values: {} }], collections);
+  assert.equal(skipped, 1, "only the removed collection's item is reported");
+  assert.ok(items.some(({ item }) => item.collection === "articles") && items.some(({ item }) => item.collection === "site-settings"));
+  assert.deepEqual(items.filter(({ item }) => ["redirect-rules", "media-library"].includes(item.collection)), []);
+  assert.equal(restorableItems([redirect], []).skipped, 0, "nor when the site doesn't list redirects");
 });
 
 test("publishing keeps a version, and a staging preview doesn't", async () => {
