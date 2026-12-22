@@ -259,9 +259,9 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
         </FormField>
         {managed ? (
           <div aria-live="polite" className="flex min-w-0 flex-col gap-1.5 rounded-cms-lg border border-cms-line-strong px-3 py-2.5 text-ui text-cms-subtle [overflow-wrap:anywhere]">
-            {form.busy ? <span>Connecting GitHub and both Vercel projects…</span>
-              : !valid ? <span>{slug ? "Use up to 48 lowercase letters, numbers and single hyphens." : "Enter a site name to check GitHub and Vercel."}</span>
-              : !check ? <span>Checking Source, GitHub and Vercel…</span>
+            {form.busy ? <span>Connecting GitHub, Vercel and website storage…</span>
+              : !valid ? <span>{slug ? "Use up to 48 lowercase letters, numbers and single hyphens." : "Enter a site name to check availability."}</span>
+              : !check ? <span>Checking website availability…</span>
               : !result ? (
                 <div className="flex items-center justify-between gap-2">
                   <span>Couldn’t check this address.</span>
@@ -271,7 +271,8 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
                 <>
                   <span className="text-cms-text">Already in use on {[
                     !result.checks.source && "Source", !result.checks.github && "GitHub",
-                    !result.checks.vercel && "Vercel", !result.checks.domain && "vercel.app"
+                    !result.checks.vercel && "Vercel", !result.checks.domain && "vercel.app",
+                    result.checks.storage === false && "Cloudflare R2"
                   ].filter(Boolean).join(", ")}.</span>
                   {result.alternative ? <Button className="max-w-full self-start" type="button" onClick={() => {
                     setSlug(result.alternative!);
@@ -285,6 +286,7 @@ export function NewSiteDialog({ availability, create, initialProjectKey, onClose
                   <span>{result.org}/{slug}</span>
                   <span>Website · {slug}.vercel.app</span>
                   <span>Staging · {slug}-staging.vercel.app</span>
+                  {result.bucket && <span>Cloudflare R2 bucket · {result.bucket}</span>}
                   {result.visibility === "public" ? <span>Anyone can see the code and commit history.</span> : null}
                 </>
               )}

@@ -17,7 +17,8 @@ import { readFileAsBase64 } from "../lib/read-file";
 
 export type SiteAvailability = {
   slug: string; org: string; visibility: "public" | "private"; available: boolean; alternative?: string;
-  checks: { source: boolean; github: boolean; vercel: boolean; domain: boolean };
+  bucket?: string;
+  checks: { source: boolean; github: boolean; vercel: boolean; domain: boolean; storage?: boolean };
 };
 export type SiteInput = {
   name: string; slug: string; siteUrl?: string; projectKey?: string;
