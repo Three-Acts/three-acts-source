@@ -19,6 +19,9 @@ export function fieldKeyFrom(label: string, available: (key: string) => boolean)
   return firstFree(/^[a-z]/.test(joined) ? joined : `field${joined}`, 32, "", available);
 }
 
+/** One someone made in Source. The website's own have other IDs. */
+export const isCustomCollection = (id: string) => id.startsWith("custom-");
+
 /** "Team members" → `custom-team-members`. */
 export function customIdFrom(label: string, max: number, available: (id: string) => boolean): string {
   const slug = words(label).join("-") || "untitled";

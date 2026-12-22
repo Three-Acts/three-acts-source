@@ -27,9 +27,10 @@ export function orderEditorFields(
       ? { ...field, helpText: [field.helpText, "Test payments aren’t counted."].filter(Boolean).join(" ") } : field);
   }
   if (collectionId !== "orders") return fields;
-  // First, so nobody reads the rest of the order as a real sale.
-  const marker = testPayment ? fields.filter(({ key }) => key === "testPayment") : [];
-  const visible = [...marker, ...fields.filter(({ key }) => key !== "testPayment" && !key.startsWith("billing") && (!delivery || !deliveryKeys.includes(key)))];
+  // The editor opens a test payment with a Payment section that says so and holds its reference.
+  const shownAbove = testPayment ? ["testPayment", "paymentAttemptId"] : ["testPayment"];
+  const visible = fields.filter(({ key }) => !shownAbove.includes(key) && !key.startsWith("billing") && (!delivery || !deliveryKeys.includes(key)))
+    .map((field) => testPayment ? { ...field, editorSection: "Order" } : field);
   if (delivery) {
     for (const key of deliveryKeys) {
       const field = fields.find((item) => item.key === key);

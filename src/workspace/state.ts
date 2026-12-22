@@ -83,6 +83,11 @@ export type StatusIssue = {
 
 export type RecordSessionState = {
   selectedId: string | null;
+  /**
+   * The payment open in Orders. It has no order yet, so it isn't a record and
+   * nothing about records (loading, saving, deleting) applies to it.
+   */
+  paymentId: string | null;
   draft: CmsRecord | null;
   /** The last snapshot known to be saved on the server; never mutated by edits. */
   lastSaved: CmsRecord | null;
@@ -120,6 +125,7 @@ export type WorkspaceState = {
 
 export const initialSessionState: RecordSessionState = {
   selectedId: null,
+  paymentId: null,
   draft: null,
   lastSaved: null,
   isSaving: false,
