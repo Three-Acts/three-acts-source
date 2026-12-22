@@ -1,5 +1,5 @@
 import { useId, useState, type DragEvent } from "react";
-import { ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, FolderIcon, FolderOpenIcon, GlobeIcon, ImageIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, FolderIcon, FolderOpenIcon, GlobeIcon, ImageIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, StorefrontIcon, TrashIcon } from "@phosphor-icons/react";
 import type { AgencyClient } from "../../cms/agency-client";
 import type { ClientSite, ClientWorkspace } from "../../cms/resolve-backend";
 import { sitePath } from "../../cms/workspace-paths";
@@ -13,6 +13,7 @@ import { DirectoryCard } from "./directory-card";
 import { DialogFooter, DialogForm } from "./dialog-form";
 import type { DirectoryView } from "./page-header";
 import { ProjectSharing } from "./project-sharing";
+import { needsRetry } from "./site-text";
 import { useDialog } from "./use-dialog";
 
 type Project = NonNullable<ClientWorkspace["projects"]>[number];
@@ -33,7 +34,13 @@ type Props = {
   onDelete: (project: Project) => void;
   onMove: (site: ClientSite, projectKey: string | null) => Promise<void>;
   onFeatures: (site: ClientSite) => void;
-  onRemove: (site: ClientSite) => void;
+  onArchive: (site: ClientSite) => void;
+  /** Shop pricing and, for agency admins, payments and email. */
+  configureLabel: string;
+  onConfigure: (site: ClientSite) => void;
+  /** Agency admins only. */
+  onDuplicate?: (site: ClientSite) => void;
+  onRenameSite: (site: ClientSite) => void;
   onCopy: (url: string) => void;
 };
 
@@ -93,7 +100,7 @@ function siteDetail(site: ClientSite, retrying: boolean, stagingUrl?: string) {
   return site.siteUrl ? websiteHost(site.siteUrl) : "CMS only";
 }
 
-export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onRemove, onCopy }: Props) {
+export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onArchive, configureLabel, onConfigure, onDuplicate, onRenameSite, onCopy }: Props) {
   const projects = (workspace.projects ?? []).filter(project => !project.legacy).sort((a, b) => a.name.localeCompare(b.name));
   const legacyProjects = new Map(workspace.projects?.filter(project => project.legacy).map(project => [project.key, project]));
   const [stagingPreview, setStagingPreview] = useState<string>();
@@ -228,7 +235,7 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                       menu={<CardMenu
                         items={[
                           { label: "Open CMS", icon: <ArrowRightIcon size={13} />, onSelect: () => window.location.assign(href) },
-                          ...(onResume && site.hosting?.state === "failed" ? [{ label: "Retry setup", icon: <ArrowRightIcon size={13} />, disabled: Boolean(retrying), onSelect: () => onResume(site) }] : []),
+                          ...(onResume && needsRetry(site) ? [{ label: "Retry setup", icon: <ArrowRightIcon size={13} />, disabled: Boolean(retrying), onSelect: () => onResume(site) }] : []),
                           ...(site.hosting?.repository ? [{ label: "Open GitHub repository", icon: <GlobeIcon size={13} />, onSelect: () => window.open(site.hosting?.repository, "_blank", "noopener") }] : []),
                           ...(site.hosting?.stagingUrl && site.hosting.state === "ready" ? [{ label: "Visit staging", icon: <GlobeIcon size={13} />, onSelect: () => window.open(site.hosting?.stagingUrl, "_blank", "noopener") }] : []),
                           ...(thumbnail.canSwitch ? [{ label: thumbnail.staging ? "Show main thumbnail" : "Show staging thumbnail", icon: <ImageIcon size={13} />, onSelect: () => setStagingPreview(thumbnail.staging ? undefined : href) }] : []),
@@ -239,8 +246,11 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                           { label: "Site settings", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) },
                           ...(canManage && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon size={13} />, onSelect: () => onRename(legacyProject) }] : []),
                           ...(canManage ? [
+                            { label: configureLabel, icon: <StorefrontIcon size={13} />, onSelect: () => onConfigure(site) },
                             { label: "Manage capabilities…", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => onFeatures(site) },
-                            { label: "Remove site…", icon: <TrashIcon size={13} />, danger: true, onSelect: () => onRemove(site) }
+                            { label: "Rename site…", icon: <PencilLineIcon size={13} />, onSelect: () => onRenameSite(site) },
+                            ...(onDuplicate ? [{ label: "Duplicate site…", icon: <CopyIcon size={13} />, onSelect: () => onDuplicate(site) }] : []),
+                            { label: "Archive site…", icon: <ArchiveIcon size={13} />, danger: true, onSelect: () => onArchive(site) }
                           ] : [])
                         ]}
                         label={`${site.name} actions`}

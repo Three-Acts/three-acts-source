@@ -1,5 +1,6 @@
 import { assetAddress, assetFileUrls, trackAssetReplacement } from "./types";
 import { collectionRegistry } from "./registry";
+import { markSampleTestPayment } from "./mock-test-payment";
 import { validateArticleRoutes, validateRouteChanges } from "./types";
 import { assertTypedDeleteAllowed, withTypedReferenceLock } from "@three-acts/authoring/cms";
 import { cloneSeedCollections, seedBrand } from "@three-acts/authoring/cms/seed";
@@ -54,6 +55,7 @@ function matchesAccept(file: File, accept?: string): boolean {
  * for the lifetime of the page.
  */
 const records: Record<string, CmsRecord[]> = cloneSeedCollections();
+markSampleTestPayment(records);
 
 // Linked rules only become active when their target is published. The pinned
 // route validator treats all its inputs as independent, immediately active rules.

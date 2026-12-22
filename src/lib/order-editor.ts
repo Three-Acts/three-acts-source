@@ -11,14 +11,25 @@ export function orderRefundSummary(record: CmsRecord | null): string | undefined
   return `Net paid ${currency} ${(total - refundedTotal).toFixed(2)}. Set by the payment provider.`;
 }
 
+/** Paid in the provider's test mode, so no money was taken. */
+export function isTestPayment(collectionId: string, record: Pick<CmsRecord, "values"> | null): boolean {
+  return collectionId === "orders" && record?.values.testPayment === true;
+}
+
 const deliveryKeys = ["shippingName", "shippingAddress", "shippingCity", "shippingPostalCode", "shippingCountry"];
 
 /** The API owns which fulfilment changes an editor can make after payment. */
 export function orderEditorFields(
-  collectionId: string, fields: CmsField[], savedOrderStatus?: string, refundSummary?: string, delivery = false
+  collectionId: string, fields: CmsField[], savedOrderStatus?: string, refundSummary?: string, delivery = false, testPayment = false
 ): CmsField[] {
+  if (collectionId === "customers") {
+    return fields.map((field) => field.key === "totalOrders" || field.key === "lifetimeValue"
+      ? { ...field, helpText: [field.helpText, "Test payments aren’t counted."].filter(Boolean).join(" ") } : field);
+  }
   if (collectionId !== "orders") return fields;
-  const visible = fields.filter(({ key }) => !key.startsWith("billing") && (!delivery || !deliveryKeys.includes(key)));
+  // First, so nobody reads the rest of the order as a real sale.
+  const marker = testPayment ? fields.filter(({ key }) => key === "testPayment") : [];
+  const visible = [...marker, ...fields.filter(({ key }) => key !== "testPayment" && !key.startsWith("billing") && (!delivery || !deliveryKeys.includes(key)))];
   if (delivery) {
     for (const key of deliveryKeys) {
       const field = fields.find((item) => item.key === key);

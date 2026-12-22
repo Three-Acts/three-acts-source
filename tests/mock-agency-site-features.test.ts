@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ApiRequestError, LEGACY_SITE_FEATURES } from "@three-acts/sdk";
+import { ApiRequestError, LEGACY_SITE_FEATURES, SITE_FEATURES } from "@three-acts/sdk";
 import { createMockAgencyClient, resetMockAgency } from "../src/cms/mock-agency.ts";
 
 function requestFailedWith(status: number) {
@@ -13,20 +13,21 @@ test("the mock persists explicit overrides per website and preserves inherited d
   const editor = createMockAgencyClient(() => "person-daniel");
   const workspace = "cedar-house";
   const defaults = { features: [...LEGACY_SITE_FEATURES], override: null };
+  const available = [...SITE_FEATURES];
 
-  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), defaults);
+  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), { ...defaults, available });
   assert.deepEqual(await owner.updateSiteFeatures(workspace, "shop", []), { features: [], override: [] });
-  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), { features: [], override: [] });
-  assert.deepEqual(await editor.siteFeatures(workspace, "journal"), defaults);
-  assert.deepEqual(await owner.siteFeatures("northline-goods", "shop"), defaults);
+  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), { features: [], override: [], available });
+  assert.deepEqual(await editor.siteFeatures(workspace, "journal"), { ...defaults, available });
+  assert.deepEqual(await owner.siteFeatures("northline-goods", "shop"), { ...defaults, available });
 
   const configured = await owner.updateSiteFeatures(workspace, "shop", ["forms"]);
   assert.deepEqual(configured, { features: ["forms"], override: ["forms"] });
   // Local responses should not mutate the stored agency state.
   configured.override?.push("auth");
-  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), { features: ["forms"], override: ["forms"] });
+  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), { features: ["forms"], override: ["forms"], available });
   assert.deepEqual(await owner.updateSiteFeatures(workspace, "shop", null), defaults);
-  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), defaults);
+  assert.deepEqual(await editor.siteFeatures(workspace, "shop"), { ...defaults, available });
 
   await assert.rejects(owner.updateSiteFeatures(workspace, "shop", ["order-history"]), requestFailedWith(422));
   const checkoutFeatures = ["auth", "commerce", "order-history"];

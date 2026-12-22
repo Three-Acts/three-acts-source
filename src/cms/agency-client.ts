@@ -1,4 +1,4 @@
-import { ApiRequestError, parseSiteFeatures, siteApiPaths, type SiteFeature, type SiteFeatureSettings } from "@three-acts/sdk";
+import { ApiRequestError, parseSiteFeatures, SITE_FEATURES, siteApiPaths, type SiteFeature, type SiteFeatureSettings as SavedFeatureSettings } from "@three-acts/sdk";
 import type { ApiFetch, Session } from "@three-acts/sdk/auth";
 import type {
   AgencySettingsView,
@@ -13,6 +13,7 @@ import type {
   WorkspaceRole,
   WorkspaceView
 } from "@three-acts/authoring/agency";
+import type { SiteConfig, SiteConfigPatch } from "./site-config";
 import { readFileAsBase64 } from "../lib/read-file";
 
 export type SiteAvailability = {
@@ -24,13 +25,17 @@ export type SiteInput = {
   name: string; slug: string; siteUrl?: string; projectKey?: string;
   confirm?: boolean; visibility?: SiteAvailability["visibility"];
 };
+export type DuplicateSiteInput = Pick<SiteInput, "name" | "slug" | "confirm" | "visibility">;
+/** What a site on the shared CMS supports when an older API doesn't say what's available. */
+export const SHARED_SITE_FEATURES: readonly SiteFeature[] = ["forms", "analytics"];
 export type EditorAccess = { projects: string[]; sites: string[] };
 export type WorkspaceInvitation = { email: string; role: WorkspaceRole; access?: EditorAccess };
 export type SettingsPatch = Partial<{ name: string; replyTo: string; teamDomains: string[]; clientsCanInvite: boolean }>;
 export type TeammatePatch = { role?: TeamRole; workspaceKeys?: string[] };
 export type WorkspacePatch = Partial<{ name: string; slug: string; logoUrl: string | null }>;
 export type AcceptInvitationInput = { name?: string; password: string };
-export type { SiteFeatureSettings } from "@three-acts/sdk";
+/** `available` is what the site can turn on. Older APIs leave it out, and so does the answer to a save. */
+export type SiteFeatureSettings = SavedFeatureSettings & { available?: SiteFeature[] };
 
 /**
  * People, roles, workspaces, projects and settings. The REST client calls
@@ -69,7 +74,16 @@ export interface AgencyClient {
   retrySetup?(key: string, slug: string): Promise<WorkspaceView>;
   createSite(key: string, input: SiteInput): Promise<WorkspaceView>;
   moveSite(key: string, siteSlug: string, projectKey: string | null): Promise<WorkspaceView>;
-  removeSite(key: string, siteSlug: string): Promise<WorkspaceView>;
+  updateSite(key: string, siteSlug: string, patch: { name?: string; siteUrl?: string | null }): Promise<WorkspaceView>;
+  /** Copies the setup, never content, media, addresses or keys. */
+  duplicateSite(key: string, siteSlug: string, input: DuplicateSiteInput): Promise<WorkspaceView>;
+  /** Takes the site out of Source and keeps everything for `restoreSite`. The public website stays online. */
+  archiveSite(key: string, siteSlug: string): Promise<WorkspaceView>;
+  restoreSite(key: string, siteSlug: string): Promise<WorkspaceView>;
+  siteConfig(key: string, siteSlug: string, signal?: AbortSignal): Promise<SiteConfig>;
+  updateSiteConfig(key: string, siteSlug: string, patch: SiteConfigPatch): Promise<SiteConfig>;
+  /** Whether the site is on the shared CMS, which supports fewer features. */
+  sharedSite(key: string, siteSlug: string, signal?: AbortSignal): Promise<boolean>;
   siteFeatures(key: string, siteSlug: string, signal?: AbortSignal): Promise<SiteFeatureSettings>;
   updateSiteFeatures(key: string, siteSlug: string, features: readonly SiteFeature[] | null): Promise<SiteFeatureSettings>;
 
@@ -95,19 +109,34 @@ function readSiteFeatureSettings(data: unknown): SiteFeatureSettings {
     if (!data || typeof data !== "object" || !("features" in data) || !("override" in data)) {
       throw new Error("Missing capability settings.");
     }
+    const available = "available" in data ? data.available : undefined;
+    if (available !== undefined && !Array.isArray(available)) throw new Error("Invalid available capabilities.");
     return {
       features: parseSiteFeatures(data.features),
-      override: data.override === null ? null : parseSiteFeatures(data.override)
+      override: data.override === null ? null : parseSiteFeatures(data.override),
+      // A capability this version doesn't know yet can't be offered.
+      ...(available ? { available: SITE_FEATURES.filter((feature) => available.includes(feature)) } : {})
     };
   } catch {
     throw new ApiRequestError("unreadable", "invalid_response", "The API returned invalid website capability settings.");
   }
 }
 
+/** A site's capabilities with what it can turn on, worked out from its hosting when an older API doesn't say. */
+export async function loadSiteCapabilities(
+  agency: Pick<AgencyClient, "siteFeatures" | "sharedSite">, key: string, siteSlug: string, signal?: AbortSignal
+): Promise<Required<SiteFeatureSettings>> {
+  const settings = await agency.siteFeatures(key, siteSlug, signal);
+  const available = settings.available ?? [...await agency.sharedSite(key, siteSlug, signal) ? SHARED_SITE_FEATURES : SITE_FEATURES];
+  return { ...settings, available };
+}
+
 export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
   const call = <T>(method: string, path: string, body?: unknown) =>
     apiFetch<T>(`/cms/agency/${path}`, body === undefined ? { method } : { method, body: JSON.stringify(body) });
   const invitation = <T>(body: Record<string, unknown>) => apiFetch<T>("/auth/invitation", { method: "POST", body: JSON.stringify(body) });
+
+  const site = (key: string, slug: string) => `workspaces/${segment(key)}/sites/${segment(slug)}`;
 
   return {
     me: () => call("GET", "me"),
@@ -140,7 +169,20 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     retrySetup: (key, slug) => call("POST", `workspaces/${segment(key)}/sites/${segment(slug)}/provision`, { confirm: true }),
     createSite: (key, input) => call("POST", `workspaces/${segment(key)}/sites`, input),
     moveSite: (key, siteSlug, projectKey) => call("PATCH", `workspaces/${segment(key)}/sites/${segment(siteSlug)}/project`, { projectKey }),
-    removeSite: (key, siteSlug) => call("DELETE", `workspaces/${segment(key)}/sites/${segment(siteSlug)}`),
+    updateSite: (key, siteSlug, patch) => call("PATCH", site(key, siteSlug), patch),
+    duplicateSite: (key, siteSlug, input) => call("POST", `${site(key, siteSlug)}/duplicate`, input),
+    archiveSite: (key, siteSlug) => call("DELETE", site(key, siteSlug)),
+    restoreSite: (key, siteSlug) => call("POST", `${site(key, siteSlug)}/restore`),
+    siteConfig: (key, siteSlug, signal) => apiFetch<SiteConfig>(`/cms/agency/${site(key, siteSlug)}/config`, { method: "GET", signal }),
+    updateSiteConfig: (key, siteSlug, patch) => call("PATCH", `${site(key, siteSlug)}/config`, patch),
+    // No response says where a site is hosted. Only shared sites have usage limits.
+    sharedSite: (key, siteSlug, signal) => apiFetch<unknown>(`/cms/agency/${site(key, siteSlug)}/usage`, { method: "GET", signal }).then(
+      () => true,
+      (error: unknown) => {
+        if (error instanceof ApiRequestError && error.status === 404) return false;
+        throw error;
+      }
+    ),
     siteFeatures: (key, siteSlug, signal) => apiFetch<unknown>(siteApiPaths.agencyFeatures(key, siteSlug), { method: "GET", signal })
       .then(readSiteFeatureSettings),
     updateSiteFeatures: (key, siteSlug, features) => apiFetch<unknown>(siteApiPaths.agencyFeatures(key, siteSlug), {
