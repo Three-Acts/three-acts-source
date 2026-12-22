@@ -74,7 +74,7 @@ export function AddressList({ addresses, disabled, error, label, onChange, onPen
         </div>
       )}
       <p className="m-0 text-cms-subtle">
-        Admins of this workspace get the full answers.{addresses.some((address) => reach(address) === "notice") ? " “Notice only” addresses are told a message arrived, without the answers." : " Anyone else is told a message arrived, without the answers."}
+        Admins of this workspace get the full answers.{addresses.some((address) => reach(address) === "notice") ? " “Notice only” addresses are told a message arrived, without the answers, unless your developer gave them access to messages." : " Anyone else is told a message arrived, without the answers."}
       </p>
     </div>
   );

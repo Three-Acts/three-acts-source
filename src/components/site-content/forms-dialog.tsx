@@ -190,7 +190,7 @@ export default function FormsDialog({ administration: { content, members: loadMe
                 )}
                 {settings.environmentInbox && canRoute(draft.id) ? (
                   // One form's addresses would replace the developer's for every form, leaving the others with none.
-                  <p className="m-0 text-cms-muted">Your developer chose who gets an email, outside Source. To choose addresses for this form, first save the usual ones under “Who gets an email”.</p>
+                  <p className="m-0 text-cms-muted">Your developer chose who gets an email, outside Source. Forms they didn’t include don’t send one. To choose addresses for this form, first save the usual ones under “Who gets an email”.</p>
                 ) : canRoute(draft.id) ? (
                   <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
                     <legend className="mb-1 p-0 font-medium text-cms-muted">Send an email to</legend>
