@@ -29,7 +29,6 @@ test("two backup round trips retain literal visitor text, unknown consent and fo
     const text = submissionBackup(forms, records);
     assert.ok(!text.includes("private.pdf"));
     const raw = readCsvRecords(text);
-    assert.throws(() => readSubmissionBackup(raw, forms, "contact"), /different form/);
     assert.throws(() => readSubmissionBackup(readCsvRecords(text.replace("v1", "v9")), forms), /supported/);
     assert.throws(() => readSubmissionBackup(readCsvRecords(text.replace("v:", "x:")), forms), /damaged/);
     const table = tableFromRecords(readSubmissionBackup(raw, forms)!);
@@ -206,7 +205,7 @@ test("mock restores a marked phone twice with unknown consent and refuses deleti
   const { mockCmsBackend: { data } } = await import("../src/cms/mock-adapter");
   let source = record("initial", { submittedBy: "Visitor", email: "user@example.test", form: "contact", phone: "+2711", message: "'+27\r\n'Hello", consent: null });
   for (let i = 0; i < 2; i++) {
-    const backup = readSubmissionBackup(readCsvRecords(submissionBackup(forms, [source])), forms, "contact")!;
+    const backup = readSubmissionBackup(readCsvRecords(submissionBackup(forms, [source])), forms)!;
     const table = tableFromRecords(backup);
     const { rows } = previewImport(table, forms, autoMapColumns(table.headers, forms));
     const restore = { id: crypto.randomUUID(), count: 1 };

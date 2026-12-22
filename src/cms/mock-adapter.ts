@@ -24,6 +24,7 @@ import type {
   SelectField
 } from "./types";
 import { normalizeDateTime } from "../lib/format";
+import { fieldValues } from "../lib/field-drafts";
 import type { SeenForm, SiteUsage } from "./site-forms";
 import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { restoreDigest } from "../lib/restore-operation";
@@ -174,6 +175,9 @@ export function mockFieldInUse(collectionId: string, fieldKey?: string): boolean
     return value !== undefined && value !== null && value !== "";
   }));
 }
+
+/** What a field's saved items hold, for changes that depend on it. */
+export const mockFieldValues = (collectionId: string, fieldKey: string) => fieldValues(records[collectionId] ?? [], fieldKey);
 
 /** Every form with submissions, the most recent first. */
 export function mockSeenForms(): SeenForm[] {

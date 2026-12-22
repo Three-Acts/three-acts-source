@@ -37,11 +37,13 @@ export type Choice = { value: string; label: string };
 export const MAX_CHOICES = 24;
 export const MAX_LABEL = 80;
 
+export const isOneLine = (text: string) => !/[\p{Cc}\u2028\u2029]/u.test(text);
+
 /** What's wrong with a name, or undefined. The API applies the same limits. */
-export function labelProblem(label: string, what = "name"): string | undefined {
-  if (!label.trim()) return `Enter a ${what}.`;
+export function labelProblem(label: string, missing: string): string | undefined {
+  if (!label.trim()) return missing;
   if (label.length > MAX_LABEL) return `Use up to ${MAX_LABEL} characters.`;
-  if (/[\p{Cc}\u2028\u2029]/u.test(label)) return "Use a single line.";
+  if (!isOneLine(label)) return "Use a single line.";
 }
 
 const sameName = (label: string) => label.trim().toLowerCase();
@@ -51,7 +53,7 @@ export const isRenamed = (label: string, saved: { label: string } | undefined) =
 
 /** The new or renamed entries whose name is already used. */
 export function repeatedNames<Entry extends { label: string }>(entries: readonly Entry[], renamed: (entry: Entry) => boolean, reserved: readonly string[] = []): Set<Entry> {
-  const taken = new Set([...reserved, ...entries.filter((entry) => !renamed(entry)).map(({ label }) => sameName(label))]);
+  const taken = new Set([...reserved.map(sameName), ...entries.filter((entry) => !renamed(entry)).map(({ label }) => sameName(label))]);
   return new Set(entries.filter((entry) => {
     if (!renamed(entry)) return false;
     const name = sameName(entry.label);
@@ -61,10 +63,22 @@ export function repeatedNames<Entry extends { label: string }>(entries: readonly
   }));
 }
 
-export function choicesProblem(choices: readonly Choice[] | undefined): string | undefined {
-  if (!choices?.length) return "Add at least one choice.";
-  if (choices.length > MAX_CHOICES) return `Use up to ${MAX_CHOICES} choices.`;
-  if (choices.some(({ label }) => labelProblem(label))) return "Name every choice, or remove the empty one.";
-  const names = choices.map(({ label }) => label.trim().toLowerCase());
-  if (new Set(names).size !== names.length) return "Two choices have the same name.";
+/**
+ * What's wrong with a field's choices, by place: `<place>.options` for the
+ * whole list, or `<place>.options.<index>` for one choice.
+ */
+export function choiceProblems(place: string, choices: readonly Choice[] = [], saved: readonly Choice[] = []): Record<string, string> {
+  if (!choices.length) return { [`${place}.options`]: "Add at least one choice." };
+  if (choices.length > MAX_CHOICES) return { [`${place}.options`]: `Use up to ${MAX_CHOICES} choices.` };
+  const keeps = new Set(saved.map(({ value }) => value));
+  const names = new Set<string>();
+  const problems: Record<string, string> = {};
+  for (const [index, { label, value }] of choices.entries()) {
+    const name = sameName(label);
+    const problem = labelProblem(label, keeps.has(value) ? "Enter a name for this choice." : "Enter a choice or remove it.") ??
+      (names.has(name) ? "This choice is already in the list." : undefined);
+    if (problem) problems[`${place}.options.${index}`] = problem;
+    names.add(name);
+  }
+  return problems;
 }

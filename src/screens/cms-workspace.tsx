@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { EnvelopeIcon } from "@phosphor-icons/react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { EnvelopeSimpleIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
 import { cn } from "../lib/class-names";
 import type { SiteFeature } from "@three-acts/sdk";
 import type { AuthUser } from "@three-acts/sdk/auth";
@@ -9,17 +9,20 @@ import { isEditorLocked } from "../auth/editor-lock";
 import type { CmsSiteFeatures } from "../cms/resolve-backend";
 import type { CmsCollectionSummary } from "../cms/types";
 import { recordNoun, singularize } from "../lib/format";
+import { MAX_FORMS, OTHER_FORMS_ID } from "../cms/site-forms";
+import { isCustomCollection } from "../lib/field-keys";
 import { canDeleteEditorRecord } from "../lib/order-editor";
 import { canCreate, hasPublishWorkflow } from "../lib/records";
 import { describeDeleteImpact, isReferencedCollection, loadReferenceUses, recordReferenceUses } from "../lib/reference-uses";
 import { DeleteRecordsDialog } from "../components/editor/delete-records-dialog";
 import { useCmsBackend, useCmsConnection, useSiteAdministration } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
-import { Button, ConfirmDialog, focusRing, NavItem, ToastProvider, useToast, ViewportBarrier } from "../components/atoms";
+import { BareIconButton, Button, ConfirmDialog, CONTEXT_MENU_HINT, ContextMenu, focusRing, NavItem, ToastProvider, Tooltip, useToast, ViewportBarrier, type MenuItemOption } from "../components/atoms";
 import { CollectionSidebar, RecordListPane, Toolbar, RecordTable, type LeadingRow } from "../components/workspace";
 import { paymentRow } from "../components/finance/payment-row";
 import { matchesPayment } from "../cms/payment-recovery";
 import { useOrderPayments } from "../hooks/use-order-payments";
+import { CardMenu } from "../components/dashboard/card-menu";
 import { EmptyState } from "../components/dashboard/empty-state";
 import { CollectionLoadState } from "../components/workspace/collection-load-state";
 import { SiteRail } from "../components/site/site-rail";
@@ -31,7 +34,7 @@ import type { SiteSwitcherProps } from "../components/site/site-switcher";
 import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isAreaEmpty, isCollectionArea, landingCollection, recordDestination, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
 import * as SitePanel from "../components/site/site-panel";
 import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
-import { canExportRecords, countByForm, formFilter, listedForms, noSubmissionsDescription, recordCountLabel, submissionsTitle } from "../components/forms/submissions";
+import { canExportRecords, countByForm, formFilter, formLabel, isDefinedForm, listedForms, recordCountLabel, type FormOption } from "../components/forms/submissions";
 // Not needed for the first paint: settings screens and the CSV import dialog load on demand.
 const SiteSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
 const PageSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
@@ -39,8 +42,11 @@ const CollectionImport = lazy(() => import("../components/import/collection-impo
 const EditorPane = lazy(() => import("./editor-pane"));
 const AssetsView = lazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
 const SubmissionPane = lazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
-const CollectionsDialog = lazy(() => import("../components/site-content/collections-dialog"));
-const FormsDialog = lazy(() => import("../components/site-content/forms-dialog"));
+const CollectionEditor = lazy(() => import("../components/site-content/collection-editor"));
+const CollectionMenuDialog = lazy(() => import("../components/site-content/collection-menu-dialogs"));
+const FormEditor = lazy(() => import("../components/site-content/form-editor"));
+const FormMenuDialog = lazy(() => import("../components/site-content/form-menu-dialogs"));
+const DefaultRecipientsDialog = lazy(() => import("../components/site-content/default-recipients-dialog"));
 const FormBuilder = lazy(() => import("../components/forms/form-builder"));
 const PaymentPane = lazy(() => import("../components/finance/payment-pane").then((module) => ({ default: module.PaymentPane })));
 const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
@@ -187,10 +193,42 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
     features.includes("forms") && areaFromHash(window.location.hash) === "forms" ? "forms" : openingArea(availableAreas)
   );
   const requestedSubmission = useRef(/^#forms\/([a-f0-9-]{36})$/i.exec(window.location.hash)?.[1]);
-  const [editingContent, setEditingContent] = useState<"collections" | "forms" | null>(null);
   const administration = useSiteAdministration();
-  const editCollections = administration?.manageCollections ? () => guard(() => setEditingContent("collections")) : undefined;
-  const editForms = administration?.manageSite ? () => guard(() => setEditingContent("forms")) : undefined;
+  const openForm = useRecordList(selectFieldFilter)?.value;
+  // The collection or form being made or changed, in place of its records. `beside` is the one open in the
+  // list then: opening anything else closes the editor.
+  const [editor, setEditor] = useState<{ area: SiteArea; id?: string; beside: string | undefined } | null>(null);
+  const [contentMenu, setContentMenu] = useState<ContentMenu | null>(null);
+  const managesCollections = administration?.manageCollections === true;
+  const editCollection = (id?: string) => guard(() => {
+    actions.session.select(null);
+    if (id) actions.collections.select(id);
+    setEditor({ area: "cms", id, beside: id ?? views.collections(store.get()).activeId });
+  });
+  const editForm = (id?: string) => guard(() => {
+    actions.session.select(null);
+    if (id) actions.list.setFieldFilter(formFilter(id));
+    setEditor({ area: "forms", id, beside: id ?? openForm });
+  });
+  // Back to the collection or form that's open, so the keyboard carries on from there.
+  const closeEditor = () => {
+    setEditor(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-site-panel] [aria-current=page]")?.focus());
+  };
+  const editMenu = (edit: () => void, open: (action: "rename" | "delete") => void): MenuItemOption[] => [
+    { label: "Edit…", icon: <SlidersHorizontalIcon size={14} />, onSelect: edit },
+    { label: "Rename…", icon: <PencilLineIcon size={14} />, onSelect: () => open("rename") },
+    { label: "Delete…", icon: <TrashIcon size={14} />, danger: true, onSelect: () => open("delete") }
+  ];
+  const collectionMenuFor = managesCollections ? ({ id, label, fields }: CmsCollectionSummary) => isCustomCollection(id)
+    // Every item's title and web address aren't fields someone added.
+    ? editMenu(() => editCollection(id), (action) => setContentMenu({ kind: "collection", action, collection: { id, label, fields: fields.length - 2 } })) : undefined : undefined;
+  const formMenuFor = ({ label, value: id }: FormOption, defined: boolean, messages: number) => {
+    if (id === OTHER_FORMS_ID) return undefined;
+    const items = editMenu(() => editForm(id), (action) => setContentMenu({ kind: "form", action, form: { id, label, messages } }));
+    // The website sets up the others, so only who hears about them can change here.
+    return defined ? items : items.slice(0, 1);
+  };
   const [preview, setPreview] = useState<{ target?: PreviewTarget } | null>(null);
   // Without a renderer, drafts are shown on the staging site instead.
   const [stagingPreview, setStagingPreview] = useState<{ target?: PreviewTarget } | null>(null);
@@ -207,6 +245,12 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const openPayment = payments.attempts.find(({ id }) => id === openPaymentId);
   const itemOpen = selectedRecordId !== null || openPayment !== undefined;
 
+  const listed = area === "forms" ? openForm : activeId;
+  if (editor && (area !== editor.area || selectedRecordId !== null || (editor.beside !== undefined && listed !== editor.beside))) setEditor(null);
+  // The first form opens by itself once the messages load, which may be after "New form".
+  else if (editor && listed !== editor.beside) setEditor({ ...editor, beside: listed });
+
+  const builtInNames = collectionGroups.flatMap(({ collections }) => collections).filter(({ id }) => !isCustomCollection(id)).map(({ label }) => label);
   const siteSettingsCollection = settingsCollections.find((collection) => collection.settingsView === "site");
   const redirectRulesCollection = settingsCollections.find((collection) => collection.settingsView === "redirects");
   const mediaCollection = settingsCollections.find((collection) => collection.settingsView === "media");
@@ -299,13 +343,15 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
     void actions.collections.refresh();
   }, [actions]);
 
-  // A link to an area (`#ecommerce`) lands on one of its collections once they load.
+  // A link to an area (`#ecommerce`) lands on one of its collections once they load,
+  // and so does deleting the collection that's open.
+  const openIsGone = !loadingCollections && activeId !== "" && !activeCollection;
   useEffect(() => {
     const owner = collectionArea(activeId);
-    if (!isCollectionArea(area) || owner === null || owner === area) return;
+    if (!isCollectionArea(area) || (!openIsGone && (owner === null || owner === area))) return;
     const target = landingCollection(area, views.collections(store.get()).groups, lastOpen[area]);
     if (target) actions.collections.select(target);
-  }, [actions, activeId, area, lastOpen, store, views]);
+  }, [actions, activeId, area, lastOpen, openIsGone, store, views]);
 
   const openSubmission = activeId === FORM_SUBMISSIONS_ID && inboxAvailable ? selectedRecordId : null;
   useEffect(() => {
@@ -472,7 +518,19 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
-        {collectionView && !collectionStatus && !emptyArea ? <Sidebar area={area} onEdit={area === "cms" ? editCollections : area === "forms" ? editForms : undefined} /> : null}
+        {collectionView && !collectionStatus && !emptyArea ? (
+          <Sidebar
+            area={area}
+            forms={administration?.manageSite ? {
+              menuFor: formMenuFor,
+              onDefaultRecipients: () => setContentMenu({ kind: "recipients" }),
+              onNew: () => editForm()
+            } : undefined}
+            menuFor={area === "cms" ? collectionMenuFor : undefined}
+            onNew={area === "cms" && managesCollections ? () => editCollection() : undefined}
+            onOpen={() => setEditor(null)}
+          />
+        ) : null}
 
         {collectionStatus ? (
           <main className="grid flex-1 place-items-center p-8 text-center">
@@ -531,6 +589,32 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             )}
             </Suspense>
           </main>
+        ) : editor && administration ? (
+          <main className="relative flex min-h-0 min-w-0 flex-1">
+            <Suspense fallback={editorFallback}>
+              {editor.area === "forms" ? <OpenFormEditor
+                administration={administration}
+                id={editor.id}
+                key={editor.id ?? "new"}
+                onClose={closeEditor}
+                onSaved={(opened) => {
+                  closeEditor();
+                  void actions.collections.refresh().then(() => { if (opened) actions.list.setFieldFilter(formFilter(opened)); });
+                }}
+              /> : <CollectionEditor
+                content={administration.content}
+                id={editor.id}
+                key={editor.id ?? "new"}
+                onClose={closeEditor}
+                onSaved={(opened) => {
+                  closeEditor();
+                  void actions.collections.refresh().then(() => { if (opened) actions.collections.select(opened); });
+                }}
+                onFieldsChanged={() => void actions.collections.refresh()}
+                taken={builtInNames}
+              />}
+            </Suspense>
+          </main>
         ) : !emptyArea && activeCollection && isCollectionArea(area) && collectionArea(activeCollection.id) !== area && collectionArea(activeCollection.id) !== null ? (
           // A moment while a link to an area lands on one of its own collections.
           <main className="flex-1" />
@@ -566,11 +650,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           <main className="grid flex-1 place-items-center p-8 text-center">
             <div className="w-full max-w-lg">
               <EmptyState
-                action={area === "cms" && editCollections ? <Button onClick={editCollections} variant="primary">Create a collection</Button> : <Button onClick={() => {
+                action={area === "cms" && managesCollections ? <Button onClick={() => editCollection()} variant="primary">Create a collection</Button> : <Button onClick={() => {
                   setRetrying(true);
                   void actions.collections.refresh().finally(() => setRetrying(false));
                 }}>Refresh collections</Button>}
-                description={area === "cms" && editCollections ? "A collection holds one kind of content, such as team members or events." : "Collections will appear here when they’re added to this website."}
+                description={area === "cms" && managesCollections ? "A collection holds one kind of content, such as team members or events." : "Collections will appear here when they’re added to this website."}
                 icon="rail-database"
                 title="No collections yet"
               />
@@ -578,13 +662,23 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         )}
       </div>
-      {editingContent === "collections" && administration ? (
+      {contentMenu && administration ? (
         <Suspense fallback={null}>
-          <CollectionsDialog
-            content={administration.content}
-            onClose={() => setEditingContent(null)}
-            onSaved={(opened) => void actions.collections.refresh().then(() => { if (opened) actions.collections.select(opened); })}
-          />
+          {contentMenu.kind === "recipients" ? <DefaultRecipientsDialog administration={administration} onClose={() => setContentMenu(null)} />
+            : contentMenu.kind === "form" ? <FormMenuDialog
+              action={contentMenu.action}
+              content={administration.content}
+              form={contentMenu.form}
+              onChanged={() => void actions.collections.refresh()}
+              onClose={() => setContentMenu(null)}
+            /> : <CollectionMenuDialog
+              action={contentMenu.action}
+              collection={contentMenu.collection}
+              content={administration.content}
+              onChanged={() => void actions.collections.refresh()}
+              onClose={() => setContentMenu(null)}
+              taken={builtInNames}
+            />}
         </Suspense>
       ) : null}
       {stagingPreview ? (
@@ -604,15 +698,16 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           target={stagingPreview.target}
         />
       ) : null}
-      {editingContent === "forms" && administration ? (
-        <Suspense fallback={null}>
-          <FormsDialog administration={administration} onClose={() => setEditingContent(null)} onSaved={() => void actions.collections.refresh()} />
-        </Suspense>
-      ) : null}
     </div>
     </SitePublishingProvider>
   );
 }
+
+/** A dialog opened from the panel's menus. */
+type ContentMenu =
+  | { kind: "collection"; action: "rename" | "delete"; collection: { id: string; label: string; fields: number } }
+  | { kind: "form"; action: "rename" | "delete"; form: { id: string; label: string; messages: number } }
+  | { kind: "recipients" };
 
 /** Surfaces each workspace error once as a toast, then clears it. */
 function ErrorToasts() {
@@ -774,13 +869,21 @@ function RefusedRecords({ onOpen, records }: { onOpen: (recordId: string) => voi
 const selectActiveId = (view: CollectionsView) => view.activeId;
 const selectCollectionsLoading = (view: CollectionsView) => view.isLoading;
 
-/** A collection area's panel: its collections by group. */
-function Sidebar({ area, onEdit }: { area: CollectionArea; onEdit?: () => void }) {
-  if (area === "forms") return <FormsSidebar onEdit={onEdit} />;
-  return <CollectionsSidebar area={area} onEdit={onEdit} />;
+/** A collection area's panel: its collections by group, or the site's forms. */
+function Sidebar({ area, forms, ...collections }: { area: CollectionArea; forms?: ManagesForms } & Omit<CollectionsSidebarProps, "area">) {
+  if (area === "forms") return <FormsSidebar manages={forms} onOpen={collections.onOpen} />;
+  return <CollectionsSidebar area={area} {...collections} />;
 }
 
-function CollectionsSidebar({ area, onEdit }: { area: Exclude<CollectionArea, "forms">; onEdit?: () => void }) {
+type CollectionsSidebarProps = {
+  area: Exclude<CollectionArea, "forms">;
+  menuFor?: ComponentProps<typeof CollectionSidebar>["menuFor"];
+  onNew?: () => void;
+  /** Also when the collection is the one already open: its records come back in place of its editor. */
+  onOpen: () => void;
+};
+
+function CollectionsSidebar({ area, menuFor, onNew, onOpen }: CollectionsSidebarProps) {
   const { guard } = useNavigationGuard();
   const { collections } = useWorkspaceActions();
   const groups = areaGroups(area, useCollections(selectGroups));
@@ -788,13 +891,17 @@ function CollectionsSidebar({ area, onEdit }: { area: Exclude<CollectionArea, "f
   const isLoading = useCollections(selectCollectionsLoading);
   return (
     <CollectionSidebar
-      action={onEdit ? <Button aria-label="Edit collections" onClick={onEdit} variant="ghost">Edit</Button> : undefined}
+      action={onNew ? <Tooltip content="New collection"><BareIconButton aria-label="New collection" onClick={onNew}><PlusIcon aria-hidden="true" size={14} /></BareIconButton></Tooltip> : undefined}
       activeCollectionId={activeId}
       groups={groups}
       isLoading={isLoading}
       onSelectCollection={(collectionId) => {
-        if (collectionId !== activeId) guard(() => collections.select(collectionId));
+        guard(() => {
+          onOpen();
+          if (collectionId !== activeId) collections.select(collectionId);
+        });
       }}
+      menuFor={menuFor}
       title={area === "ecommerce" ? "Ecommerce" : "Collections"}
     />
   );
@@ -802,44 +909,75 @@ function CollectionsSidebar({ area, onEdit }: { area: Exclude<CollectionArea, "f
 
 const selectListView = (view: RecordListView) => view;
 
-/** Forms' panel: every submission, then one row per form, with counts. */
-function FormsSidebar({ onEdit }: { onEdit?: () => void }) {
+/** What someone who sets up the site's forms can do from their list. */
+type ManagesForms = {
+  menuFor: (form: FormOption, defined: boolean, messages: number) => MenuItemOption[] | undefined;
+  onDefaultRecipients: () => void;
+  onNew: () => void;
+};
+
+/** Forms' panel: one row per form, with what it has received. One of them is always open. */
+function FormsSidebar({ manages, onOpen }: { manages?: ManagesForms; onOpen: () => void }) {
   const { guard } = useNavigationGuard();
   const { list, session } = useWorkspaceActions();
   const selectedRecordId = useRecordSession(selectSelectedId);
   const { collection, fieldFilter, isLoading, records } = useRecordList(selectListView);
   const ready = collection?.id === FORM_SUBMISSIONS_ID && !isLoading;
   const counts = countByForm(records);
-  const unread = ready ? records.filter((record) => record.values.unread === "yes") : [];
-  const unreadCounts = countByForm(unread);
-  const badge = (count = 0) => count ? <span className="ml-2 rounded-cms-sm bg-cms-raised px-1 font-medium tabular-nums text-cms-text">{count} unread</span> : null;
-  const open = (value: string | null) => {
+  const unreadCounts = countByForm(ready ? records.filter((record) => record.values.unread === "yes") : []);
+  const forms = listedForms(collection, counts);
+  const defined = forms.filter(({ value }) => isDefinedForm(collection, value)).length;
+  const current = fieldFilter?.value;
+  // A submission opened from a link or the search shows beside its own form. Without one, a form that's gone gives way to the first.
+  const opened = records.find(({ id }) => id === selectedRecordId)?.values.form;
+  const landing = !ready ? undefined : opened ? String(opened) : forms.some(({ value }) => value === current) ? current : forms[0]?.value;
+  useLayoutEffect(() => {
+    if (landing && landing !== current) list.setFieldFilter(formFilter(landing));
+  }, [current, landing, list]);
+  const open = (value: string) => guard(() => {
+    onOpen();
     // On wide screens the same form is also the way back to its full table.
-    if ((fieldFilter?.value ?? null) === value && !selectedRecordId) return;
-    guard(() => {
-      session.select(null);
-      list.setFieldFilter(formFilter(value));
-    });
-  };
+    if (current === value && !selectedRecordId) return;
+    session.select(null);
+    list.setFieldFilter(formFilter(value));
+  });
+  const full = defined >= MAX_FORMS;
   return (
-    <SitePanel.Root action={onEdit ? <Button aria-label="Edit forms" onClick={onEdit} variant="ghost">Edit</Button> : undefined} title="Form submissions">
+    <SitePanel.Root
+      action={manages ? <>
+        <Tooltip content={full ? `This site has the most forms allowed (${MAX_FORMS})` : "New form"}>
+          <BareIconButton aria-disabled={full || undefined} aria-label="New form" onClick={() => { if (!full) manages.onNew(); }}><PlusIcon aria-hidden="true" size={14} /></BareIconButton>
+        </Tooltip>
+        <CardMenu items={[{ label: "Default email recipients…", icon: <EnvelopeSimpleIcon size={14} />, onSelect: manages.onDefaultRecipients }]} label="Form options" />
+      </> : undefined}
+      title="Form submissions"
+    >
       <SitePanel.List>
-        <NavItem active={!fieldFilter} count={ready ? records.length : undefined} onSelect={() => open(null)}>
-          All submissions{badge(unread.length)}
-        </NavItem>
-        {listedForms(collection, counts).map((form) => (
-          <NavItem active={fieldFilter?.value === form.value} count={ready ? (counts.get(form.value) ?? 0) : undefined} key={form.value} onSelect={() => open(form.value)}>
-            {form.label}{badge(unreadCounts.get(form.value))}
-          </NavItem>
-        ))}
+        {forms.map((form) => {
+          const unread = unreadCounts.get(form.value);
+          const menu = manages?.menuFor(form, isDefinedForm(collection, form.value), counts.get(form.value) ?? 0);
+          const row = (
+            <NavItem active={current === form.value} count={ready ? counts.get(form.value) ?? 0 : undefined} description={menu && CONTEXT_MENU_HINT} onSelect={() => open(form.value)}>
+              {form.label}{unread ? <span className="ml-2 rounded-cms-sm bg-cms-raised px-1 font-medium tabular-nums text-cms-text">{unread} unread</span> : null}
+            </NavItem>
+          );
+          return menu ? <ContextMenu items={menu} key={form.value}>{row}</ContextMenu> : <Fragment key={form.value}>{row}</Fragment>;
+        })}
       </SitePanel.List>
     </SitePanel.Root>
   );
 }
 
+/** The form editor for a site's form, with what the form has received. */
+function OpenFormEditor({ id, ...props }: Omit<ComponentProps<typeof FormEditor>, "collection" | "messages">) {
+  const { collection, records } = useRecordList(selectListView);
+  const messages = useMemo(() => records.filter(({ values }) => values.form === id), [id, records]);
+  return collection ? <FormEditor collection={collection} id={id} messages={messages} {...props} /> : null;
+}
+
 /** The table's title: the collection, or in Forms the form that's open. */
 function listTitle(collection: CmsCollectionSummary, filter: RecordListView["fieldFilter"]): string {
-  return collection.id === FORM_SUBMISSIONS_ID ? submissionsTitle(collection, filter) : collection.label;
+  return collection.id === FORM_SUBMISSIONS_ID ? formLabel(collection, filter?.value) : collection.label;
 }
 
 const selectFiltered = (view: RecordListView) => view.filteredRecords;
@@ -1013,7 +1151,6 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
               create={canCreate(collection) ? { label: singularize(collection.label), onClick: () => guard(() => void session.create()) } : null}
               onExport={canExport ? () => list.exportRecords(filteredRecords) : undefined}
               onBackup={isForms && canExport ? () => setBackup(true) : undefined}
-              // Forms may restore a backup for one form or for the whole submissions collection.
               onImport={canCreate(collection) || (collection.importable && isForms && canExport) ? () => list.setImportOpen(true) : null}
               onSearch={list.setSearch}
               onSelect={canExport ? () => {
@@ -1024,7 +1161,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
               searchPlaceholder={isForms ? "Search submissions…" : undefined}
             >
               <RecordViewOptions onSortChange={list.setSort} onStatusChange={list.setStatus} publishable={publishable} sort={sort} status={status} />
-              {isForms && collection.submissionAccess === "manage" && collection.formBuilder && (!fieldFilter || fieldFilter.value === collection.formBuilder) ? (
+              {isForms && collection.submissionAccess === "manage" && collection.formBuilder && fieldFilter?.value === collection.formBuilder ? (
                 <Suspense fallback={null}><FormBuilder id={collection.formBuilder} /></Suspense>
               ) : null}
             </Toolbar.BrowseActions>
@@ -1038,7 +1175,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
         page={articlePage && { ...articlePage, load: list.loadPage }}
         empty={
           isForms
-            ? { icon: <EnvelopeIcon aria-hidden="true" size={16} />, title: "No submissions yet", description: noSubmissionsDescription(collection) }
+            ? { icon: <EnvelopeSimpleIcon aria-hidden="true" size={16} />, title: "No submissions yet", description: "Messages from this form show up here." }
             : undefined
         }
         focusRecordId={focusRecordId}
@@ -1107,8 +1244,7 @@ function CollectionView({ collection, payments }: { collection: CmsCollectionSum
   const importing = useRecordList(selectImportOpen);
   const fieldFilter = useRecordList(selectFieldFilter);
   if (!importing) return <RecordsView collection={collection} payments={payments} />;
-  // A form selection constrains the import. All submissions preserves the imported form IDs.
-  const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: submissionsTitle(collection, fieldFilter) } : null;
+  const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: formLabel(collection, fieldFilter.value) } : undefined;
   return (
     <Suspense fallback={<div className="flex-1" />}>
       <CollectionImport collection={collection} form={form} importRecords={list.importRecords} key={collection.id} onClose={() => list.setImportOpen(false)} />

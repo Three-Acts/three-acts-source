@@ -15,7 +15,7 @@ import { Bar, eyebrowClass, ScrollArea } from "../atoms";
  */
 export function Root({ action, children, label, title }: { action?: ReactNode; children: ReactNode; label?: string; title: string }) {
   return (
-    <aside aria-label={label ?? title} className="flex w-pane shrink-0 flex-col border-r border-cms-line-strong bg-cms-bg">
+    <aside aria-label={label ?? title} data-site-panel="" className="flex w-pane shrink-0 flex-col border-r border-cms-line-strong bg-cms-bg">
       <Bar end={action} render={<header />} start={<h2 className="m-0 truncate text-ui-lg font-semibold text-cms-text">{title}</h2>} />
       <ScrollArea className="min-h-0 flex-1" viewportClassName="px-2 pb-2">
         <nav aria-label={label ?? title}>{children}</nav>
@@ -36,7 +36,7 @@ export function Group({ children, title }: { children: ReactNode; title?: string
 
 /** Rows without a group title (Pages, Assets, Settings). */
 export function List({ children }: { children: ReactNode }) {
-  return <div className="space-y-0.5 pt-2">{children}</div>;
+  return <div className="space-y-0.5 pt-3">{children}</div>;
 }
 
 /** Loading or empty text in place of rows. */

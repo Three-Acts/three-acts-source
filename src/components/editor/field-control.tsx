@@ -94,6 +94,8 @@ export type FieldControlProps = {
   linkedRedirect?: boolean;
   /** Slug fields: records in other collections pointing at the saved slug — it can't change while they do. */
   references?: readonly ReferenceUse[];
+  /** Only shows what the control looks like, such as in a preview of a new collection: no way to pick from Assets. */
+  sample?: boolean;
 };
 
 function readOnlyDisplay(field: CmsField, value: CmsRecordValue): string {
@@ -196,7 +198,7 @@ export function FieldControl(props: FieldControlProps) {
   }
 
   function libraryPicker(mediaField: ReusableMediaField, index?: number, beforePick?: () => void) {
-    if (fieldReadOnly || props.collectionId === "media-library") return null;
+    if (fieldReadOnly || props.sample || props.collectionId === "media-library") return null;
     return (
       <LibraryPicker
         disabled={uploadingField === mediaField.key}

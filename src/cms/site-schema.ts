@@ -1,6 +1,6 @@
 import { collectionRegistry, toSnakeCase, type CmsCollection, type CmsField } from "@three-acts/authoring/cms";
 import type { LinkField } from "./types";
-import { choicesProblem, customIdFrom, fieldKeyFrom, isRenamed, labelProblem, repeatedNames, type Choice } from "../lib/field-keys";
+import { choiceProblems, customIdFrom, fieldKeyFrom, isOneLine, isRenamed, labelProblem, repeatedNames, type Choice } from "../lib/field-keys";
 
 /**
  * The collections an agency administrator defines for one website, as
@@ -15,6 +15,8 @@ export type SchemaField = {
   key: string;
   label: string;
   type: SchemaFieldType;
+  /** One line under the field's name in the item editor. */
+  helpText?: string;
   required?: boolean;
   /** Long text only. */
   format?: "rich-text";
@@ -31,6 +33,7 @@ export type SchemaRemoval = SchemaRemovalTarget & { expectedVersion: number };
 
 export const MAX_COLLECTIONS = 16;
 export const MAX_FIELDS = 24;
+export const MAX_HELP = 160;
 const MAX_ID = 39;
 const MAX_BYTES = 65_536;
 
@@ -59,8 +62,8 @@ const media = {
   file: { type: "file", bucket: "cms-assets" }
 } as const;
 
-function toField({ key, label, type, required, format, collectionId = "", cardinality, options = [] }: SchemaField): CmsField {
-  const base = { key, label: label.trim(), ...(required === undefined ? {} : { required }) };
+function toField({ key, label, type, helpText, required, format, collectionId = "", cardinality, options = [] }: SchemaField): CmsField {
+  const base = { key, label: label.trim(), ...(helpText ? { helpText } : {}), ...(required === undefined ? {} : { required }) };
   switch (type) {
     case "image":
     case "video":
@@ -101,36 +104,64 @@ export function toCollection({ id, label, fields }: SchemaCollection): CmsCollec
   };
 }
 
-/** Problems by place: a collection's id, or `<collection id>.<field key>`. */
+/** Problems by place: a collection's id, `<collection id>.<field key>`, or a part of the field after that. */
 export type SchemaProblems = Record<string, string>;
 
-/** Checks what's new or different from `saved`. A developer may have saved names these rules wouldn't allow. */
-export function schemaProblems(collections: readonly SchemaCollection[], saved: readonly SchemaCollection[] = []): SchemaProblems {
-  const problems: SchemaProblems = {};
+function fieldProblems(place: string, field: SchemaField, old: SchemaField | undefined, collectionIds: ReadonlySet<string>): SchemaProblems {
+  const { collectionId = "", helpText = "", options, type } = field;
+  return {
+    ...(helpText !== (old?.helpText ?? "") && (helpText.length > MAX_HELP || !isOneLine(helpText)) ? { [`${place}.helpText`]: `Use one line of up to ${MAX_HELP} characters.` } : {}),
+    ...(type === "select" && JSON.stringify(options) !== JSON.stringify(old?.options ?? null) ? choiceProblems(place, options, old?.options) : {}),
+    ...(type === "reference" && !old && !collectionIds.has(collectionId) ? { [`${place}.collectionId`]: "Choose which collection it links to." } : {})
+  };
+}
+
+/**
+ * Checks what's new or different from `saved`. A developer may have saved
+ * names these rules wouldn't allow. `taken` are the names of the website's
+ * built-in collections.
+ */
+export function schemaProblems(collections: readonly SchemaCollection[], saved: readonly SchemaCollection[] = [], taken: readonly string[] = []): SchemaProblems {
+  let problems: SchemaProblems = {};
   const ids = new Set(collections.map(({ id }) => id));
   const before = new Map(saved.map((collection) => [collection.id, collection]));
   const renamed = ({ id, label }: SchemaCollection) => isRenamed(label, before.get(id));
-  const repeated = repeatedNames(collections, renamed);
+  const repeated = repeatedNames(collections, renamed, taken);
   for (const collection of collections) {
     const { id, label, fields } = collection;
-    const problem = renamed(collection) ? labelProblem(label) ?? (repeated.has(collection) ? "Another collection has this name." : undefined) : undefined;
+    const problem = renamed(collection) ? labelProblem(label, "Give the collection a name.") ?? (repeated.has(collection) ? `You already have a collection called ${label.trim()}.` : undefined) : undefined;
     if (problem) problems[id] = problem;
     const savedFields = new Map(before.get(id)?.fields.map((field) => [field.key, field]));
     const renamedField = ({ key, label }: SchemaField) => isRenamed(label, savedFields.get(key));
     const repeatedFields = repeatedNames(fields, renamedField, ["title", "slug"]);
     for (const field of fields) {
-      const old = savedFields.get(field.key);
-      const issue = (renamedField(field) ? labelProblem(field.label) : undefined) ??
-        (repeatedFields.has(field) ? "Another field in this collection has this name." : undefined) ??
-        (field.type === "select" && JSON.stringify(field.options) !== JSON.stringify(old?.options ?? null) ? choicesProblem(field.options) : undefined) ??
-        (field.type === "reference" && !old && !ids.has(field.collectionId ?? "") ? "Choose which collection it links to." : undefined);
-      if (issue) problems[`${id}.${field.key}`] = issue;
+      const place = `${id}.${field.key}`;
+      const name = (renamedField(field) ? labelProblem(field.label, "Give the field a name.") : undefined) ??
+        (repeatedFields.has(field) ? "Another field in this collection has this name." : undefined);
+      problems = { ...problems, ...(name ? { [place]: name } : {}), ...fieldProblems(place, field, savedFields.get(field.key), ids) };
     }
   }
   return problems;
 }
 
-const contract = (field: SchemaField) => JSON.stringify(toField({ ...field, label: "", options: [] }));
+/** The part of a field its saved items depend on. Plain text can be short or long. */
+const contract = ({ key, type, format, collectionId, cardinality }: SchemaField) =>
+  JSON.stringify([key, type === "textarea" && !format ? "text" : type, format, collectionId, cardinality]);
+
+// The API answers with the same words.
+export const paragraphsMessage = (label: string) => `“${label}” has paragraphs in saved items, so it can’t become short text.`;
+export const emptyFieldMessage = (label: string) => `“${label}” is empty in some items. Fill it in everywhere before you make it required.`;
+
+/** Changes that depend on what items hold: long text made short, and fields newly required. */
+export function valueChecks(previous: readonly SchemaCollection[], next: readonly SchemaCollection[]): Array<{ collectionId: string; field: SchemaField; needs: "single-line" | "filled" }> {
+  return previous.flatMap((collection) => (next.find(({ id }) => id === collection.id)?.fields ?? []).flatMap((field) => {
+    const old = collection.fields.find(({ key }) => key === field.key);
+    return [
+      ...(old?.type === "textarea" && field.type === "text" ? [{ collectionId: collection.id, field, needs: "single-line" as const }] : []),
+      ...(field.required && !old?.required ? [{ collectionId: collection.id, field, needs: "filled" as const }] : [])
+    ];
+  }));
+}
 
 /** The API's rules for a saved change, for the mock. Returns the refusal, or undefined. */
 export function schemaChangeProblem(previous: readonly SchemaCollection[], next: readonly SchemaCollection[]): string | undefined {
@@ -155,6 +186,5 @@ export function schemaChangeProblem(previous: readonly SchemaCollection[], next:
         return `Keep every existing option of ${field.label}. Saved items may use it, so options can be added or renamed only.`;
       }
     }
-    if (match.fields.some((field) => field.required && !collection.fields.some(({ key }) => key === field.key))) return "Adding a required field requires a backfill.";
   }
 }

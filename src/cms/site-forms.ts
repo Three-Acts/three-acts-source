@@ -1,5 +1,5 @@
 import { formTypes, isCustomFormId } from "@three-acts/sdk/forms";
-import { choicesProblem, customIdFrom, fieldKeyFrom, isRenamed, labelProblem, repeatedNames, type Choice } from "../lib/field-keys";
+import { choiceProblems, customIdFrom, fieldKeyFrom, isRenamed, labelProblem, repeatedNames, type Choice } from "../lib/field-keys";
 
 /** A form's extra questions. Every form also asks for a name and an email address. */
 export type SiteFormFieldType = "text" | "textarea" | "email" | "boolean" | "select";
@@ -43,22 +43,23 @@ export function newFormId(label: string, taken: readonly string[]): string {
   return customIdFrom(label, 48, (id) => id !== OTHER_FORMS_ID && !taken.includes(id));
 }
 
-/** Problems by place: `label`, or a field's key. Checks only what's new or different from the saved form. */
+/** Problems by place: `label`, a field's key, or its choices after that. Checks only what's new or different from the saved form. */
 export function formProblems(form: SiteFormDefinition, saved: readonly SiteFormDefinition[]): Record<string, string> {
   const problems: Record<string, string> = {};
   const before = saved.find(({ id }) => id === form.id);
   if (isRenamed(form.label, before)) {
     const others = saved.filter(({ id }) => id !== form.id);
-    const label = labelProblem(form.label) ?? (repeatedNames([...others, form], (entry) => entry === form).has(form) ? "Another form has this name." : undefined);
+    const label = labelProblem(form.label, "Give the form a name.") ?? (repeatedNames([...others, form], (entry) => entry === form).has(form) ? `You already have a form called ${form.label.trim()}.` : undefined);
     if (label) problems.label = label;
   }
   const savedFields = new Map(before?.fields.map((field) => [field.key, field]));
   const renamed = ({ key, label }: SiteFormField) => isRenamed(label, savedFields.get(key));
   const repeated = repeatedNames(form.fields, renamed);
   for (const field of form.fields) {
-    const problem = (renamed(field) ? labelProblem(field.label, "question") : undefined) ?? (repeated.has(field) ? "This form already asks that." : undefined) ??
-      (field.type === "select" && JSON.stringify(field.options) !== JSON.stringify(savedFields.get(field.key)?.options ?? null) ? choicesProblem(field.options) : undefined);
+    const problem = (renamed(field) ? labelProblem(field.label, "Enter a question.") : undefined) ?? (repeated.has(field) ? "This form already asks that." : undefined);
     if (problem) problems[field.key] = problem;
+    const options = savedFields.get(field.key)?.options;
+    if (field.type === "select" && JSON.stringify(field.options) !== JSON.stringify(options ?? null)) Object.assign(problems, choiceProblems(field.key, field.options, options));
   }
   return problems;
 }
@@ -81,7 +82,7 @@ export const normalizeAddress = (value: string) => value.trim().toLowerCase();
 
 export function addressProblem(value: string, list: readonly string[]): string | undefined {
   const email = normalizeAddress(value);
-  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email) || email.length > 254) return "Enter a full email address, like name@studio.com.";
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email) || email.length > 254) return "This address isn’t complete.";
   if (list.includes(email)) return "This address is already in the list.";
   if (list.length >= MAX_RECIPIENTS) return `Add up to ${MAX_RECIPIENTS} addresses.`;
 }
