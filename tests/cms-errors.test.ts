@@ -38,3 +38,13 @@ test("the domain conflict survives the REST client", async () => {
   const backend = createRestCmsBackend({ apiFetch });
   await assert.rejects(backend.publishing!.addDomain("shop.example"), (error) => describeCmsError(error) === message);
 });
+
+test("a setting a site's database can't hold yet is explained in the API's words", async () => {
+  const message = "This website’s database needs an update before this can be turned on. Ask your developer to apply the page noindex migration.";
+  const { data } = createRestCmsBackend({ apiFetch: () => Promise.reject(new ApiRequestError("api", "validation", message, 400)) });
+  const record = { id: "a", values: {}, liveValues: null, publishStatus: "draft" as const, createdAt: "", modifiedAt: "", publishedAt: null };
+  for (const collection of ["page-settings", "site-settings"]) {
+    await assert.rejects(data.saveRecord(collection, record), (error) => describeCmsError(error) === message, collection);
+    await assert.rejects(data.createRecord(collection, {}), (error) => describeCmsError(error) === message, `the first ${collection}`);
+  }
+});

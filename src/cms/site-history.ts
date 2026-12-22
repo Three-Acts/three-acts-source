@@ -1,6 +1,7 @@
 import type { ApiFetch } from "@three-acts/sdk/auth";
+import { collectionRegistry } from "@three-acts/authoring/cms";
 import type { CmsCollection, CmsRecord } from "./types";
-import { isReadOnlyField } from "./types";
+import { hasPublishWorkflow, isReadOnlyField } from "./types";
 import { versionChanges } from "./version-history";
 
 /** What the live site held after one publish. */
@@ -27,6 +28,26 @@ export function restSiteHistory(apiFetch: ApiFetch): SiteHistory {
       body: JSON.stringify({ revision, collectionId: collection, recordId: id, confirm: true, expectedModifiedAt })
     })
   };
+}
+
+/**
+ * The items that can be brought back, and how many can't because their
+ * collection is gone. A version also holds redirects and files. The API never
+ * restores those, so they aren't counted either way.
+ */
+export function restorableItems<Collection extends CmsCollection>(published: readonly PublishedItem[], collections: readonly Collection[]) {
+  const listed = new Map(collections.map((collection) => [collection.id, collection]));
+  const builtIn = new Map(collectionRegistry.map((collection) => [collection.id, collection]));
+  const items: { item: PublishedItem; collection: Collection }[] = [];
+  let skipped = 0;
+  for (const item of published) {
+    const collection = listed.get(item.collection);
+    const known = collection ?? builtIn.get(item.collection);
+    if (known && !hasPublishWorkflow(known)) continue;
+    if (collection) items.push({ item, collection });
+    else skipped += 1;
+  }
+  return { items, skipped };
 }
 
 export type ItemState = "deleted" | "changed" | "same";

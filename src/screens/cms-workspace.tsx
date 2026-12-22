@@ -25,7 +25,7 @@ import { SitePreview } from "../components/site/site-preview";
 import { StagingPreviewDialog } from "../components/site/staging-preview-dialog";
 import { preparePreview, type PreviewTarget } from "../components/site/preview-document";
 import type { SiteSwitcherProps } from "../components/site/site-switcher";
-import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isCollectionArea, landingCollection, recordDestination, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
+import { areaFromHash, areaGroups, areaHash, collectionArea, FORM_SUBMISSIONS_ID, isAreaEmpty, isCollectionArea, landingCollection, recordDestination, SITE_AREAS, type CollectionArea, type SiteArea } from "../components/site/site-areas";
 import * as SitePanel from "../components/site/site-panel";
 import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
 import { canExportRecords, countByForm, formFilter, listedForms, noSubmissionsDescription, recordCountLabel, submissionsTitle } from "../components/forms/submissions";
@@ -141,6 +141,7 @@ export function CmsWorkspace({ loadFeatures, ...props }: CmsWorkspaceProps) {
 const selectActive = (view: CollectionsView) => view.active;
 const selectInboxAvailable = (view: CollectionsView) => view.items.some(({ id }) => id === FORM_SUBMISSIONS_ID);
 const selectInboxUnread = (view: CollectionsView) => Boolean(view.items.find(({ id }) => id === FORM_SUBMISSIONS_ID)?.unreadSubmissions);
+const selectGroups = (view: CollectionsView) => view.groups;
 const selectSettingsCollections = (view: CollectionsView) => view.settingsCollections;
 const selectSelectedId = (view: RecordSessionView) => view.selectedId;
 const selectHasRecord = (view: RecordSessionView) => view.record !== null;
@@ -174,6 +175,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const { guard, isSettingsDirty, setSettingsDirty } = useNavigationGuard();
   const activeCollection = useCollections(selectActive);
   const settingsCollections = useCollections(selectSettingsCollections);
+  const collectionGroups = useCollections(selectGroups);
   const selectedRecordId = useRecordSession(selectSelectedId);
   const hasRecord = useRecordSession(selectHasRecord);
   // The dashboard's "Site settings" opens a site with `#site-settings`.
@@ -202,7 +204,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const pageSettingsCollection = settingsCollections.find((collection) => collection.settingsView === "pages");
   const settingsCollection = area === "settings" ? siteSettingsCollection : area === "pages" ? pageSettingsCollection : area === "assets" ? mediaCollection : undefined;
   const collectionView = isCollectionArea(area);
-  const emptyCms = area === "cms" && !activeCollection;
+  const emptyArea = isCollectionArea(area) && isAreaEmpty(area, activeCollection?.id ?? "", collectionGroups);
   const [retrying, setRetrying] = useState(false);
   const missingSection = !collectionView && !settingsCollection;
   const registryStatus = area === "people" ? undefined
@@ -414,7 +416,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   return (
     <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished}>
     <div className="cms-workspace relative flex h-dvh flex-col overflow-clip bg-cms-bg text-ui text-cms-text">
-      {selectedRecordId && hasRecord && collectionView && !preview ? (
+      {selectedRecordId && hasRecord && collectionView && !emptyArea && !preview ? (
         <a
           className={skipLinkClass}
           href="#record-editor"
@@ -426,7 +428,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           Skip to editor
         </a>
       ) : null}
-      {!selectedRecordId && collectionView && !preview && activeCollection ? (
+      {!selectedRecordId && collectionView && !preview && activeCollection && !emptyArea ? (
         // The table view: past the top bar and the collection list, to the records and to New.
         <nav aria-label="Skip links" className="contents">
           <a className={skipLinkClass} href="#records" onClick={(event) => skipTo(event, '[role="grid"] [role="row"][tabindex="0"]')}>
@@ -456,7 +458,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
-        {collectionView && !collectionStatus && !emptyCms ? <Sidebar area={area} onEdit={area === "cms" ? editCollections : area === "forms" ? editForms : undefined} /> : null}
+        {collectionView && !collectionStatus && !emptyArea ? <Sidebar area={area} onEdit={area === "cms" ? editCollections : area === "forms" ? editForms : undefined} /> : null}
 
         {collectionStatus ? (
           <main className="grid flex-1 place-items-center p-8 text-center">
@@ -514,10 +516,10 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             )}
             </Suspense>
           </main>
-        ) : activeCollection && isCollectionArea(area) && collectionArea(activeCollection.id) !== area && collectionArea(activeCollection.id) !== null ? (
+        ) : !emptyArea && activeCollection && isCollectionArea(area) && collectionArea(activeCollection.id) !== area && collectionArea(activeCollection.id) !== null ? (
           // A moment while a link to an area lands on one of its own collections.
           <main className="flex-1" />
-        ) : activeCollection ? (
+        ) : activeCollection && !emptyArea ? (
           // Clipped so the editor's enter motion (a few px of translate) never widens the page.
           <main className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
             <section
@@ -545,11 +547,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           <main className="grid flex-1 place-items-center p-8 text-center">
             <div className="w-full max-w-lg">
               <EmptyState
-                action={editCollections ? <Button onClick={editCollections} variant="primary">Create a collection</Button> : <Button onClick={() => {
+                action={area === "cms" && editCollections ? <Button onClick={editCollections} variant="primary">Create a collection</Button> : <Button onClick={() => {
                   setRetrying(true);
                   void actions.collections.refresh().finally(() => setRetrying(false));
                 }}>Refresh collections</Button>}
-                description={editCollections ? "A collection holds one kind of content, such as team members or events." : "Collections will appear here when they’re added to this website."}
+                description={area === "cms" && editCollections ? "A collection holds one kind of content, such as team members or events." : "Collections will appear here when they’re added to this website."}
                 icon="rail-database"
                 title="No collections yet"
               />
@@ -750,7 +752,6 @@ function RefusedRecords({ onOpen, records }: { onOpen: (recordId: string) => voi
   );
 }
 
-const selectGroups = (view: CollectionsView) => view.groups;
 const selectActiveId = (view: CollectionsView) => view.activeId;
 const selectCollectionsLoading = (view: CollectionsView) => view.isLoading;
 

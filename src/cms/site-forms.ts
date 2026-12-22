@@ -1,5 +1,5 @@
 import { formTypes, isCustomFormId } from "@three-acts/sdk/forms";
-import { choicesProblem, customIdFrom, fieldKeyFrom, labelProblem, type Choice } from "../lib/field-keys";
+import { choicesProblem, customIdFrom, fieldKeyFrom, isRenamed, labelProblem, repeatedNames, type Choice } from "../lib/field-keys";
 
 /** A form's extra questions. Every form also asks for a name and an email address. */
 export type SiteFormFieldType = "text" | "textarea" | "email" | "boolean" | "select";
@@ -12,6 +12,8 @@ export type SiteFormSettings = {
   version: number;
   definitions: SiteFormDefinition[];
   recipients: FormRecipients;
+  /** Nothing is stored here, and the developer's own setting decides who is emailed. Saving any addresses replaces it for every form. */
+  environmentInbox?: true;
   /** Every form with stored submissions, whether or not it has a definition. */
   seen: SeenForm[];
 };
@@ -44,24 +46,27 @@ export function newFormId(label: string, taken: readonly string[]): string {
   return customIdFrom(label, 48, (id) => id !== OTHER_FORMS_ID && !taken.includes(id));
 }
 
-/** Problems by place: `label`, or a field's key. */
-export function formProblems(form: SiteFormDefinition, others: readonly SiteFormDefinition[]): Record<string, string> {
+/** Problems by place: `label`, or a field's key. Checks only what's new or different from the saved form. */
+export function formProblems(form: SiteFormDefinition, saved: readonly SiteFormDefinition[]): Record<string, string> {
   const problems: Record<string, string> = {};
-  const name = form.label.trim().toLowerCase();
-  const label = labelProblem(form.label) ?? (others.some((other) => other.id !== form.id && other.label.trim().toLowerCase() === name) ? "Another form has this name." : undefined);
-  if (label) problems.label = label;
-  const seen = new Set<string>();
+  const before = saved.find(({ id }) => id === form.id);
+  if (isRenamed(form.label, before)) {
+    const others = saved.filter(({ id }) => id !== form.id);
+    const label = labelProblem(form.label) ?? (repeatedNames([...others, form], (entry) => entry === form).has(form) ? "Another form has this name." : undefined);
+    if (label) problems.label = label;
+  }
+  const savedFields = new Map(before?.fields.map((field) => [field.key, field]));
+  const renamed = ({ key, label }: SiteFormField) => isRenamed(label, savedFields.get(key));
+  const repeated = repeatedNames(form.fields, renamed);
   for (const field of form.fields) {
-    const question = field.label.trim().toLowerCase();
-    const problem = labelProblem(field.label, "question") ?? (seen.has(question) ? "This form already asks that." : undefined) ??
-      (field.type === "select" ? choicesProblem(field.options) : undefined);
+    const problem = (renamed(field) ? labelProblem(field.label, "question") : undefined) ?? (repeated.has(field) ? "This form already asks that." : undefined) ??
+      (field.type === "select" && JSON.stringify(field.options) !== JSON.stringify(savedFields.get(field.key)?.options ?? null) ? choicesProblem(field.options) : undefined);
     if (problem) problems[field.key] = problem;
-    seen.add(question);
   }
   return problems;
 }
 
-export function definitionsProblem(definitions: readonly SiteFormDefinition[]): string | undefined {
+export function definitionsProblem(definitions: readonly SiteFormDefinition[], saved: readonly SiteFormDefinition[] = []): string | undefined {
   if (definitions.length > MAX_FORMS) return `Define up to ${MAX_FORMS} forms.`;
   if (new Set(definitions.map(({ id }) => id)).size !== definitions.length ||
     definitions.some(({ id }) => !isCustomFormId(id) || id === OTHER_FORMS_ID)) return "Each form must use a unique custom- slug of up to 48 characters.";
@@ -70,7 +75,7 @@ export function definitionsProblem(definitions: readonly SiteFormDefinition[]): 
     if (new Set(form.fields.map(({ key }) => key)).size !== form.fields.length || form.fields.some(({ key }) => !isFormFieldKey(key))) {
       return "Form fields must use unique, non-reserved camelCase keys.";
     }
-    const [problem] = Object.values(formProblems(form, []));
+    const [problem] = Object.values(formProblems(form, saved.filter(({ id }) => id === form.id)));
     if (problem) return problem;
   }
 }

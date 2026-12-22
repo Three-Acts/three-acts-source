@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MembersView } from "@three-acts/authoring/agency";
-import { addressReach, addressSummary, applyForm, canRoute, emptyForm, formDraft, formRows, withoutForm } from "../src/components/site-content/form-draft.ts";
+import { addressReach, addressSummary, applyAddresses, applyForm, canRoute, emptyForm, formDraft, formRows, withoutForm } from "../src/components/site-content/form-draft.ts";
 import { definitionsProblem, recipientsProblem, type SiteFormSettings } from "../src/cms/site-forms.ts";
 
 const settings: SiteFormSettings = {
@@ -25,7 +25,6 @@ test("every form is listed once, with its count and how it's set up", () => {
 test("an untouched form saves back as it was", () => {
   const saved = applyForm(formDraft(row("custom-quote"), settings), settings);
   assert.deepEqual(saved.definitions, settings.definitions);
-  assert.deepEqual(saved.recipients, settings.recipients);
   assert.deepEqual(saved.problems, {});
 });
 
@@ -34,9 +33,9 @@ test("a form without a definition only changes who gets an email", () => {
   assert.equal(job.defined, false);
   const saved = applyForm({ ...job, routing: "none" }, settings);
   assert.equal(saved.definitions, undefined);
-  assert.deepEqual(saved.recipients.forms["custom-job-application"], []);
+  assert.deepEqual(saved.recipients?.forms["custom-job-application"], []);
   const contact = applyForm({ ...formDraft(row("contact"), settings), routing: "default" }, settings);
-  assert.deepEqual(Object.keys(contact.recipients.forms), ["custom-quote"], "back to the usual addresses");
+  assert.deepEqual(Object.keys(contact.recipients!.forms), ["custom-quote"], "back to the usual addresses");
   assert.equal(canRoute("custom-other-forms"), false);
 });
 
@@ -52,9 +51,27 @@ test("a new form never takes the ID of one the site already sends", () => {
 test("what's saved passes the API's checks", () => {
   const { definitions, recipients } = applyForm({ ...emptyForm(), label: "Visit", fields: [{ uid: "1", key: "", label: "Day", type: "select", options: [{ label: "Mon", value: "" }] }] }, settings);
   assert.equal(definitionsProblem(definitions!), undefined);
-  assert.equal(recipientsProblem(recipients), undefined);
+  assert.equal(recipients, undefined);
   const removed = withoutForm("custom-quote", settings);
-  assert.deepEqual([removed.definitions, removed.recipients.forms], [[], { contact: [] }]);
+  assert.deepEqual([removed.definitions, removed.recipients?.forms], [[], { contact: [] }]);
+  assert.equal(recipientsProblem(removed.recipients!), undefined);
+});
+
+test("addresses are only sent when they change, so a developer's own setting survives other edits", () => {
+  const outside: SiteFormSettings = { ...settings, recipients: { default: [], forms: {} }, environmentInbox: true };
+  const quote = formDraft(row("custom-quote"), outside);
+  const sends = (saved: object) => "recipients" in saved;
+  assert.equal(sends(applyForm({ ...quote, label: "Get a quote", enabled: true }, outside)), false, "renaming a form");
+  assert.equal(sends(applyForm({ ...emptyForm(), label: "Visit" }, outside)), false, "adding a form");
+  assert.equal(sends(withoutForm("custom-quote", outside)), false, "removing a form without its own addresses");
+  assert.equal(applyAddresses([], outside), undefined);
+  assert.deepEqual(applyAddresses(["new@b.co"], outside), { recipients: { default: ["new@b.co"], forms: {} } });
+
+  const own = formDraft(row("custom-quote"), settings);
+  assert.equal(sends(applyForm({ ...own, label: "Get a quote" }, settings)), false);
+  assert.deepEqual(applyForm({ ...own, addresses: ["e@b.co"] }, settings).recipients?.forms, { contact: [], "custom-quote": ["e@b.co"] });
+  assert.equal(applyAddresses(["a@b.co", "c@b.co"], settings), undefined);
+  assert.equal(sends(withoutForm("custom-quote", settings)), true);
 });
 
 test("only people who can read submissions get the answers", () => {

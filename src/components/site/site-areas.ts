@@ -112,6 +112,15 @@ export function areaHash(area: SiteArea, currentHash: string): string {
   return current === area && rest.length > 0 ? `#${area}/${rest.join("/")}` : `#${area}`;
 }
 
+/**
+ * Whether a collection area has nothing to show. A site with only a shop or
+ * forms still has a collection open, but it belongs to another area.
+ */
+export function isAreaEmpty(area: CollectionArea, activeId: string, groups: CollectionGroup[]): boolean {
+  if (activeId && [area, null].includes(collectionArea(activeId))) return false;
+  return landingCollection(area, groups) === undefined;
+}
+
 /** The collection a collection area opens on: the one last open there while it's still listed, else its first. */
 export function landingCollection(area: CollectionArea, groups: CollectionGroup[], lastOpen?: string): string | undefined {
   const ids = areaGroups(area, groups).flatMap(({ collections }) => collections.map(({ id }) => id));

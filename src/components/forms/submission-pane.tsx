@@ -157,7 +157,7 @@ export function SubmissionPane() {
             <DetailRow label="Form">{formName || "—"}</DetailRow>
             {values.originalForm ? <DetailRow label="Original form ID"><code className="font-mono text-ui">{String(values.originalForm)}</code></DetailRow> : null}
             {newsletter ? <DetailRow label="Request status">Signup requested · Enrolment unconfirmed</DetailRow> : null}
-            <DetailRow label="Form revision"><span className="wrap-anywhere">{String(values.formRevision || "Unconfirmed")}</span></DetailRow>
+            {values.formRevision ? <DetailRow label="Form revision"><span className="wrap-anywhere">{String(values.formRevision)}</span></DetailRow> : null}
             <DetailRow label="Submission ID"><code className="font-mono text-ui">{String(values.submissionId || record.id)}</code></DetailRow>
             {values.score !== undefined && values.score !== null && values.score !== "" ? (
               <DetailRow label="Lead score">

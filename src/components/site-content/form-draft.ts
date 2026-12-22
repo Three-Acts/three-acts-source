@@ -71,8 +71,10 @@ const toQuestion = ({ key, label, type, required, options }: FieldDraft): SiteFo
 const routesWithout = (id: string, { recipients }: SiteFormSettings): FormRecipients["forms"] =>
   Object.fromEntries(Object.entries(recipients.forms).filter(([form]) => form !== id));
 
+const sameAddresses = (a?: string[], b?: string[]) => JSON.stringify(a) === JSON.stringify(b);
+
 /** What to save for one form, and what's wrong with it: `label`, `addresses`, or a question's row. */
-export function applyForm(draft: FormDraft, settings: SiteFormSettings): { id: string; definitions?: SiteFormDefinition[]; recipients: FormRecipients; problems: Record<string, string> } {
+export function applyForm(draft: FormDraft, settings: SiteFormSettings): { id: string; definitions?: SiteFormDefinition[]; recipients?: FormRecipients; problems: Record<string, string> } {
   const taken = [...settings.definitions, ...settings.seen].map(({ id }) => id);
   const id = draft.id || newFormId(draft.label, taken);
   const problems: Record<string, string> = {};
@@ -89,15 +91,24 @@ export function applyForm(draft: FormDraft, settings: SiteFormSettings): { id: s
       if (found[key]) problems[draft.fields[index].uid] = found[key];
     });
   }
-  const forms = routesWithout(id, settings);
   if (draft.routing === "own" && !draft.addresses.length) problems.addresses = "Add an address, or choose not to send emails.";
-  if (draft.routing !== "default") forms[id] = draft.routing === "own" ? draft.addresses : [];
-  return { id, definitions, recipients: { ...settings.recipients, forms }, problems };
+  const route = draft.routing === "default" ? undefined : draft.routing === "own" ? draft.addresses : [];
+  const { default: usual, forms } = settings.recipients;
+  // Sending addresses stores them, which replaces any the developer set up elsewhere. So only a real change is sent.
+  const recipients = sameAddresses(route, forms[id]) ? undefined : { default: usual, forms: { ...routesWithout(id, settings), ...(route ? { [id]: route } : {}) } };
+  return { id, definitions, ...(recipients ? { recipients } : {}), problems };
 }
 
-export function withoutForm(id: string, settings: SiteFormSettings): { definitions: SiteFormDefinition[]; recipients: FormRecipients } {
-  const forms = routesWithout(id, settings);
-  return { definitions: settings.definitions.filter((form) => form.id !== id), recipients: { ...settings.recipients, forms } };
+/** What to save for the usual addresses, or undefined when they're the same. */
+export function applyAddresses(addresses: string[], { recipients }: SiteFormSettings): { recipients: FormRecipients } | undefined {
+  return sameAddresses(addresses, recipients.default) ? undefined : { recipients: { ...recipients, default: addresses } };
+}
+
+export function withoutForm(id: string, settings: SiteFormSettings): { definitions: SiteFormDefinition[]; recipients?: FormRecipients } {
+  return {
+    definitions: settings.definitions.filter((form) => form.id !== id),
+    ...(Object.hasOwn(settings.recipients.forms, id) ? { recipients: { ...settings.recipients, forms: routesWithout(id, settings) } } : {})
+  };
 }
 
 /**

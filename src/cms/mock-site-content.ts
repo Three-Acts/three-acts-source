@@ -1,7 +1,8 @@
 import { conflict, invalid, notFound } from "@three-acts/authoring/agency";
 import type { SiteContentClient } from "./site-content-client";
-import { definitionsProblem, normalizeAddress, recipientsProblem } from "./site-forms";
+import { definitionsProblem, normalizeAddress, recipientsProblem, type SeenForm, type SiteFormSettings } from "./site-forms";
 import { schemaChangeProblem } from "./site-schema";
+import { MOCK_FORM_INBOX_KEY, mockSetting } from "./mock-faults";
 import { mockSiteContent, saveMockSiteContent } from "./mock-site-store";
 
 type Right = "manageCollections" | "manageSites";
@@ -10,6 +11,16 @@ type Options = {
   authorize: (key: string, siteSlug: string, right: Right) => void;
   settle: <T>(work: () => T) => Promise<T>;
 };
+
+function formSettings(seen: SeenForm[]): SiteFormSettings {
+  const { recipients, ...forms } = mockSiteContent().forms;
+  return {
+    ...forms,
+    recipients: recipients ?? { default: [], forms: {} },
+    ...(!recipients && mockSetting(MOCK_FORM_INBOX_KEY) === "1" ? { environmentInbox: true as const } : {}),
+    seen
+  };
+}
 
 /** `/schema`, `/forms` and `/usage` in memory, with the API's own refusals. */
 export function createMockSiteContent({ authorize, settle }: Options): SiteContentClient {
@@ -56,7 +67,7 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
       const { mockSeenForms } = await records();
       return settle(() => {
         authorize(key, siteSlug, "manageSites");
-        return { ...mockSiteContent().forms, seen: mockSeenForms() };
+        return formSettings(mockSeenForms());
       });
     },
     async updateForms(key, siteSlug, { expectedVersion, definitions, recipients }) {
@@ -65,7 +76,7 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
         authorize(key, siteSlug, "manageSites");
         const current = mockSiteContent().forms;
         if (expectedVersion !== current.version) throw conflict("forms_changed", "Reload the form settings before editing.");
-        const problem = definitions && definitionsProblem(definitions);
+        const problem = definitions && definitionsProblem(definitions, current.definitions);
         if (problem) throw invalid("definitions", problem);
         const refusal = recipients && recipientsProblem(recipients);
         if (refusal) throw invalid(refusal.field, refusal.message);
@@ -78,7 +89,7 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
             forms: Object.fromEntries(Object.entries(recipients.forms).map(([id, list]) => [id, normalize(list)]))
           } : current.recipients
         } });
-        return { ...mockSiteContent().forms, seen: mockSeenForms() };
+        return formSettings(mockSeenForms());
       });
     },
     async usage(key, siteSlug) {

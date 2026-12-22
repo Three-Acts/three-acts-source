@@ -20,8 +20,17 @@ const byCode: Record<string, ContentFailure> = {
 
 const codeOf = (error: unknown) => error && typeof error === "object" && "code" in error ? String(error.code) : undefined;
 
-/** Whether a site keeps its content in a database of its own, where these settings don't apply. */
-export const notOnThisSite = (error: unknown) => codeOf(error) === "feature_disabled";
+const statusOf = (error: unknown) => error && typeof error === "object" && "status" in error ? error.status : undefined;
+
+/** Whether the site has no such thing: it keeps its content in a database of its own, or its API is older than this screen. */
+export const notOnThisSite = (error: unknown) => statusOf(error) === 404 || ["feature_disabled", "not_found"].includes(codeOf(error) ?? "");
+
+/** Why published versions couldn't be read. `missing` is for a site, or a version, that isn't there. */
+export function historyFailure(error: unknown, missing: string, fallback: string): ContentFailure {
+  if (notOnThisSite(error)) return { final: true, message: missing };
+  if (codeOf(error) === "forbidden" || statusOf(error) === 403) return { final: true, message: "You no longer have access to published versions. Ask an agency administrator." };
+  return { message: fallback };
+}
 
 /** Why an item couldn't be brought back from an earlier published version. */
 export function restoreFailure(error: unknown): ContentFailure {
@@ -40,7 +49,8 @@ export function contentFailure(error: unknown, fallback: string): ContentFailure
   if (!(error instanceof ApiRequestError)) return { message: fallback };
   const known = byCode[error.code ?? ""];
   if (known) return known;
-  if (error.status === 403 || error.status === 404) return { final: true, message: "You no longer have access to change this. Ask an agency administrator." };
+  if (error.status === 404) return { final: true, message: "This isn’t available on this website yet. Ask your developer if you need it." };
+  if (error.status === 403) return { final: true, message: "You no longer have access to change this. Ask an agency administrator." };
   if (error.status === 422 && error.message) return { message: error.message };
   return { message: fallback };
 }

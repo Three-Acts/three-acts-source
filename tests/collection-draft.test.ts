@@ -44,6 +44,23 @@ test("problems point at the row that has to change", () => {
   assert.deepEqual(Object.keys(problems), ["row-", "row-Kind", "row-Venue"]);
 });
 
+test("names saved before these rules don't block other edits", () => {
+  const events: SchemaCollection = { id: "custom-events", label: "Team", fields: [
+    { key: "heading", label: "Title", type: "text" }, { key: "a", label: "Venue", type: "text" }, { key: "b", label: "venue", type: "text" }
+  ] };
+  const saved = [team, events];
+  const edited = collectionDraft(events);
+  edited.fields = [...edited.fields, draft("Date", "datetime")];
+  const next = applyDraft(edited, saved);
+  assert.deepEqual(next.problems, {});
+  assert.equal(schemaChangeProblem(saved, next.collections), undefined);
+  const problems = (fields: FieldDraft[], label = "Team") => applyDraft({ ...edited, label, fields }, saved).problems;
+  assert.deepEqual(Object.keys(problems([...edited.fields, draft("Slug", "text"), draft("Venue", "link")])), ["row-Slug", "row-Venue"], "new fields still need a free name");
+  assert.deepEqual(Object.keys(problems([{ ...edited.fields[1], label: "Title" }, ...edited.fields.slice(2)])), ["a"], "and so do renamed ones");
+  assert.deepEqual(applyDraft({ ...collectionDraft(team), label: "Events" }, saved).problems, {});
+  assert.deepEqual(Object.keys(applyDraft({ ...collectionDraft(team), label: "Staff" }, [{ ...team, label: "People" }, { ...events, label: "Staff" }]).problems), ["label"]);
+});
+
 test("refusals are explained without the API's wording", () => {
   const failure = (status: number, code: string, message = "raw") => contentFailure(new ApiRequestError("api", code, message, status), "fallback");
   assert.equal(failure(409, "schema_changed").stale, true);

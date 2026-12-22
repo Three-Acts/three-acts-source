@@ -8,13 +8,14 @@ import type { CmsCollection } from "./types";
  * they share these too. They last as long as the tab, since the dashboard
  * and the editor are separate page loads.
  */
-type StoredForms = Omit<SiteFormSettings, "seen">;
+/** `recipients` stays unset until someone saves addresses, as in the API. */
+type StoredForms = Pick<SiteFormSettings, "version" | "definitions"> & { recipients?: SiteFormSettings["recipients"] };
 type Stored = { schema: SiteSchema; forms: StoredForms };
 
 const STORAGE_KEY = "three-acts:mock-site-content";
 const empty = (): Stored => ({
   schema: { version: 0, collections: [] },
-  forms: { version: 0, definitions: [], recipients: { default: [], forms: {} } }
+  forms: { version: 0, definitions: [] }
 });
 
 function storage(): Storage | undefined {

@@ -1,6 +1,6 @@
 import { collectionRegistry, toSnakeCase, type CmsCollection, type CmsField } from "@three-acts/authoring/cms";
 import type { LinkField } from "./types";
-import { choicesProblem, customIdFrom, fieldKeyFrom, labelProblem, type Choice } from "../lib/field-keys";
+import { choicesProblem, customIdFrom, fieldKeyFrom, isRenamed, labelProblem, repeatedNames, type Choice } from "../lib/field-keys";
 
 /**
  * The collections an agency administrator defines for one website, as
@@ -104,24 +104,27 @@ export function toCollection({ id, label, fields }: SchemaCollection): CmsCollec
 /** Problems by place: a collection's id, or `<collection id>.<field key>`. */
 export type SchemaProblems = Record<string, string>;
 
-export function schemaProblems(collections: readonly SchemaCollection[]): SchemaProblems {
+/** Checks what's new or different from `saved`. A developer may have saved names these rules wouldn't allow. */
+export function schemaProblems(collections: readonly SchemaCollection[], saved: readonly SchemaCollection[] = []): SchemaProblems {
   const problems: SchemaProblems = {};
   const ids = new Set(collections.map(({ id }) => id));
-  const labels = new Set<string>();
-  for (const { id, label, fields } of collections) {
-    const name = label.trim().toLowerCase();
-    const problem = labelProblem(label) ?? (labels.has(name) ? "Another collection has this name." : undefined);
+  const before = new Map(saved.map((collection) => [collection.id, collection]));
+  const renamed = ({ id, label }: SchemaCollection) => isRenamed(label, before.get(id));
+  const repeated = repeatedNames(collections, renamed);
+  for (const collection of collections) {
+    const { id, label, fields } = collection;
+    const problem = renamed(collection) ? labelProblem(label) ?? (repeated.has(collection) ? "Another collection has this name." : undefined) : undefined;
     if (problem) problems[id] = problem;
-    labels.add(name);
-    const fieldLabels = new Set(["title", "slug"]);
+    const savedFields = new Map(before.get(id)?.fields.map((field) => [field.key, field]));
+    const renamedField = ({ key, label }: SchemaField) => isRenamed(label, savedFields.get(key));
+    const repeatedFields = repeatedNames(fields, renamedField, ["title", "slug"]);
     for (const field of fields) {
-      const fieldName = field.label.trim().toLowerCase();
-      const issue = labelProblem(field.label) ??
-        (fieldLabels.has(fieldName) ? "Another field in this collection has this name." : undefined) ??
-        (field.type === "select" ? choicesProblem(field.options) : undefined) ??
-        (field.type === "reference" && !ids.has(field.collectionId ?? "") ? "Choose which collection it links to." : undefined);
+      const old = savedFields.get(field.key);
+      const issue = (renamedField(field) ? labelProblem(field.label) : undefined) ??
+        (repeatedFields.has(field) ? "Another field in this collection has this name." : undefined) ??
+        (field.type === "select" && JSON.stringify(field.options) !== JSON.stringify(old?.options ?? null) ? choicesProblem(field.options) : undefined) ??
+        (field.type === "reference" && !old && !ids.has(field.collectionId ?? "") ? "Choose which collection it links to." : undefined);
       if (issue) problems[`${id}.${field.key}`] = issue;
-      fieldLabels.add(fieldName);
     }
   }
   return problems;
@@ -140,7 +143,7 @@ export function schemaChangeProblem(previous: readonly SchemaCollection[], next:
     const columns = fields.map(({ key }) => toSnakeCase(key));
     if (fields.some(({ key }) => !isFieldKey(key)) || new Set(columns).size !== columns.length) return `${id} has a field key that can’t be used.`;
   }
-  const [problem] = Object.values(schemaProblems(next));
+  const [problem] = Object.values(schemaProblems(next, previous));
   if (problem) return problem;
   for (const collection of previous) {
     const match = next.find(({ id }) => id === collection.id);

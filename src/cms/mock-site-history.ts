@@ -6,7 +6,7 @@ type Checkpoint = Omit<PublishedVersion, "itemCount"> & { items: PublishedItem[]
 type Data = Pick<CmsDataAdapter, "createRecord" | "getRecord" | "saveRecord">;
 
 /** The live site after each publish, newest first, with the API's own refusals. */
-export function createMockSiteHistory(live: () => PublishedItem[], data: Data) {
+export function createMockSiteHistory(live: () => PublishedItem[], data: Data, editorial: (collectionId: string) => boolean) {
   const checkpoints: Checkpoint[] = [];
 
   function capture(actor: string | null = null, publishedAt = new Date().toISOString(), items = live()) {
@@ -27,6 +27,7 @@ export function createMockSiteHistory(live: () => PublishedItem[], data: Data) {
       return structuredClone(find(revision).items.slice(offset, offset + limit));
     },
     async restore(revision, { collection, id }, expectedModifiedAt) {
+      if (!editorial(collection)) throw new CmsError("validation", "Restore only to an existing editorial collection.");
       const item = find(revision).items.find((entry) => entry.collection === collection && entry.id === id);
       if (!item) throw new CmsError("not_found", "Item not found in this publication.");
       const existing: CmsRecord | null = await data.getRecord(collection, id).catch(() => null);

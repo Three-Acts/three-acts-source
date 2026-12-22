@@ -3,7 +3,7 @@ import { notOnThisSite } from "../components/site-content/content-errors";
 import type { SiteUsage } from "../cms/site-forms";
 
 export type SiteUsageState = {
-  /** `unknown` until the first answer. `unavailable` when this person or site has no usage to show. */
+  /** `unknown` until the first answer. `unavailable` when this person, site or API has no usage to show. */
   state: "unknown" | "ready" | "failed" | "unavailable";
   value?: SiteUsage;
   reload: () => void;

@@ -10,7 +10,7 @@ import { AddressList } from "./address-list";
 import { contentFailure, type ContentFailure } from "./content-errors";
 import { ContentStatus, SaveFailure } from "./content-status";
 import { FieldEditor } from "./field-editor";
-import { addressReach, addressSummary, applyForm, canRoute, emptyForm, formDraft, formRows, isBuiltIn, questionTypes, withoutForm, type FormDraft, type FormRow, type Routing } from "./form-draft";
+import { addressReach, addressSummary, applyAddresses, applyForm, canRoute, emptyForm, formDraft, formRows, isBuiltIn, questionTypes, withoutForm, type FormDraft, type FormRow, type Routing } from "./form-draft";
 
 type Props = {
   administration: Pick<SiteAdministration, "content" | "members" | "slug">;
@@ -101,11 +101,15 @@ export default function FormsDialog({ administration: { content, members: loadMe
       requestAnimationFrame(() => body.current?.querySelector<HTMLElement>("[data-invalid] input, input[data-invalid]")?.focus());
       return;
     }
-    if (view.kind === "addresses") void send({ recipients: { ...settings.recipients, default: view.addresses } }, "Saved who gets an email");
-    else if (next) {
+    if (view.kind === "addresses") {
+      const change = applyAddresses(view.addresses, settings);
+      if (change) void send(change, "Saved who gets an email");
+      else show();
+    } else if (next) {
+      if (!next.definitions && !next.recipients) return show();
       const label = view.draft.label.trim();
       void send(
-        { recipients: next.recipients, ...(next.definitions ? { definitions: next.definitions } : {}) },
+        { ...(next.recipients ? { recipients: next.recipients } : {}), ...(next.definitions ? { definitions: next.definitions } : {}) },
         view.draft.id ? `Saved “${label}”` : `Created “${label}”`,
         view.draft.id ? undefined : `Next, ask your developer to add it to the website with the form ID ${next.id}.`
       );
@@ -133,6 +137,7 @@ export default function FormsDialog({ administration: { content, members: loadMe
             onAddresses={() => show({ kind: "addresses", addresses: settings.recipients.default })}
             onNew={() => show({ kind: "form", draft: emptyForm() })}
             onOpen={(row) => show({ kind: "form", draft: formDraft(row, settings) })}
+            outside={settings.environmentInbox === true}
             recipients={settings.recipients}
             rows={formRows(settings)}
           />
@@ -146,7 +151,10 @@ export default function FormsDialog({ administration: { content, members: loadMe
             </div>
             {view.kind === "addresses" ? (
               <>
-                <p className="m-0 mb-3 text-cms-muted">These people get an email when someone sends any form, unless you choose other addresses for that form.</p>
+                <p className="m-0 mb-3 text-cms-muted">
+                  {settings.environmentInbox ? "Your developer chose who gets an email, outside Source, so those addresses aren’t listed here. The addresses you save here replace them for every form."
+                    : "These people get an email when someone sends any form, unless you choose other addresses for that form."}
+                </p>
                 <AddressList
                   addresses={view.addresses} disabled={busy} error={pendingProblem} label="Email addresses"
                   onChange={(addresses) => { setView({ kind: "addresses", addresses }); setDirty(true); setFailure(undefined); }}
@@ -177,10 +185,13 @@ export default function FormsDialog({ administration: { content, members: loadMe
                   </>
                 ) : (
                   <p className="m-0 mb-4 text-cms-muted">
-                    {isBuiltIn(draft.id) ? "This form’s questions are part of your website." : "Your website sends this form itself, so its questions are set there. Messages are kept exactly as they’re sent."} You can choose who gets an email.
+                    {isBuiltIn(draft.id) ? "This form’s questions are part of your website." : "Your website sends this form itself, so its questions are set there. Messages are kept exactly as they’re sent."}{settings.environmentInbox ? "" : " You can choose who gets an email."}
                   </p>
                 )}
-                {canRoute(draft.id) ? (
+                {settings.environmentInbox && canRoute(draft.id) ? (
+                  // One form's addresses would replace the developer's for every form, leaving the others with none.
+                  <p className="m-0 text-cms-muted">Your developer chose who gets an email, outside Source. To choose addresses for this form, first save the usual ones under “Who gets an email”.</p>
+                ) : canRoute(draft.id) ? (
                   <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
                     <legend className="mb-1 p-0 font-medium text-cms-muted">Send an email to</legend>
                     <Select
@@ -225,10 +236,12 @@ export default function FormsDialog({ administration: { content, members: loadMe
   );
 }
 
-function FormList({ onAddresses, onNew, onOpen, recipients, rows }: {
+function FormList({ onAddresses, onNew, onOpen, outside, recipients, rows }: {
   onAddresses: () => void;
   onNew: () => void;
   onOpen: (row: FormRow) => void;
+  /** The developer set the addresses up elsewhere, so they can't be listed. */
+  outside: boolean;
   recipients: { default: string[]; forms: Record<string, string[]> };
   rows: FormRow[];
 }) {
@@ -238,10 +251,11 @@ function FormList({ onAddresses, onNew, onOpen, recipients, rows }: {
       <section className="grid gap-2">
         <h3 className="m-0 font-medium text-cms-muted">Who gets an email</h3>
         <Button className="h-control w-full justify-between" data-first-row="" onClick={onAddresses}>
-          <span className="min-w-0 truncate">{addressSummary(recipients.default)}</span>
+          <span className="min-w-0 truncate">{outside ? "Set up by your developer" : addressSummary(recipients.default)}</span>
           <CaretRightIcon aria-hidden="true" className="shrink-0 text-cms-subtle" size={12} />
         </Button>
-        {recipients.default.length ? null : <p className="m-0 text-cms-subtle">New messages wait here until someone opens them. Add an address to hear about them by email.</p>}
+        {outside ? <p className="m-0 text-cms-subtle">These addresses were set up outside Source. Saving addresses here replaces them for every form.</p>
+          : recipients.default.length ? null : <p className="m-0 text-cms-subtle">New messages wait here until someone opens them. Add an address to hear about them by email.</p>}
       </section>
       <section className="grid gap-2">
         <h3 className="m-0 font-medium text-cms-muted">Forms on this website</h3>
