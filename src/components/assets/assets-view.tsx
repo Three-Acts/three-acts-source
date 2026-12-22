@@ -77,7 +77,7 @@ type PendingUpload = {
  * search, filter and sort, Select for bulk download and delete, uploads by
  * button or drop, and the open asset's details beside the grid.
  */
-export function AssetsView({ collection, onOpenRecord }: { collection: CmsCollectionSummary; onOpenRecord: OpenAssetUse }) {
+export function AssetsView({ collection, initialRecordId, onOpenRecord }: { collection: CmsCollectionSummary; initialRecordId?: string; onOpenRecord: OpenAssetUse }) {
   const { apiFetch, backend } = useCmsConnection();
   const { data } = backend;
   const edits = useMemo(() => assetEdits(data, collection.id), [data, collection.id]);
@@ -93,7 +93,7 @@ export function AssetsView({ collection, onOpenRecord }: { collection: CmsCollec
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AssetFilter>("all");
   const [sort, setSort] = useState<AssetSort>("uploaded-desc");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialRecordId ?? null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const selectionNotice = useRef<string | null>(null);
   const selectionVersion = useRef(0);
@@ -251,11 +251,7 @@ export function AssetsView({ collection, onOpenRecord }: { collection: CmsCollec
 
   // --- Details, selection, delete --------------------------------------------
 
-  /**
-   * A new file for an existing asset: the library entry takes the new file and
-   * its facts. Fields point at a file by its address, so places that use the
-   * asset keep the old file until someone picks this one again.
-   */
+  // The server confirms whether this site's build can follow replacements.
   function replace(asset: Asset, file: File, usedIn: number) {
     if (!isAcceptedAssetFile(file)) {
       toast.push({ tone: "warning", emphasis: "tinted", title: "That file type isn’t accepted here.", description: `${file.name} wasn’t uploaded. Use ${ACCEPTED_ASSET_SUMMARY}.`, duration: 8000 });
@@ -263,11 +259,13 @@ export function AssetsView({ collection, onOpenRecord }: { collection: CmsCollec
     }
     void edits.save(asset.record, {}, {
       prepare: prepareLibraryFile(backend, collection.id, file).prepare,
-      onSaved: () => toast.push({
+      onSaved: saved => toast.push({
         tone: "success",
         title: `Replaced with ${file.name}`,
-        description: usedIn > 0 ? `The ${plural(usedIn, "place")} that ${usedIn === 1 ? "uses" : "use"} the old file keep it until you pick this one.` : undefined,
-        duration: usedIn > 0 ? 8000 : 4000
+        description: saved.publishStatus === "queued_to_publish"
+          ? "Image replacement queued. Publish to update the website."
+          : usedIn > 0 ? `The ${plural(usedIn, "place")} that ${usedIn === 1 ? "uses" : "use"} the old file keep it until you pick this one.` : undefined,
+        duration: usedIn > 0 || saved.publishStatus === "queued_to_publish" ? 8000 : 4000
       })
     });
   }

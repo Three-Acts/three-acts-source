@@ -75,7 +75,7 @@ describe("site areas", () => {
     assert.deepEqual(target("articles"), { area: "cms" });
     assert.deepEqual(target("products"), { area: "ecommerce" });
     assert.equal(target("form-submissions"), null);
-    assert.equal(target("media-library"), null);
+    assert.deepEqual(target("media-library"), { area: "assets", entry: { recordId: "chosen" } });
   });
 
   it("lists each record collection in at most one panel", () => {

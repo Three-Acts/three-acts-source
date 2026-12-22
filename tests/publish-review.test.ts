@@ -72,3 +72,17 @@ test("destination links accept secure site URLs and local playground addresses",
     assert.equal(destinationUrl(value), undefined);
   }
 });
+
+test("image-only replacement queues show the asset name and exact reviewed version", async () => {
+  const media = { ...articles, id: "media-library", mode: "data" as const, titleField: "assetName", queuedCount: 1 };
+  const item = { ...row("image", 2), values: { assetName: "Hero.webp" } };
+  const changes = await loadQueuedChanges({
+    listCollections: async () => [media, { ...media, id: "other-data" }],
+    listRecords: async (id, options) => {
+      assert.equal(id, media.id);
+      assert.equal(options?.publishStatus, "queued_to_publish");
+      return { records: [item], total: 1 };
+    }
+  }, new AbortController().signal);
+  assert.deepEqual(changes, [{ collection: media, id: item.id, modifiedAt: item.modifiedAt, title: "Hero.webp" }]);
+});
