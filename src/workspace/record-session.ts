@@ -649,7 +649,8 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       }
       const conflict = isCmsError(error) && error.code === "conflict";
       if (isCurrentTarget(target)) {
-        if (options.asStatusAction && !conflict) {
+        // A deleted item has nothing saved: it takes the save path, which keeps the edits.
+        if (options.asStatusAction && !conflict && !(isCmsError(error) && error.code === "not_found")) {
           setSession({ statusIssue: { action: options.asStatusAction, message: describeCmsError(error), fields: fieldsOfError(collection, error) } });
         } else {
           const outcome = outcomeOf(error);

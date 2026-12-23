@@ -630,6 +630,15 @@ test("an item that was never published has nothing to reset to", async () => {
   assert.equal(session.resetField("title"), null);
 });
 
+test("a status change on a deleted record says it is gone, not that the content is saved", async () => {
+  const { controller, control, session } = await openRecord();
+  control.missing = true;
+  assert.equal(await session.changeStatus("queued_to_publish"), false);
+  const view = controller.views.session(controller.store.get());
+  assert.equal(view.saveIssueKind, "missing");
+  assert.equal(view.statusIssue, null);
+});
+
 test("a deleted record keeps typing and saves as a new record after delayed create and list", async () => {
   const { controller, control, session } = await openRecord();
   control.missing = true;
