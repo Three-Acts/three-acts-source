@@ -39,7 +39,7 @@ export function cleanSlug(value: string): string {
     .toLowerCase()
     .replace(/&/g, "-and-")
     // Joiners (U+200C, U+200D) are part of how some words are spelled.
-    .replace(/[^\p{L}\p{M}\p{N}\u200c\u200d._~]+/gu, "-")
+    .replace(/[^\p{L}\p{M}\p{N}\p{Join_Control}._~]+/gu, "-")
     .replace(/^[-.]+|-+$/g, "");
   return slugProblem(cleaned) ? "" : cleaned;
 }
