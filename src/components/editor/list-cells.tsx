@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Field } from "@base-ui/react/field";
 import { Popover } from "@base-ui/react/popover";
-import { NumberField } from "@base-ui/react/number-field";
 import { ArrowSquareOutIcon, CaretUpDownIcon, FileIcon, FilmStripIcon, ImageIcon, LinkSimpleIcon, LockIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import {
@@ -22,6 +21,7 @@ import { Checkbox, ListFieldCell, PopoverPopup, Select, useToast } from "../atom
 import { fileNameFromImage, fileNameFromMedia, matchesAccept } from "../atoms/file-utils";
 import { ImageMenuPopup } from "../atoms/image-menu";
 import { focusRing } from "../atoms/styles";
+import { useNumberText } from "../atoms/use-number-text";
 import { useReferenceLabel } from "../../hooks/use-reference-labels";
 import { cellKind } from "./list-field-model";
 import { LibraryPicker } from "./library-picker";
@@ -230,19 +230,10 @@ export function ListCell({ field, invalid, label, onChange, onImageFile, onKeepF
 }
 
 function NumberCell({ invalid, label, onChange, value }: { invalid?: string; label: string; onChange: (next: CmsRecordValue) => void; value: CmsRecordValue | undefined }) {
-  const parsed = isEmpty(value) ? null : Number(value);
+  const text = useNumberText(typeof value === "number" ? value : String(value ?? ""), (next) => onChange(next ?? ""));
   return (
     <ListFieldCell editable flush invalid={invalid}>
-      <CellField invalid={invalid}>
-        <NumberField.Root
-          className="h-full min-w-0 flex-1"
-          format={{ useGrouping: false, maximumFractionDigits: 20 }}
-          onValueChange={(next) => onChange(next ?? "")}
-          value={parsed === null || Number.isNaN(parsed) ? null : parsed}
-        >
-          <NumberField.Input aria-invalid={invalid ? true : undefined} aria-label={label} className={cn(inlineInput, "tabular-nums")} placeholder="Empty" size={1} />
-        </NumberField.Root>
-      </CellField>
+      <input aria-invalid={invalid ? true : undefined} aria-label={label} className={cn(inlineInput, "tabular-nums")} placeholder="Empty" size={1} {...text} />
     </ListFieldCell>
   );
 }

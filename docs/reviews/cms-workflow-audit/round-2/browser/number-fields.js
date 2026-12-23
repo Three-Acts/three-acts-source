@@ -1,6 +1,6 @@
 // A number typed or pasted the way people write it is saved whole or refused,
 // never cut short. "1,299.00" once saved as a price of 1.
-// Isolation: creates one draft product and deletes it.
+// Isolation: creates one draft product and one draft composer example, and deletes both.
 async page => {
   const env = page.cmsAuditEnv ?? globalThis.CMS_AUDIT_ENV;
   const results = [];
@@ -10,6 +10,7 @@ async page => {
   let headers;
   let id;
   let last;
+  let listed;
   try {
     // Browsers in different places group and mark decimals differently. The field reads them alike.
     for (const locale of ['en-US', 'en-ZA', 'de-DE']) {
@@ -71,9 +72,39 @@ async page => {
       await price.fill('15');
       await price.press('Tab');
       check(await becomes('price', 15) && await price.getAttribute('aria-invalid') !== 'true', 'a number clears the error and saves');
+
+      // The same in a list, where each number has a small box of its own.
+      const examples = base.replace('/products/', '/composer-examples/');
+      const { values } = (await (await page.request.get(examples, { headers })).json()).data.records[0];
+      const stamp = Date.now();
+      const made = await (await page.request.post(examples, { headers, data: { values: { ...values, title: `Number list ${stamp}`, slug: `number-list-${stamp}`, results: JSON.stringify([JSON.stringify({ id: 'one', values: { label: 'Sales', value: 7, context: '', verified: false } })]) } } })).json();
+      if (!made.ok) throw new Error(JSON.stringify(made));
+      listed = `${examples}/${made.data.id}`;
+      const change = async () => JSON.parse(JSON.parse((await (await page.request.get(listed, { headers })).json()).data.values.results)[0]).values.value;
+      await page.reload();
+      await env.openCollection(page, 'Composer examples');
+      await page.getByRole('gridcell', { name: `Number list ${stamp}`, exact: true }).click();
+      const cell = page.getByRole('textbox', { name: /^Change \(%\)/ }).first();
+      await cell.waitFor();
+      const saves = async expected => {
+        for (let attempt = 0; attempt < 40; attempt++) {
+          if (await change() === expected) return true;
+          await page.waitForTimeout(200);
+        }
+        return false;
+      };
+      await cell.fill('');
+      await cell.pressSequentially('1,299.50', { delay: 20 });
+      await cell.press('Tab');
+      check(await saves(1299.5) && await cell.inputValue() === '1299.5', 'a number in a list saves whole');
+      await cell.fill('12 apples');
+      await cell.press('Tab');
+      await page.waitForTimeout(3000);
+      check(await change() === 1299.5 && await cell.inputValue() === '12 apples' && await cell.getAttribute('aria-invalid') === 'true', 'text that isn’t a number in a list is marked and never saved');
       await ctx.close();
     }
   } finally {
+    if (listed) await page.request.delete(listed, { headers }).catch(() => {});
     if (id) await page.request.delete(`${base}/${id}`, { headers }).catch(() => {});
     await last?.close().catch(() => {});
   }
