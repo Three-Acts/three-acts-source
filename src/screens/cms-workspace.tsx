@@ -14,6 +14,8 @@ import { isCustomCollection } from "../lib/field-keys";
 import { canDeleteEditorRecord } from "../lib/order-editor";
 import { canCreate, hasPublishWorkflow } from "../lib/records";
 import { describeDeleteImpact, isReferencedCollection, loadReferenceUses, recordReferenceUses } from "../lib/reference-uses";
+import { useUnpublishImpact } from "../components/editor/use-unpublish-impact";
+import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { DeleteRecordsDialog } from "../components/editor/delete-records-dialog";
 import { useCmsBackend, useCmsConnection, useSiteAdministration } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
@@ -1040,7 +1042,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
   const isForms = collection.id === FORM_SUBMISSIONS_ID;
   const canExport = canExportRecords(collection);
   const [backup, setBackup] = useState(false);
-  const [pendingUnpublish, setPendingUnpublish] = useState<{ ids: string[]; selected: number; impact: string | null; reviewed?: typeof selectedRecords } | null>(null);
+  const [pendingUnpublish, setPendingUnpublish] = useState<{ ids: string[]; selected: number; uses: ReferenceUse[]; reviewed?: typeof selectedRecords } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ ids: string[]; live: number; impact: string | null; reviewed?: typeof selectedRecords } | null>(null);
   const reviewed = articlePage ? selectedRecords : undefined;
   const review = (proceed: () => void) => list.reviewSelection(selectedRecords, proceed);
@@ -1049,6 +1051,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
   useEffect(() => {
     if (isReferencedCollection(collection.id)) void loadReferenceUses(data, collection.id);
   }, [collection.id, data]);
+  const unpublishImpact = useUnpublishImpact(collection.id, pendingUnpublish?.ids ?? [], pendingUnpublish?.uses ?? []);
   const publishable = hasPublishWorkflow(collection);
   const deleteCount = pendingDelete?.ids.length ?? 0;
 
@@ -1131,7 +1134,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
                               reviewed,
                               ids: liveRecords.map((record) => record.id),
                               selected: selectedRecords.length,
-                              impact: describeDeleteImpact(collection.id, distinct)
+                              uses: distinct
                             });
                           })
                         }
@@ -1206,7 +1209,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
 
       <ConfirmDialog
         confirmLabel="Unpublish"
-        description={unpublishDescription(pendingUnpublish)}
+        description={unpublishDescription(pendingUnpublish && { ...pendingUnpublish, impact: unpublishImpact })}
         onConfirm={() => {
           if (pendingUnpublish?.ids.length && pendingUnpublish.reviewed === reviewed) void list.updateStatus("not_published", pendingUnpublish.ids);
         }}
