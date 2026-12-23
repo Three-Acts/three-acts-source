@@ -82,7 +82,7 @@ ${mso(1, 2, '3.', 'Step three')}<!--EndFragment--></body></html>`;
     };
     const same = (actual, expected, message) => check(JSON.stringify(actual) === JSON.stringify(expected), `${message}${JSON.stringify(actual) === JSON.stringify(expected) ? '' : `: ${JSON.stringify(actual)}`}`);
 
-    same(await paste(word), ['p: Before the list', 'ul: First bold bullet / Nested bullet / Second bullet', 'p: Between', 'ol: Step one / Sub step / Step two', 'p: Resumed', 'p: 3. Step three'], 'Word lists paste as lists, nested levels included, and resumed numbering keeps its number');
+    same(await paste(word), ['p: Before the list', 'ul: First bold bullet / Nested bullet / Second bullet', 'p: Between', 'ol: Step one', 'p: a. Sub step', 'p: 2. Step two', 'p: Resumed', 'p: 3. Step three'], 'Word bullets and numbering from 1 paste as lists; other numbers and labels stay as text');
     check(await editor.locator('li strong').count() === 1 && !(await editor.innerText()).includes('·'), 'Word bold survives and no bullet characters remain');
     same(await paste(wordOnline), ['ul: Online bullet / Another bullet', 'p: Then numbers', 'ol: Online one / Online two / Online three'], 'Word online one-item lists paste as whole lists');
     same(await paste(docs), ['ul: Docs bullet / Docs nested / Docs last', 'p: Cell A | Cell B', 'p: Cell C | Cell D'], 'Google Docs lists paste as lists and table rows as separate lines');
@@ -92,6 +92,11 @@ ${mso(1, 2, '3.', 'Step three')}<!--EndFragment--></body></html>`;
     same(await paste('<table><tbody><tr><td>one cell</td></tr></tbody></table>'), ['p: one cell'], 'a single copied cell pastes as its text');
     same(await paste('<ol start="5"><li>fifth</li><li>sixth</li></ol>'), ['p: 5. fifth', 'p: 6. sixth'], 'a pasted list starting at 5 keeps its numbers');
     same(await paste('<ol><li>first</li><li>second</li></ol>'), ['ol: first / second'], 'a list starting at 1 pastes as a list');
+    same(await paste('<ol start="2"><li><p>Mix.</p><p>Use a bucket.</p><pre>stir --slow</pre></li><li><p>Apply.</p></li></ol>'), ['p: 2. Mix.', 'p: Use a bucket.', 'p: stir --slow', 'p: 3. Apply.'], 'every paragraph of a numbered item survives');
+    same(await paste('<ol start="5"><li>five<ul><li>sub</li></ul></li><li>six</li></ol>'), ['p: 5. five', 'ul: sub', 'p: 6. six'], 'nested items do not shift the numbers');
+    same(await paste('<ul><li>a<ul><li>b</li></ul></li><p>Stray</p><li>Before<ul><li>c</li></ul>After</li></ul>'), ['ul: a / b / Stray / Before / c / After'], 'loose text in a nested list is kept, apart');
+    const labels = [['Article I.', 'Scope'], ['1.1.', 'Term'], ['Q1:', 'Why'], ['a)', 'First'], ['C.', 'Third'], ['iv.', 'Fourth']];
+    same(await paste(labels.map(([marker, text]) => mso(1, 3, marker, text)).join('')), labels.map(([marker, text]) => `p: ${marker} ${text}`), 'Word labels are kept as written');
     check((await paste('', '5. fifth\n6. sixth')).join(' ') .includes('5. fifth') && await editor.locator('ol').count() === 0, 'plain text numbered from 5 stays text');
     same(await paste('', '1. first\n2. second'), ['ol: first / second'], 'plain text numbered from 1 still becomes a list');
 

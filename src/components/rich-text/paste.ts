@@ -1,8 +1,8 @@
 /*
  * Reshapes clipboard HTML that the body format can't hold, before the editor
  * schema reduces it: tables become one line per row, Word's and nested lists
- * become flat lists, and a numbered list that doesn't start at 1 keeps its
- * numbers as text. Anything else is returned exactly as it came.
+ * become flat lists, and a numbered list whose numbers a flat list from 1 would
+ * change keeps them as text. Words and labels are never dropped. Anything else is returned exactly as it came.
  */
 
 const NEEDS_WORK = /<table[\s>]|mso-list|<[uo]l[\s>]/i;
@@ -12,7 +12,7 @@ const LAYOUT = "h1,h2,h3,h4,h5,h6,ul,ol,blockquote,table";
 export function normalizePastedHtml(html: string): string {
   if (!NEEDS_WORK.test(html)) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const changed = [wordLists, nestedLists, splitLists, numberedLists, tables].map((step) => step(doc));
+  const changed = [wordLists, splitLists, plainLists, tables].map((step) => step(doc));
   return changed.includes(true) ? doc.body.innerHTML : html;
 }
 
@@ -25,36 +25,52 @@ function takeMarker(item: Element): string {
   return text;
 }
 
+/** A lone symbol, or one of the letters Word's symbol fonts draw as a bullet. Anything else is a label. */
+const BULLET = /^([^\p{L}\p{N}]|[oØüvq])$/u;
+
+/** Comments and the white space between tags: nothing a reader sees. */
+const isUnseen = (node: Node) => node.nodeType === Node.COMMENT_NODE || (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim());
+
+/** The node before or after this one that a reader would see. */
+function neighbour(node: Node, side: "previousSibling" | "nextSibling"): Node | null {
+  let next = node[side];
+  while (next && isUnseen(next)) next = next[side];
+  return next;
+}
+
 /**
- * Word writes a list as paragraphs carrying `mso-list:lN levelN lfoN`. Each run
- * of them becomes one list; deeper levels join it, as the format has no nesting.
+ * Word writes a list as paragraphs carrying `mso-list:lN levelN lfoN`. Bullets,
+ * and numbers running from "1.", become lists (the format has no nesting, so
+ * levels of bullets join). Any other marker stays in front of its text.
  */
 function wordLists(doc: Document): boolean {
-  const isItem = (element: Element | null | undefined): element is HTMLElement =>
-    element?.tagName === "P" && /mso-list:\s*l\d+\s+level\d+/i.test(element.getAttribute("style") ?? "");
+  const isItem = (node: Node | null | undefined): node is HTMLElement =>
+    node?.nodeName === "P" && /mso-list:\s*l\d+\s+level\d+/i.test((node as Element).getAttribute("style") ?? "");
   let changed = false;
   for (const first of [...doc.body.querySelectorAll("p")]) {
     if (!isItem(first)) continue;
     const items: HTMLElement[] = [];
-    for (let next: Element | null = first; isItem(next); next = next.nextElementSibling) items.push(next);
+    for (let next: Node | null = first; isItem(next); next = neighbour(next, "nextSibling")) items.push(next);
     changed = true;
     let list = null as Element | null;
-    let literal = false;
+    let listLevel = 0;
     for (const item of items) {
       const level = Number(/level(\d+)/i.exec(item.getAttribute("style") ?? "")?.[1] ?? 1);
       const marker = takeMarker(item);
-      const number = /^\(?(\d+|[a-z]|[ivxlc]+)[.)]$/i.exec(marker)?.[1];
-      const tag = number ? "OL" : "UL";
-      // A new list: the first item, a change of kind at the top level, or numbering that begins again.
-      if ((!list && !literal) || (level === 1 && (number === "1" || (literal ? "OL" : list?.tagName) !== tag))) {
-        literal = Boolean(number && /^\d+$/.test(number) && number !== "1");
-        list = literal ? null : doc.createElement(tag);
-        if (list) item.before(list);
-      }
+      const bullet = BULLET.test(marker);
+      const number = Number(/^(\d+)\.$/.exec(marker)?.[1] ?? 0);
       item.removeAttribute("style");
       item.removeAttribute("class");
+      const carriesOn = bullet
+        ? list?.tagName === "UL"
+        : list?.tagName === "OL" && level === listLevel && number === list.children.length + 1;
+      if (!carriesOn) {
+        list = bullet || number === 1 ? doc.createElement(bullet ? "ul" : "ol") : null;
+        listLevel = level;
+        if (list) item.before(list);
+      }
       if (!list) {
-        item.prepend(`${marker} `);
+        if (marker) item.prepend(`${marker} `);
         continue;
       }
       const entry = doc.createElement("li");
@@ -66,22 +82,11 @@ function wordLists(doc: Document): boolean {
   return changed;
 }
 
-/** The format has no nesting: deeper items join their list in order, instead of splitting it and restarting its numbers. */
-function nestedLists(doc: Document): boolean {
-  const outer = [...doc.body.querySelectorAll("ul,ol")].filter((list) => !list.parentElement?.closest("ul,ol") && list.querySelector("ul,ol"));
-  for (const list of outer) {
-    const items = [...list.querySelectorAll("li")];
-    for (const item of items) for (const inner of item.querySelectorAll("ul,ol")) inner.remove();
-    list.replaceChildren(...items.filter((item) => item.textContent?.trim()));
-  }
-  return outer.length > 0;
-}
-
-/** The list just before this one, looking through the wrappers Word online adds. */
+/** The list just before this one with nothing to read between them, looking through the wrappers Word online adds. */
 function previousList(list: Element): Element | null {
-  let node = list;
-  while (!node.previousElementSibling && node.parentElement && node.parentElement.tagName !== "BODY") node = node.parentElement;
-  let previous = node.previousElementSibling;
+  let node: Element = list;
+  while (!neighbour(node, "previousSibling") && node.parentElement && node.parentElement.tagName !== "BODY") node = node.parentElement;
+  let previous = neighbour(node, "previousSibling") as Element | null;
   while (previous?.tagName === "DIV" && previous.children.length === 1) previous = previous.children[0];
   return previous?.tagName === "UL" || previous?.tagName === "OL" ? previous : null;
 }
@@ -96,12 +101,14 @@ function splitLists(doc: Document): boolean {
     if (!before) continue;
     const online = Boolean(list.closest(".ListContainerWrapper") && before.closest(".ListContainerWrapper"));
     const top = before.querySelectorAll(":scope > li:not([data-aria-level]), :scope > li[data-aria-level='1']").length;
-    const deeper = online && Number(list.querySelector("li")?.getAttribute("data-aria-level") ?? 1) > 1;
+    // Deeper bullets join; deeper numbers would renumber the items after them.
+    const deeper = online && list.tagName === "UL" && before.tagName === "UL" && Number(list.querySelector("li")?.getAttribute("data-aria-level") ?? 1) > 1;
     const carriesOn = list.tagName === before.tagName && (list.tagName === "OL"
-      ? startOf(list) !== 1 && startOf(list) === startOf(before) + top
+      // Items that set their own numbers leave no count to carry on from.
+      ? startOf(list) !== 1 && startOf(list) === startOf(before) + top && !before.querySelector(":scope > li[value]")
       : online);
     if (!deeper && !carriesOn) continue;
-    before.append(...list.children);
+    before.append(...list.childNodes);
     // The emptied wrappers would otherwise hide this list from the next piece.
     let empty: Element = list;
     while (empty.parentElement && empty.parentElement.tagName !== "BODY" && empty.parentElement.childNodes.length === 1) empty = empty.parentElement;
@@ -111,16 +118,149 @@ function splitLists(doc: Document): boolean {
   return changed;
 }
 
-/** A numbered list starting at another number is written out as text, so the numbers survive. */
-function numberedLists(doc: Document): boolean {
-  let changed = false;
-  for (const list of [...doc.body.querySelectorAll("ol[start]")]) {
+const BLOCK = /^(P|DIV|PRE|UL|OL|LI|TABLE|BLOCKQUOTE|H[1-6]|HR|FIGURE|SECTION|ARTICLE|HEADER|FOOTER|DL|DT|DD)$/;
+const isList = (node: Node) => node.nodeName === "UL" || node.nodeName === "OL";
+
+/** An ordered list numbered 1, 2, 3 rather than lettered: only its numbers can be written out faithfully. */
+function isDecimal(list: Element): boolean {
+  if (list.tagName !== "OL" || !["1", null].includes(list.getAttribute("type")) || list.hasAttribute("reversed")) return false;
+  return ![list, ...list.querySelectorAll(":scope > li")].some((element) => {
+    const style = /list-style(?:-type)?:\s*([a-z-]+)/i.exec(element.getAttribute("style") ?? "")?.[1];
+    return Boolean(style && !/^(decimal|outside|inside|none)$/i.test(style));
+  });
+}
+
+/** How many paragraphs the editor makes of this content. */
+function paragraphCount(nodes: Iterable<Node>): number {
+  let count = 0;
+  let inline = false;
+  for (const node of nodes) {
+    if (node.nodeType === Node.ELEMENT_NODE && BLOCK.test((node as Element).tagName)) {
+      const element = node as Element;
+      count += [...element.children].some((child) => BLOCK.test(child.tagName)) ? paragraphCount(element.childNodes) : 1;
+      inline = false;
+    } else if (!isUnseen(node) && !inline) {
+      count++;
+      inline = true;
+    }
+  }
+  return count;
+}
+
+/** Whether keeping this as one list, numbered from 1 with one item a paragraph, would change a number. */
+function renumbers(list: Element): boolean {
+  if (!isDecimal(list)) return false;
+  if (startOf(list) !== 1 || list.querySelector(":scope > li[value]")) return true;
+  // Anything before an item that isn't exactly one paragraph pushes its number along.
+  return [...list.childNodes].filter((child) => !isUnseen(child)).slice(0, -1)
+    .some((child) => child.nodeName !== "LI" || paragraphCount(child.childNodes) !== 1);
+}
+
+/** An item's content, split around the lists nested in it (also inside its wrappers). */
+function contentAndLists(node: Node): Array<Node | Node[]> {
+  const parts: Array<Node | Node[]> = [];
+  let run: Node[] = [];
+  const end = () => {
+    if (run.some((child) => !isUnseen(child))) parts.push(run);
+    run = [];
+  };
+  for (const child of [...node.childNodes]) {
+    if (isList(child)) {
+      end();
+      parts.push(child);
+    } else if (child.nodeType === Node.ELEMENT_NODE && (child as Element).querySelector("ul,ol")) {
+      end();
+      parts.push(...contentAndLists(child));
+    } else run.push(child);
+  }
+  end();
+  return parts;
+}
+
+/** Inline runs wrapped in paragraphs, blocks as they are, so neighbours don't run together. */
+function asBlocks(doc: Document, nodes: Node[]): Element[] {
+  const blocks: Element[] = [];
+  let inline: Node[] = [];
+  const end = () => {
+    if (inline.some((node) => !isUnseen(node))) blocks.push(paragraph(doc, inline));
+    inline = [];
+  };
+  for (const node of nodes) {
+    if (node.nodeType === Node.ELEMENT_NODE && BLOCK.test((node as Element).tagName)) {
+      end();
+      blocks.push(node as Element);
+    } else inline.push(node);
+  }
+  end();
+  return blocks;
+}
+
+/** An item's content with its number in front of the first words. */
+function numbered(doc: Document, number: number, nodes: Node[]): Element[] {
+  const blocks = asBlocks(doc, nodes);
+  let target = blocks[0];
+  while (target?.firstElementChild && BLOCK.test(target.firstElementChild.tagName) && [...target.childNodes].find((node) => !isUnseen(node)) === target.firstElementChild) {
+    target = target.firstElementChild;
+  }
+  if (!target || /^(TABLE|UL|OL|HR)$/.test(target.tagName)) return [paragraph(doc, [doc.createTextNode(`${number}.`)]), ...blocks];
+  target.prepend(`${number}. `);
+  return blocks;
+}
+
+/**
+ * A list and everything nested in it, in reading order. With `keepNumbers`,
+ * numbered items become paragraphs carrying their numbers; all other items
+ * stay in lists, one level deep.
+ */
+function flatten(doc: Document, root: Element, keepNumbers: boolean): Element[] {
+  const output: Element[] = [];
+  const add = (tag: string, nodes: Node[]) => {
+    let list = output[output.length - 1];
+    if (list?.tagName !== tag) output.push((list = doc.createElement(tag.toLowerCase())));
+    const item = doc.createElement("li");
+    item.append(...nodes);
+    list.append(item);
+  };
+  const walk = (list: Element) => {
+    const written = keepNumbers && isDecimal(list);
+    // Without numbers to keep, everything joins one list of the outer kind.
+    const tag = keepNumbers ? list.tagName : root.tagName;
     let number = startOf(list);
-    if (!Number.isInteger(number) || number === 1) continue;
-    list.replaceWith(...[...list.querySelectorAll(":scope > li")].map((item) => {
-      const own = item.querySelector(":scope > p") ?? item;
-      return paragraph(doc, [doc.createTextNode(`${number++}. `), ...own.childNodes]);
-    }));
+    for (const child of [...list.childNodes]) {
+      if (isUnseen(child)) continue;
+      if (isList(child)) {
+        walk(child as Element);
+        continue;
+      }
+      const item = child.nodeName === "LI";
+      let own = item ? Number((child as Element).getAttribute("value") ?? number) : 0;
+      if (item) number = own + 1;
+      for (const part of item ? contentAndLists(child) : [[child]]) {
+        if (!Array.isArray(part)) walk(part as Element);
+        else if (!written) add(tag, part);
+        else if (item && own) {
+          output.push(...numbered(doc, own, part));
+          own = 0;
+        } else output.push(...asBlocks(doc, part));
+      }
+    }
+  };
+  walk(root);
+  return output;
+}
+
+/**
+ * The format has no nesting and numbers every list from 1. Nested items join
+ * their list in order; where that would change a number, the numbers are
+ * written out as text instead.
+ */
+function plainLists(doc: Document): boolean {
+  let changed = false;
+  for (const list of [...doc.body.querySelectorAll("ul,ol")].filter((found) => !found.parentElement?.closest("ul,ol"))) {
+    const nested = Boolean(list.querySelector("ul,ol"));
+    const keepNumbers = nested ? [list, ...list.querySelectorAll("ol")].some(isDecimal) : renumbers(list);
+    if (!nested && !keepNumbers) continue;
+    list.replaceWith(...flatten(doc, list, keepNumbers));
     changed = true;
   }
   return changed;
@@ -160,10 +300,9 @@ function tables(doc: Document): boolean {
     const output: Node[] = [];
     const caption = table.querySelector(":scope > caption");
     if (caption?.textContent?.trim()) output.push(paragraph(doc, cellContent(caption)));
-    if (cells.length === 1) output.push(...cells[0].childNodes);
-    else if (layout) {
+    if (layout) {
       for (const cell of cells) {
-        if (cell.querySelector(`p,div,${LAYOUT}`)) output.push(...cell.childNodes);
+        if (cell.querySelector(`p,div,${LAYOUT}`)) output.push(...asBlocks(doc, [...cell.childNodes]));
         else if (cell.textContent?.trim()) output.push(paragraph(doc, cellContent(cell)));
       }
     } else {
