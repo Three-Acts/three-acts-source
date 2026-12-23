@@ -12,8 +12,8 @@ type Rows = Array<Record<string, CmsRecordValue>>;
 
 type CollectionImportProps = {
   collection: CmsCollectionSummary;
-  /** Forms: the open form, which every imported submission belongs to. */
-  form: { value: string; label: string } | null;
+  /** Forms: the open form, for submissions that don't name another. */
+  form?: { value: string; label: string };
   importRecords: (rows: Rows, options?: ListImportOptions) => Promise<void>;
   onClose: () => void;
 };
@@ -32,8 +32,8 @@ export function CollectionImport({ collection, form, importRecords, onClose }: C
     : undefined, [collection]);
   if (collection.id === "products") return <ProductImport collection={collection} importRecords={importRecords} onClose={onClose} />;
 
-  if (collection.id === "form-submissions" && collection.importable) {
-    return <SubmissionImport collection={collection} form={form} importRecords={importRecords} key={form?.value ?? "all"} onClose={onClose} />;
+  if (form && collection.importable) {
+    return <SubmissionImport collection={collection} form={form} importRecords={importRecords} key={form.value} onClose={onClose} />;
   }
 
   return <ImportScreen collection={collection} fieldKeys={fieldKeys} onClose={onClose} onImport={(rows) => importRecords(rows)} />;

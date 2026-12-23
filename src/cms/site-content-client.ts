@@ -3,7 +3,7 @@ import type { SiteFormSettings, SiteFormsPatch, SiteUsage } from "./site-forms";
 
 /**
  * What a site's administrators set up without code: its collections, its
- * forms and who hears about them, and how much of its allowance is used.
+ * forms and who hears about them, and how much the site holds.
  * Writes carry the version they started from, so nobody overwrites a
  * change they haven't seen.
  */
@@ -14,7 +14,6 @@ export interface SiteContentClient {
   removeFromSchema(key: string, siteSlug: string, removal: SchemaRemoval): Promise<SiteSchema>;
   forms(key: string, siteSlug: string): Promise<SiteFormSettings>;
   updateForms(key: string, siteSlug: string, patch: SiteFormsPatch): Promise<SiteFormSettings>;
-  /** Shared sites only. A site with its own database answers `feature_disabled`. */
   usage(key: string, siteSlug: string): Promise<SiteUsage>;
 }
 

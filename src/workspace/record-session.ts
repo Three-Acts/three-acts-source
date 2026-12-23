@@ -16,6 +16,7 @@ import type {
 } from "../cms/types";
 import {
   isCmsError,
+  isReadOnlyField,
   parseImageGallery,
   parseImageValue,
   parseLinkValue,
@@ -49,7 +50,11 @@ import {
   type WorkspaceNotice,
   type WorkspaceSelectors,
   type WorkspaceState,
-  areValuesEqual
+  areValuesEqual,
+  changedFields,
+  comparableValue,
+  fieldDiffersFromLive,
+  fieldValueKeys
 } from "./state";
 
 export type UploadableField = AssetField | ImageField | VideoField | FileField | LinkField;
@@ -70,6 +75,8 @@ export type EditorFocusIntent = "title" | "heading" | { field: string };
 export type RecordSessionActions = {
   /** Opens a record (or closes with null) without any dirty guard — callers guard. */
   select: (recordId: string | null, field?: string) => void;
+  /** Opens a payment that has no order yet, in place of any record. Unguarded, like `select`, which also closes it. */
+  openPayment: (paymentId: string) => void;
   /**
    * On start: removes the New record a reload or a closed tab left behind in
    * this browser, if it is still exactly as created (never edited, never live).
@@ -112,6 +119,8 @@ export type RecordSessionActions = {
   setReturnFocus: (recordId: string | null) => void;
   /** Restores the live snapshot into the working values and saves, so the status returns to published. */
   revertToLive: () => Promise<boolean>;
+  /** Puts one field back to its live value and saves; every other field keeps its draft. Null when it already matches. */
+  resetField: (fieldKey: string) => FieldReset | null;
   /** Accept a version restored by the server, including any computed fields and status change. */
   onRestored: (record: CmsRecord) => void;
   /** Re-fetches the record (the recovery path from a conflict) and resumes autosave. */
@@ -140,6 +149,14 @@ export type RecordSessionMeta = {
 };
 
 export type RecordSession = { actions: RecordSessionActions; meta: RecordSessionMeta };
+
+/** A field that was just put back to its live value. */
+export type FieldReset = {
+  /** Fields of the item that still differ from the live site. */
+  otherChanges: number;
+  /** Brings the draft value back, and the item's place in the queue if the reset took it out. Does nothing once the record is closed. */
+  undo: () => void;
+};
 
 /** One opened record: a session is identified by its record and the view generation that opened it. */
 type Target = { collectionId: string; recordId: string; generation: number };
@@ -260,6 +277,10 @@ function outcomeOf(error: unknown): SaveOutcome {
   return "failed";
 }
 
+/** Whether publishing the item would change the live site. */
+const hasChanges = (collection: CmsCollectionSummary, record: CmsRecord) =>
+  collection.fields.some((field) => !isReadOnlyField(field) && fieldDiffersFromLive(record, field));
+
 export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: (collectionId: string, record: CmsRecord) => void; setRecords: (collectionId: string, records: CmsRecord[]) => void }, workspaceSlug?: string): RecordSession {
   const { store, data, storage, selectors, setError, refreshCollections } = deps;
   // Draft markers survive reloads and Web Locks can outlive one editor. Always tag both with the workspace.
@@ -284,6 +305,13 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
   let recordClaimDone: Promise<void> | null = null;
   let claimedRecordId: string | null = null;
   const pendingStatusIssues = new Map<string, StatusIssue>();
+  /**
+   * The resets made on the open item since anything else changed it, and
+   * whether they took it out of the queue. An edit, a chosen status or a fresh
+   * copy ends the run: only a reset takes an item out of the queue, and only
+   * undoing that same run puts it back.
+   */
+  let resetRun: { leftQueue: boolean } | null = null;
   /**
    * The untouched New record is also remembered in this browser, so one left
    * by a reload or a closed tab (no Back, no switch) is removed on the next
@@ -508,6 +536,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
           const values = apply(session.draft);
           if (!values) return {};
           applied = true;
+          resetRun = null;
           return { draft: { ...session.draft, values } };
         });
         if (applied) getQueue()?.edit();
@@ -556,9 +585,17 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
     const target: Target = options.expect ?? { collectionId: collection.id, recordId: draftRecord.id, generation: viewGeneration };
 
     const collectionId = collection.id;
+    // A plain save keeps an item's place in the queue. Only a reset that leaves
+    // nothing to publish takes it out, and undoing that reset puts it back. Read
+    // from the draft on every save, so a retry after a failure does the same.
+    const run = options.status || !draftRecord.liveValues ? null : resetRun;
+    const queued = draftRecord.publishStatus === "queued_to_publish";
+    const leavesQueue = run !== null && queued && !hasChanges(collection, draftRecord);
+    const rejoinsQueue = run !== null && run.leftQueue && !queued && hasChanges(collection, draftRecord);
+    const status = leavesQueue ? "draft" : rejoinsQueue ? "queued_to_publish" : options.status;
     const recordToSave: CmsRecord = {
       ...draftRecord,
-      ...(options.status ? { publishStatus: options.status } : {}),
+      ...(status ? { publishStatus: status } : {}),
       ...(options.values ? { values: options.values } : {})
     };
     savesInFlight += 1;
@@ -575,6 +612,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       });
       trackSave(target, request);
       const savedRecord = await request;
+      if (leavesQueue) run.leftQueue = true;
       // Only a change to a title or value field can change a reference label elsewhere.
       invalidateReferenceLabels(collectionId, lastSavedRecord ? { before: lastSavedRecord.values, after: savedRecord.values } : undefined);
       // A changed reference (an article's author) moves who points where.
@@ -586,7 +624,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // the same record) the reopened session reads its own, newer copy.
       if (isCurrentTarget(target) && savedRecord.id === target.recordId) {
         setSession((session) => ({
-          draft: session.draft?.id === savedRecord.id ? mergeRecordResponse(options.values ? recordToSave : draftRecord, session.draft, savedRecord, { preserveConcurrentStatus: !options.status }) : session.draft,
+          draft: session.draft?.id === savedRecord.id ? mergeRecordResponse(options.values ? recordToSave : draftRecord, session.draft, savedRecord, { preserveConcurrentStatus: !status }) : session.draft,
           lastSaved: session.lastSaved?.id === savedRecord.id ? savedRecord : session.lastSaved,
           // A status change that went through settles any earlier refusal.
           ...(options.asStatusAction ? { statusIssue: null } : {})
@@ -597,9 +635,18 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // A plain field-value save never moves a record in or out of
       // "queued_to_publish", so only a status-changing save needs to refresh
       // the summaries the Publish button and sidebar counts read from.
-      if (options.status) await refreshCollections();
+      if (status) await refreshCollections();
       return "saved";
     } catch (error) {
+      if (rejoinsQueue && isCmsError(error) && (error.code === "validation" || error.code === "forbidden")) {
+        // The queue refused it. Its content is still saved, as a draft.
+        resetRun = null;
+        const outcome = await persist(options);
+        if (outcome === "saved" && isCurrentTarget(target)) {
+          setSession({ statusIssue: { action: "queued_to_publish", message: describeCmsError(error), fields: fieldsOfError(collection, error) } });
+        }
+        return outcome;
+      }
       const conflict = isCmsError(error) && error.code === "conflict";
       if (isCurrentTarget(target)) {
         if (options.asStatusAction && !conflict) {
@@ -636,7 +683,8 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
    * uploads keep their global busy flags; everything record-specific resets.
    */
   function openSession(recordId: string | null, record: CmsRecord | null = null, focus: EditorFocusIntent | null = null) {
-    const leaving = store.get().session.selectedId;
+    const { selectedId, paymentId } = store.get().session;
+    const leaving = selectedId ?? paymentId;
     const abandoned = untouchedNew;
     if (abandoned && abandoned.recordId !== recordId) {
       // Forgotten in this browser only once it is gone (see discardUntouched).
@@ -656,6 +704,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
     }
     viewGeneration += 1;
     editGeneration = editorGeneration();
+    resetRun = null;
     focusIntent = recordId && focus ? { generation: viewGeneration, target: focus } : null;
     disposeQueue();
     setSession((session) => ({
@@ -710,6 +759,11 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // Clear stale cached drafts before a new selection. Confirmed navigation
       // discards first; every re-open then reads authoritative data.
       openSession(recordId, null, field ? { field } : "heading");
+    },
+
+    openPayment(paymentId) {
+      openSession(null);
+      setSession({ paymentId });
     },
 
     load(collectionId, recordId) {
@@ -792,6 +846,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
     },
 
     updateValue(fieldKey, value) {
+      if ((selectDraftRecord(store.get())?.values[fieldKey] ?? null) !== value) resetRun = null;
       if (!isEditorLocked()) editGeneration = editorGeneration();
       const state = store.get();
       if (!state.session.draft) return;
@@ -896,6 +951,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const expect = currentTarget();
       if (!instance || !expect) return false;
       setUntouchedNew(null);
+      resetRun = null;
       // 1. Pending edits are saved as an ordinary save first, so a refused
       //    status change can never leave content unsaved. If that save fails
       //    it is a save problem (Couldn't save / conflict) and nothing else runs.
@@ -903,7 +959,19 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // 2. The status change itself. A refusal is a status issue (the content
       //    is saved) and is never retried automatically; a conflict keeps the
       //    conflict path.
-      return (await instance.run(() => persist({ status, expect, asStatusAction: status }))) === "saved";
+      const saved = (await instance.run(async () => {
+        const record = selectDraftRecord(store.get());
+        const current = activeCollection();
+        if (status === "queued_to_publish" && resetRun && record?.liveValues && current && isCurrentTarget(expect) && !hasChanges(current, record)) {
+          // Its last change was reset while it was being saved, so there is nothing to queue until that is undone.
+          resetRun.leftQueue = true;
+          return "saved";
+        }
+        return persist({ status, expect, asStatusAction: status });
+      })) === "saved";
+      // Taken out of the queue on purpose, so undoing a reset made meanwhile must not put it back.
+      if (saved && status !== "queued_to_publish" && isCurrentTarget(expect)) resetRun = null;
+      return saved;
     },
 
     dismissStatusIssue() {
@@ -936,6 +1004,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
     },
 
     async revertToLive() {
+      resetRun = null;
       if (!isEditorLocked()) editGeneration = editorGeneration();
       const instance = getQueue();
       const draftRecord = selectDraftRecord(store.get());
@@ -956,9 +1025,37 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       return (await instance.run(() => persist({ status: "draft", values, expect }))) === "saved";
     },
 
+    resetField(fieldKey) {
+      const collection = activeCollection();
+      const before = selectDraftRecord(store.get());
+      const target = currentTarget();
+      const field = collection?.fields.find(({ key }) => key === fieldKey);
+      if (!collection || !field || !target || !before?.liveValues || !fieldDiffersFromLive(before, field)) return null;
+      const live = before.liveValues;
+      const keys = fieldValueKeys(collection.id, fieldKey);
+      const run = (resetRun ??= { leftQueue: false });
+      const put = (values: Record<string, CmsRecordValue>) => {
+        const sameRun = resetRun === run;
+        for (const key of keys) actions.updateValue(key, values[key] ?? null);
+        if (sameRun) resetRun = run; // Part of the run, not an edit that ends it.
+        void actions.flush();
+      };
+      put(live);
+      return {
+        otherChanges: changedFields(collection, selectDraftRecord(store.get()) ?? before).length,
+        undo() {
+          const current = isCurrentTarget(target) ? selectDraftRecord(store.get()) : null;
+          // Written again since the reset: the newer text stays.
+          if (!current || comparableValue(field, current.values[fieldKey]) !== comparableValue(field, live[fieldKey])) return;
+          put(before.values);
+        }
+      };
+    },
+
     onRestored(record) {
       const collection = activeCollection();
       if (!collection || !meta.isCurrentRecord(collection.id, record.id)) return;
+      resetRun = null;
       invalidateReferenceLabels(collection.id);
       invalidateReferenceUses(collection.id);
       setSession({
@@ -974,6 +1071,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const state = store.get();
       const recordId = state.session.selectedId;
       if (!collection || !recordId) return;
+      resetRun = null;
       setError(null);
       const collectionId = collection.id;
       const generation = viewGeneration;

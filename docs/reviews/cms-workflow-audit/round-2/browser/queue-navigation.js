@@ -79,10 +79,10 @@ async page => {
     await field('Meta title').fill('Keep this unsaved title');
     await open(article);
     const guard = p.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    await guard.getByRole('button', { name: 'Cancel' }).click();
+    await guard.getByRole('button', { name: 'Keep editing' }).click();
     check(await field('Meta title').inputValue() === 'Keep this unsaved title', 'cancelling protects unsaved page edits');
     await open(article);
-    await guard.getByRole('button', { name: 'Discard' }).click();
+    await guard.getByRole('button', { name: 'Discard changes' }).click();
     check(await field('Title').inputValue() === article, 'confirming navigation opens the requested CMS record');
     await button('Preview').click();
     await p.locator('iframe').waitFor();

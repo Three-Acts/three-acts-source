@@ -1,6 +1,7 @@
 import { isSlug, NAME_MAX, SLUG_MAX } from "@three-acts/authoring/agency";
 import { WORKSPACES_PATH } from "../../cms/workspace-paths";
-import { joinNames, plural } from "./team-text";
+import { plural } from "../../lib/plural";
+import { joinNames } from "./team-text";
 
 /**
  * A client workspace's Settings tab as plain values, and the wording around

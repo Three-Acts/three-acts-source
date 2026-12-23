@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent } from "react";
 import { Avatar, Checkbox, FormField, Input, Modal, Select } from "../atoms";
 import { DialogFooter, DialogForm } from "./dialog-form";
 import { useDialogForm } from "./use-dialog-form";
-import { plural, teamRoleCopy } from "./team-text";
+import { plural } from "../../lib/plural";
+import { teamRoleCopy } from "./team-text";
 import type { PickableWorkspace } from "./workspace-picker";
 import { WorkspacePicker } from "./workspace-picker";
 

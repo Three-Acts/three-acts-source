@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { LinkSimpleIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import type { PrimitiveField, ReferenceField } from "../../cms/types";
@@ -8,6 +8,8 @@ import { useReferenceChoices } from "./use-reference-choices";
 
 type ReferenceControlProps = {
   field: (PrimitiveField & { reference: NonNullable<PrimitiveField["reference"]> }) | ReferenceField;
+  /** The visible label; the field's name by default. */
+  label?: ReactNode;
   readOnly?: boolean;
   onChange: (value: string) => void;
   value: string;
@@ -16,7 +18,7 @@ type ReferenceControlProps = {
 };
 
 /** A relationship picker backed by the injected CMS adapter, with string storage. */
-export function ReferenceControl({ error, field, onChange, value, readOnly }: ReferenceControlProps) {
+export function ReferenceControl({ error, field, label = field.label, onChange, value, readOnly }: ReferenceControlProps) {
   const collectionId = field.type === "reference" ? field.collectionId : field.reference.collectionId;
   const valueField = field.type === "reference" ? undefined : field.reference.valueField;
   const { choices, collectionLabel, error: loadError, loading, retry } = useReferenceChoices(collectionId, valueField);
@@ -59,12 +61,12 @@ export function ReferenceControl({ error, field, onChange, value, readOnly }: Re
     // ReferenceSelect State=Read-only: the linked record in purple, full
     // strength, with its status and a lock instead of the chevron.
     const selected = state?.options.find((option) => option.value === value);
-    const label = !value ? "None" : selected?.label ?? (state && !state.error ? `${value} (unavailable)` : value);
+    const selectedLabel = !value ? "None" : selected?.label ?? (state && !state.error ? `${value} (unavailable)` : value);
     return (
-      <FormField description={field.helpText} error={error} label={field.label}>
+      <FormField description={field.helpText} error={error} label={label}>
         <div className={cn(inputVariants({ tone: "display" }), "min-h-control gap-1.5", value && "border-cms-connection-line bg-cms-connection-surface text-cms-text")}>
           {value ? <LinkSimpleIcon aria-hidden="true" className="shrink-0 text-cms-connection" size={13} /> : null}
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <span className="min-w-0 flex-1 truncate">{selectedLabel}</span>
           {selected && "trailing" in selected ? selected.trailing : null}
           <ReadOnlyHint />
         </div>
@@ -73,7 +75,7 @@ export function ReferenceControl({ error, field, onChange, value, readOnly }: Re
   }
 
   return (
-    <FormField description={field.helpText} error={error} label={field.label} required={!readOnly && field.required}>
+    <FormField description={field.helpText} error={error} label={label} required={!readOnly && field.required}>
       <div>
         <Select
           className="border-cms-connection-line bg-cms-connection-surface focus-visible:ring-cms-connection"

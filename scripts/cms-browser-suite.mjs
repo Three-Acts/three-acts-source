@@ -52,6 +52,7 @@ const defaultSuite = [
   "async-races.js",
   "settings-races.js",
   "unpublish.js",
+  "field-reset.js",
   "queue-navigation.js",
   "publication.js",
   "article-workflow.js"

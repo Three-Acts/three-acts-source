@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { describeSaveIssue, describeSaveState, planPublishActions, type SaveStateInput } from "../src/components/editor/save-state";
 import { idleAutosave } from "../src/workspace/autosave-queue";
 import { differsFromLive } from "../src/workspace/state";
-import type { CmsRecord } from "../src/cms/types";
+import type { CmsField, CmsRecord } from "../src/cms/types";
 
 const base: SaveStateInput = { autosaves: true, autosave: idleAutosave, isDirty: false, isSaving: false, isUploading: false, saveIssue: null, hasConflict: false };
 
@@ -33,9 +33,15 @@ test("publish actions are contextual and never offer a no-op", () => {
 });
 
 test("live comparison matches the API's empty-value semantics", () => {
+  const fields: CmsField[] = [{ key: "title", label: "Title", type: "text" }, { key: "date", label: "Date", type: "datetime" }, { key: "featured", label: "Featured", type: "boolean" }];
   const record = (values: CmsRecord["values"], liveValues: CmsRecord["liveValues"]): CmsRecord => ({ id: "r", createdAt: "", modifiedAt: "", publishStatus: "draft", values, liveValues });
-  assert.equal(differsFromLive(record({ title: "A", empty: "" }, { title: "A" })), false, "missing and empty are the same");
-  assert.equal(differsFromLive(record({ title: "A", gallery: null }, { title: "A", gallery: "" })), false);
-  assert.equal(differsFromLive(record({ title: "B" }, { title: "A" })), true);
-  assert.equal(differsFromLive(record({ title: "A" }, null)), false, "no live version, nothing to differ from");
+  assert.equal(differsFromLive(record({ title: "A", empty: "" }, { title: "A" }), fields), false, "missing and empty are the same");
+  assert.equal(differsFromLive(record({ title: "A", gallery: null }, { title: "A", gallery: "" }), fields), false);
+  assert.equal(differsFromLive(record({ title: "B" }, { title: "A" }), fields), true);
+  assert.equal(differsFromLive(record({ title: "A" }, null), fields), false, "no live version, nothing to differ from");
+  // As the database writes them, against what a save writes.
+  const live = { title: "A", date: "2026-11-06T10:00:00+00:00" };
+  assert.equal(differsFromLive(record({ title: "A", date: "2026-11-06T10:00:00.000Z", featured: false }, live), fields), false, "another form of the same values");
+  assert.equal(differsFromLive(record({ title: "A", date: "2026-11-06T10:00:01.000Z" }, live), fields), true);
+  assert.equal(differsFromLive(record({ ...live, featured: true }, live), fields), true);
 });

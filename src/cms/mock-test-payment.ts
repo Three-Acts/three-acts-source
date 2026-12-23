@@ -7,6 +7,7 @@ export function markSampleTestPayment(records: Record<string, CmsRecord[]>): voi
   const customer = records.customers?.find(({ values }) => values.email === order?.values.customerEmail);
   if (!order || !customer) return;
   order.values.testPayment = true;
+  order.values.paymentAttemptId = "cs_sample_8"; // Paid at a provider, so like the API's orders it can't be deleted.
   customer.values.totalOrders = Number(customer.values.totalOrders) - 1;
   customer.values.lifetimeValue = Math.round((Number(customer.values.lifetimeValue) - Number(order.values.total)) * 100) / 100;
 }

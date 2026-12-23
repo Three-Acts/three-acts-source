@@ -34,6 +34,16 @@ test("reads and replaces website overrides through the authenticated agency rout
   ]);
 });
 
+test("reads what capabilities hold and the platform defaults, and skips capabilities it doesn’t know", async () => {
+  const saved = { features: ["forms"], override: ["forms"] };
+  const read = (extra: object) => createRestAgencyClient(createApiClient({
+    fetch: async () => Response.json({ ok: true, data: { ...saved, ...extra } })
+  }).apiFetch).siteFeatures("client", "shop");
+  assert.deepEqual(await read({ available: ["forms", "bookings"], defaults: ["forms", "auth", "bookings"], inUse: { forms: 4 } }),
+    { ...saved, available: ["forms"], defaults: ["auth", "forms"], inUse: { forms: 4 } });
+  assert.deepEqual(await read({}), saved, "older APIs leave them out");
+});
+
 test("preserves denied updates and cancels a capability read", async () => {
   const fetch: typeof globalThis.fetch = async (_input, init) => {
     init?.signal?.throwIfAborted();

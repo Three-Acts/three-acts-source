@@ -11,7 +11,7 @@ import { ImportScreen, type SubmissionReview } from "./import-screen";
 
 type Props = {
   collection: CmsCollectionSummary;
-  form: { value: string; label: string } | null;
+  form: { value: string; label: string };
   importRecords: (rows: CmsRecord["values"][], options?: ListImportOptions) => Promise<void>;
   onClose: () => void;
 };
@@ -22,8 +22,8 @@ type Review = { receipt: RestoreReceipt; found?: number; error?: string };
 export function SubmissionImport({ collection, form, importRecords, onClose }: Props) {
   const { backend, workspace, site } = useCmsConnection();
   const { list } = useWorkspaceActions();
-  const setup = useMemo(() => submissionImport(form?.label, form?.value), [form?.label, form?.value]);
-  const key = restoreScope(backend.name, workspace?.key, site?.slug, form?.value);
+  const setup = useMemo(() => submissionImport(form.label, form.value), [form.label, form.value]);
+  const key = restoreScope(backend.name, workspace?.key, site?.slug, form.value);
   const [review, setReview] = useState<Review | null>(() => {
     const receipt = lastRestore(key);
     return receipt && !receipt.complete ? { receipt } : null;
@@ -69,9 +69,9 @@ export function SubmissionImport({ collection, form, importRecords, onClose }: P
     checked.current = null;
     rememberRestore(key, receipt);
     try {
-      const prepared = form && !source?.backup ? submissionRows(rows, form.value, new Date(receipt.startedAt)) : rows;
+      const prepared = !source?.backup ? submissionRows(rows, form.value, new Date(receipt.startedAt)) : rows;
       await importRecords(prepared, {
-        notice: setup.notice,
+        notice: () => setup.notice(prepared),
         restore: { id: receipt.id, count: receipt.count },
         isCurrent: () => mounted.current
       });
@@ -99,7 +99,7 @@ export function SubmissionImport({ collection, form, importRecords, onClose }: P
         noun={setup.noun}
         onClose={onClose}
         onImport={submit}
-        restoreForm={form?.value ?? null}
+        restoring
         title={setup.title}
       />
       {review ? (

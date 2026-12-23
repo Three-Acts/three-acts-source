@@ -52,7 +52,7 @@ type PendingFocus = { kind: "cell"; index: number; column?: number } | { kind: "
  * A single object is a list with a maximum of one.
  */
 export function StructuredControl(props: FieldControlProps) {
-  const { collectionId, field, liveValue, onUpdateValue, readOnly, recordId, schemaPath = field.key, value } = props;
+  const { collectionId, field, label = field.label, liveValue, onUpdateValue, readOnly, recordId, schemaPath = field.key, value } = props;
   const { storage } = useCmsBackend();
   const toast = useToast();
   // The cell (item identity and child key) whose upload is in flight.
@@ -168,14 +168,14 @@ export function StructuredControl(props: FieldControlProps) {
 
   if (parseError) {
     return (
-      <FormField error={props.error} description={field.helpText} label={field.label} required={!readOnly && field.required}>
+      <FormField error={props.error} description={field.helpText} label={label} required={!readOnly && field.required}>
         <p className="m-0 text-ui text-cms-danger" role="alert">{parseError} The saved value was kept.</p>
       </FormField>
     );
   }
 
   return (
-    <FormField error={props.error} description={field.helpText} label={field.label} required={!readOnly && field.required}>
+    <FormField error={props.error} description={field.helpText} label={label} required={!readOnly && field.required}>
       <span aria-live="polite" className="sr-only" role="status">{sortable.announcement}</span>
       <ListField
         actions={editable}
@@ -262,6 +262,8 @@ export function StructuredControl(props: FieldControlProps) {
                   ...props,
                   // Group validation is displayed once on the owning field.
                   error: undefined,
+                  // So is the item's label: a cell is named by its column.
+                  label: undefined,
                   collectionId,
                   schemaPath: path,
                   references: undefined,

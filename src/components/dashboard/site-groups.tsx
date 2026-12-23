@@ -1,5 +1,5 @@
 import { useId, useState, type DragEvent } from "react";
-import { ArchiveIcon, ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, FolderIcon, FolderOpenIcon, GlobeIcon, ImageIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, StorefrontIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowClockwiseIcon, ArrowRightIcon, ArrowsClockwiseIcon, CopyIcon, FolderIcon, FolderOpenIcon, GlobeIcon, ImageIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
 import type { AgencyClient } from "../../cms/agency-client";
 import type { ClientSite, ClientWorkspace } from "../../cms/resolve-backend";
 import { sitePath } from "../../cms/workspace-paths";
@@ -13,7 +13,7 @@ import { DirectoryCard } from "./directory-card";
 import { DialogFooter, DialogForm } from "./dialog-form";
 import type { DirectoryView } from "./page-header";
 import { ProjectSharing } from "./project-sharing";
-import { needsRetry } from "./site-text";
+import { hostingProblem, needsRetry, RETRY_BEFORE_OPENING } from "./site-text";
 import { useDialog } from "./use-dialog";
 
 type Project = NonNullable<ClientWorkspace["projects"]>[number];
@@ -34,11 +34,10 @@ type Props = {
   onDelete: (project: Project) => void;
   onMove: (site: ClientSite, projectKey: string | null) => Promise<void>;
   onFeatures: (site: ClientSite) => void;
-  /** Left out with the three below when the API can’t do it. */
+  /** Each site’s ⋯ button, so focus can move on when a site leaves. */
+  triggerRef: (slug: string) => (button: HTMLButtonElement | null) => void;
+  /** Left out with the two below when the API can’t do it. */
   onArchive?: (site: ClientSite) => void;
-  /** Shop pricing and, for agency admins, email. */
-  configureLabel: string;
-  onConfigure?: (site: ClientSite) => void;
   /** Agency admins only. */
   onDuplicate?: (site: ClientSite) => void;
   onRenameSite?: (site: ClientSite) => void;
@@ -95,17 +94,18 @@ function MoveSiteDialog({ from, projects, sites, busy, open, onClose, onSubmit }
 
 function siteDetail(site: ClientSite, retrying: boolean, stagingUrl?: string) {
   if (stagingUrl) return "Staging · " + websiteHost(stagingUrl);
-  if (retrying || site.hosting?.state === "working") return "Setting up hosting…";
+  if (retrying || site.hosting?.state === "working") return "Setting up…";
   if (site.hosting?.state === "reconcile") return "Hosting needs review";
   if (site.hosting?.state === "failed") return "Setup paused · " + site.hosting.step;
   return site.siteUrl ? websiteHost(site.siteUrl) : "CMS only";
 }
 
-export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onArchive, configureLabel, onConfigure, onDuplicate, onRenameSite, onCopy }: Props) {
+export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onArchive, onDuplicate, onRenameSite, onCopy, triggerRef }: Props) {
   const projects = (workspace.projects ?? []).filter(project => !project.legacy).sort((a, b) => a.name.localeCompare(b.name));
   const legacyProjects = new Map(workspace.projects?.filter(project => project.legacy).map(project => [project.key, project]));
   const [stagingPreview, setStagingPreview] = useState<string>();
   const [siteRefresh, setSiteRefresh] = useState<Record<string, number>>({});
+  const [openMenu, setOpenMenu] = useState<string>();
   const dialog = useDialog<MoveFrom>(canManage);
   const { toast, settled, failed } = useActionToasts(JSON.stringify([workspace.key, canManage]));
   const [busy, setBusy] = useState(false);
@@ -216,7 +216,7 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                   const movable = canMove && destinations(site, projects).length > 0;
                   const drag = movable ? {
                     onDragStart(event: DragEvent<HTMLLIElement>) {
-                      if ((event.target as Element).closest("button, a:not([data-card-link])")) {
+                      if ((event.target as Element).closest(":is(button, a):not([data-card-link])")) {
                         event.preventDefault();
                         return;
                       }
@@ -226,8 +226,12 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                     },
                     onDragEnd: endDrag
                   } : undefined;
+                  // Until setup finishes there's no working site to open, visit or set up.
+                  const blocked = Boolean(onResume) && needsRetry(site);
+                  const problem = blocked && retrying !== site.slug ? site.hosting : undefined;
                   return (
                     <DirectoryCard
+                      blocked={blocked ? { menuOpen: openMenu === href, onOpenMenu: () => setOpenMenu(href), reason: problem && hostingProblem(problem) } : undefined}
                       detail={siteDetail(site, retrying === site.slug, thumbnail.staging ? thumbnail.siteUrl : undefined)}
                       drag={drag}
                       href={href}
@@ -235,19 +239,20 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                       kind="site"
                       menu={<CardMenu
                         items={[
-                          { label: "Open CMS", icon: <ArrowRightIcon size={13} />, onSelect: () => window.location.assign(href) },
-                          ...(onResume && needsRetry(site) ? [{ label: "Retry setup", icon: <ArrowRightIcon size={13} />, disabled: Boolean(retrying), onSelect: () => onResume(site) }] : []),
+                          ...(blocked ? [] : [{ label: "Open CMS", icon: <ArrowRightIcon size={13} />, onSelect: () => window.location.assign(href) }]),
+                          ...(onResume && blocked ? [{ label: "Retry setup", icon: <ArrowClockwiseIcon size={13} />, disabled: Boolean(retrying), onSelect: () => onResume(site) }] : []),
                           ...(site.hosting?.repository ? [{ label: "Open GitHub repository", icon: <GlobeIcon size={13} />, onSelect: () => window.open(site.hosting?.repository, "_blank", "noopener") }] : []),
                           ...(site.hosting?.stagingUrl && site.hosting.state === "ready" ? [{ label: "Visit staging", icon: <GlobeIcon size={13} />, onSelect: () => window.open(site.hosting?.stagingUrl, "_blank", "noopener") }] : []),
                           ...(thumbnail.canSwitch ? [{ label: thumbnail.staging ? "Show main thumbnail" : "Show staging thumbnail", icon: <ImageIcon size={13} />, onSelect: () => setStagingPreview(thumbnail.staging ? undefined : href) }] : []),
                           ...(thumbnail.generated ? [{ label: "Refresh thumbnail", icon: <ArrowsClockwiseIcon size={13} />, onSelect: () => { const now = Date.now(); setSiteRefresh(current => ({ ...current, [href]: now })); } }] : []),
-                          { label: "Visit website", icon: <GlobeIcon size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && window.open(site.siteUrl, "_blank", "noopener") },
-                          { label: "Copy website address", icon: <CopyIcon size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && onCopy(site.siteUrl) },
+                          ...(blocked ? [] : [
+                            { label: "Visit website", icon: <GlobeIcon size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && window.open(site.siteUrl, "_blank", "noopener") },
+                            { label: "Copy website address", icon: <CopyIcon size={13} />, disabled: !site.siteUrl, onSelect: () => site.siteUrl && onCopy(site.siteUrl) }
+                          ]),
                           ...(movable ? [{ label: "Move site…", icon: <FolderOpenIcon size={13} />, onSelect: () => dialog.show({ site }) }] : []),
-                          { label: "Site settings", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) },
+                          ...(blocked ? [] : [{ label: "Site settings", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) }]),
                           ...(canManage && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon size={13} />, onSelect: () => onRename(legacyProject) }] : []),
                           ...(canManage ? [
-                            ...(onConfigure ? [{ label: configureLabel, icon: <StorefrontIcon size={13} />, onSelect: () => onConfigure(site) }] : []),
                             { label: "Manage capabilities…", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => onFeatures(site) },
                             ...(onRenameSite ? [{ label: "Rename site…", icon: <PencilLineIcon size={13} />, onSelect: () => onRenameSite(site) }] : []),
                             ...(onDuplicate ? [{ label: "Duplicate site…", icon: <CopyIcon size={13} />, onSelect: () => onDuplicate(site) }] : []),
@@ -255,6 +260,10 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                           ] : [])
                         ]}
                         label={`${site.name} actions`}
+                        note={problem && hostingProblem(problem, RETRY_BEFORE_OPENING)}
+                        onOpenChange={open => setOpenMenu(open ? href : undefined)}
+                        open={openMenu === href}
+                        triggerRef={triggerRef(site.slug)}
                       />}
                       name={site.name}
                       previewImageUrl={thumbnail.src}

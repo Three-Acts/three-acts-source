@@ -67,7 +67,7 @@ async page => {
       check(await pending.evaluate(button => button.disabled && document.activeElement !== button), 'Tab leaves Save natively disabled');
       check(saveRequests === 1, 'double click and keyboard activation send only one save');
       await pageButton('About').click();
-      await dialog.getByRole('button', { name: 'Discard', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
       await page.getByRole('region', { name: 'About settings', exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Page name', exact: true }).fill('About unsaved');
       const saved = page.waitForResponse(response => response.url().endsWith(`/records/${a.id}`) && response.request().method() === 'PUT');
@@ -77,12 +77,12 @@ async page => {
       await pageA().click();
       await dialog.waitFor();
       check(await dialog.count() === 1, 'late page A save preserves B dirty navigation guard');
-      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
       await page.screenshot({ path: `${env.out}/${env.tag}-race-settings-save.png` });
       await page.unroute(savePattern, saveHandler);
 
       await pageA().click();
-      await dialog.getByRole('button', { name: 'Discard', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
       await page.getByRole('region', { name: /^Changelog( saved)? settings$/ }).waitFor();
       const currentA = (await (await page.request.get(`${base}/${a.id}`, { headers })).json()).data;
       const changed = await (await page.request.put(`${base}/${a.id}`, { headers, data: { expectedModifiedAt: currentA.modifiedAt, record: { ...currentA, values: { ...currentA.values, metaTitle: 'Concurrent saved title' } } } })).json();
@@ -108,7 +108,7 @@ async page => {
       await page.getByRole('alertdialog', { name: 'Reload the latest version?', exact: true }).getByRole('button', { name: 'Reload latest', exact: true }).click();
       await reloadStarted;
       await pageButton('About').click();
-      await dialog.getByRole('button', { name: 'Discard', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
       await page.getByRole('region', { name: 'About settings', exact: true }).waitFor();
       await page.getByRole('textbox', { name: 'Page name', exact: true }).fill('About during reload');
       const reloaded = page.waitForResponse(response => response.url().endsWith(`/records/${a.id}`) && response.request().method() === 'GET');
@@ -117,7 +117,7 @@ async page => {
       await pageA().click();
       await dialog.waitFor();
       check(await dialog.count() === 1, 'late page A reload keeps B dirty navigation guard');
-      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
       await page.screenshot({ path: `${env.out}/${env.tag}-race-settings-reload.png` });
       return { env: { cms: env.cms, api: env.api, tag: env.tag }, results };
     } finally {

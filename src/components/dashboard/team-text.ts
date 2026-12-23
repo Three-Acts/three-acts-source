@@ -1,11 +1,10 @@
 import type { InvitationView, TeammateView, TeamRole, TeamView } from "@three-acts/authoring/agency";
+import { plural } from "../../lib/plural";
 
 /**
  * The Team tab's wording, kept apart from the components so it can be
  * tested without rendering.
  */
-
-export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Only usable links are pending. Expired and blocked invitations need action. */
 export function invitationSummary(invitations: InvitationView[] = []): string[] {

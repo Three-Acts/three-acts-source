@@ -42,7 +42,8 @@ describe("area import copy", () => {
     assert.equal(redirectImport.notice(0, 1).description, "1 was skipped because its From path already redirects.");
     assert.deepEqual(productImport("ZAR").notice(24, 2), { title: "Imported 24 products", description: "They’re drafts until published. 2 new categories were created." });
     assert.deepEqual(productImport("ZAR").notice(1, 0), { title: "Imported 1 product", description: "It’s a draft until published." });
-    assert.deepEqual(submissionImport("Contact").notice(86), { title: "Imported 86 submissions into Contact", description: "They keep their original dates. No notification emails were sent." });
+    assert.deepEqual(submissionImport("Contact", "contact").notice(Array.from({ length: 86 }, () => ({ form: "contact" }))), { title: "Imported 86 submissions into Contact", description: "They keep their original dates. No notification emails were sent." });
+    assert.deepEqual(submissionImport("Contact", "contact").notice([{ form: "contact" }, { form: "newsletter" }]), { title: "Imported 2 submissions", description: "1 went to the form named in the file. They keep their original dates. No notification emails were sent." });
     assert.deepEqual(pageSettingsImport.notice(12, 2), { title: "Updated 12 pages", description: "2 rows were skipped because their URLs aren’t pages on the site." });
     assert.deepEqual(peopleImport.notice(40, 0), { title: "Imported 40 people", description: "They’re Invited until they claim their account. No emails were sent yet." });
     assert.match(peopleImport.notice(3, 2).description, /2 were skipped because those emails are already on the site\.$/);
@@ -138,11 +139,11 @@ describe("area import data", () => {
     assert.equal(imageFileName("not a url"), "not a url");
   });
 
-  it("puts imported submissions in the open form and dates the undated ones now", () => {
+  it("puts imported submissions in the open form unless they name another, and dates the undated ones now", () => {
     const now = new Date("2026-12-09T10:00:00.000Z");
     assert.deepEqual(submissionRows([{ message: "Hi", submittedAt: "2026-03-02T09:30:00.000Z" }, { message: "Hey", form: "newsletter" }], "contact", now), [
       { message: "Hi", form: "contact", submittedAt: "2026-03-02T09:30:00.000Z" },
-      { message: "Hey", form: "contact", submittedAt: "2026-12-09T10:00:00.000Z" }
+      { message: "Hey", form: "newsletter", submittedAt: "2026-12-09T10:00:00.000Z" }
     ]);
   });
 });

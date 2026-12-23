@@ -1,6 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { shopConfig } from "@three-acts/authoring/commerce";
-import { CaretLeftIcon, CaretRightIcon, CheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, CheckIcon, ImageIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { articlePageSize, type ArticlePage } from "../../workspace/article-pages";
 import { cn } from "../../lib/class-names";
 import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, parseFileValue, parseImageValue, parseVideoValue, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
@@ -15,8 +15,25 @@ import type { DashboardIconName } from "../dashboard/dashboard-icon";
 import { fileNameFromMedia } from "../atoms/file-utils";
 import { Button, Checkbox, columnHeaderClass, IconButton, insetFocusRing, ScrollArea, StatusBadge, Tooltip } from "../atoms";
 
+/**
+ * A row above a collection's records that isn't one of them, like a payment
+ * without an order. It opens as a record does, but it can't be selected and no
+ * count, sort or export includes it.
+ */
+export type LeadingRow = {
+  id: string;
+  /** What the narrow list calls it, where there are no columns. */
+  title: string;
+  /** Its state in words, and as a glyph for the narrow list. */
+  summary: string;
+  badge: ReactNode;
+  /** The table's cells, by column key. */
+  cells: Record<string, ReactNode>;
+};
+
 type RecordTableProps = {
   collection: CmsCollectionSummary;
+  leading?: LeadingRow[];
   page?: ArticlePage & { load: (offset: number) => void };
   /**
    * Focus this record's row once it is in the table (e.g. on Back to table),
@@ -32,6 +49,7 @@ type RecordTableProps = {
   isLoading: boolean;
   /** Offered in the no-results state when a search or filter is hiding records. */
   onResetView?: () => void;
+  onSelectLeading?: (id: string) => void;
   onSelectRecord: (recordId: string) => void;
   onToggleSelectAll: (selected: boolean) => void;
   onToggleSelected: (recordId: string) => void;
@@ -49,7 +67,11 @@ type RecordTableProps = {
  */
 const rowFocusClass = cn("scroll-mt-8 focus-visible:bg-cms-surface focus-visible:text-cms-text", insetFocusRing);
 
+const rowClass = "grid min-h-10 w-full items-center border-b border-cms-line text-left text-ui text-cms-muted transition-colors";
+const openableRowClass = cn("cursor-pointer hover:bg-cms-surface hover:text-cms-text", rowFocusClass);
+
 type Move = (offset: number, edge: "first" | "last") => void;
+const NO_ROWS: LeadingRow[] = [];
 
 export function RecordTable(props: RecordTableProps) {
   if (props.page) return <ArticleTable {...props} page={props.page} />;
@@ -115,7 +137,9 @@ function RecordGrid({
   focusRecordId,
   hasSearch,
   isLoading,
+  leading = NO_ROWS,
   onResetView,
+  onSelectLeading,
   onSelectRecord,
   onToggleSelectAll,
   onToggleSelected,
@@ -131,7 +155,10 @@ function RecordGrid({
   const columns = useMemo(() => tableColumns(collection), [collection]);
   const references = useReferenceLabels(useMemo(() => ({ ...collection, listColumns: columns }), [collection, columns]));
   const instructionsId = useId();
-  const tabStopId = records.some((record) => record.id === focusedId) ? focusedId : records[0]?.id;
+  // Leading rows can't be selected, so the keyboard passes them by while selecting.
+  const rowIds = [...(selectionMode ? NO_ROWS : leading), ...records].map(({ id }) => id);
+  const tabStopId = focusedId !== null && rowIds.includes(focusedId) ? focusedId : rowIds[0];
+  const isEmpty = records.length === 0 && leading.length === 0;
   const fieldsByKey = useMemo(() => new Map(collection.fields.map((field) => [field.key, field])), [collection.fields]);
   const columnTemplate = columns.map((column) => column.width ?? "minmax(var(--spacing-col-min), 1fr)").join(" ");
   const gridTemplateColumns = selectionMode ? `var(--spacing-select-col) ${columnTemplate}` : columnTemplate;
@@ -144,7 +171,7 @@ function RecordGrid({
       appliedFocusIdRef.current = null;
       return;
     }
-    if (isLoading || appliedFocusIdRef.current === focusRecordId || records.length === 0) {
+    if (isLoading || appliedFocusIdRef.current === focusRecordId || isEmpty) {
       return;
     }
     appliedFocusIdRef.current = focusRecordId;
@@ -155,13 +182,34 @@ function RecordGrid({
       row.focus({ preventScroll: true });
       row.scrollIntoView({ block: "center" });
     }
-  }, [focusRecordId, isLoading, page, records]);
+  }, [focusRecordId, isEmpty, isLoading, page, records]);
+
+  function onRowKeyDown(event: KeyboardEvent<HTMLElement>, activate: () => void) {
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const rows = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[data-record-id]") ?? []);
+      const index = rows.indexOf(event.currentTarget);
+      if (page && move) {
+        const last = Math.floor((page.total - 1) / articlePageSize) * articlePageSize;
+        if (event.key === "Home" && page.offset > 0) return move(0, "first");
+        if (event.key === "End" && page.offset < last) return move(last, "last");
+        if (event.key === "ArrowDown" && index === rows.length - 1 && page.offset < last) return move(page.offset + articlePageSize, "first");
+        if (event.key === "ArrowUp" && index === 0 && page.offset > 0) return move(page.offset - articlePageSize, "last");
+      }
+      const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+      rows[next]?.focus();
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      activate();
+    }
+  }
 
   if (isLoading) {
     return <div className="flex-1 p-4 text-ui text-cms-subtle" role={page ? "status" : undefined}>Loading records…</div>;
   }
 
-  if (records.length === 0) {
+  if (isEmpty) {
     return (
       <div className="grid flex-1 place-items-center p-8 text-center">
         {hasSearch ? (
@@ -190,7 +238,7 @@ function RecordGrid({
       <div
         aria-describedby={instructionsId}
         aria-label={`${collection.label} table`}
-        aria-rowcount={(page?.total ?? records.length) + 1}
+        aria-rowcount={(page?.total ?? records.length) + leading.length + 1}
         className="records-grid min-w-full lg:min-w-245"
         data-selection-mode={selectionMode || undefined}
         ref={gridRef}
@@ -213,6 +261,25 @@ function RecordGrid({
             </div>
           ))}
         </div>
+        {leading.map((row) => (
+          <div
+            aria-disabled={selectionMode || undefined}
+            className={cn(rowClass, selectionMode ? "opacity-50" : openableRowClass)}
+            key={row.id}
+            role="row"
+            style={{ gridTemplateColumns }}
+            {...(selectionMode ? {} : {
+              "data-record-id": row.id,
+              onClick: () => onSelectLeading?.(row.id),
+              onFocus: () => setFocusedId(row.id),
+              onKeyDown: (event: KeyboardEvent<HTMLElement>) => onRowKeyDown(event, () => onSelectLeading?.(row.id)),
+              tabIndex: row.id === tabStopId ? 0 : -1
+            })}
+          >
+            {selectionMode ? <span role="gridcell" /> : null}
+            {columns.map((column) => <Cell column={column} key={column.key}>{row.cells[column.key]}</Cell>)}
+          </div>
+        ))}
         {records.map((record, index) => {
           const selected = selectedIds.has(record.id);
 
@@ -228,35 +295,12 @@ function RecordGrid({
             <div
               aria-selected={selectionMode ? selected : undefined}
               aria-rowindex={page ? page.offset + index + 2 : undefined}
-              className={cn(
-                "grid min-h-10 w-full cursor-pointer items-center border-b border-cms-line text-left text-ui text-cms-muted transition-colors",
-                "hover:bg-cms-surface hover:text-cms-text",
-                selected && "bg-cms-raised text-cms-text",
-                rowFocusClass
-              )}
+              className={cn(rowClass, openableRowClass, selected && "bg-cms-raised text-cms-text")}
               key={record.id}
               data-record-id={record.id}
               onFocus={() => setFocusedId(record.id)}
               onClick={activate}
-              onKeyDown={(event) => {
-                if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-                  event.preventDefault();
-                  const rows = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[data-record-id]") ?? []);
-                  if (page && move) {
-                    const last = Math.floor((page.total - 1) / articlePageSize) * articlePageSize;
-                    if (event.key === "Home" && page.offset > 0) return move(0, "first");
-                    if (event.key === "End" && page.offset < last) return move(last, "last");
-                    if (event.key === "ArrowDown" && index === rows.length - 1 && page.offset < last) return move(page.offset + articlePageSize, "first");
-                    if (event.key === "ArrowUp" && index === 0 && page.offset > 0) return move(page.offset - articlePageSize, "last");
-                  }
-                  const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
-                  rows[next]?.focus();
-                }
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  activate();
-                }
-              }}
+              onKeyDown={(event) => onRowKeyDown(event, activate)}
               role="row"
               style={{ gridTemplateColumns }}
               tabIndex={record.id === tabStopId ? 0 : -1}
@@ -277,26 +321,33 @@ function RecordGrid({
                 </span>
               ) : null}
               {columns.map((column) => (
-                <span
-                  className={cn(
-                    "min-w-0 truncate px-3",
-                    isNumericColumn(column) && "text-right",
-                    (isNumericColumn(column) || column.valueType === "datetime") && "tabular-nums",
-                    // The badge is a flex row (glyph, label, marker); centre it on the row like plain text.
-                    isStatusColumn(column) && "flex items-center"
-                  )}
-                  key={column.key}
-                  onMouseEnter={revealTruncatedText}
-                  role="gridcell"
-                >
+                <Cell column={column} key={column.key}>
                   {renderColumnValue(collection, record, column, fieldsByKey.get(column.key), references)}
-                </span>
+                </Cell>
               ))}
             </div>
           );
         })}
       </div>
     </ScrollArea>
+  );
+}
+
+function Cell({ children, column }: { children: ReactNode; column: ListColumn }) {
+  return (
+    <span
+      className={cn(
+        "min-w-0 truncate px-3",
+        isNumericColumn(column) && "text-right",
+        (isNumericColumn(column) || column.valueType === "datetime") && "tabular-nums",
+        // The badge is a flex row (glyph, label, marker); centre it on the row like plain text.
+        isStatusColumn(column) && "flex items-center"
+      )}
+      onMouseEnter={revealTruncatedText}
+      role="gridcell"
+    >
+      {children}
+    </span>
   );
 }
 
@@ -390,7 +441,7 @@ function renderColumnValue(collection: CmsCollectionSummary, record: CmsRecord, 
 
   if (field?.type === "image") {
     const image = parseImageValue(value);
-    return image ? <img alt={image.alt ?? ""} className="size-6.5 rounded-cms-sm border border-cms-line object-cover" loading="lazy" src={image.src} /> : null;
+    return <Thumbnail alt={image?.alt} key={image?.src} src={image?.src} />;
   }
   if (field?.type === "file" || field?.type === "video") {
     const media = field.type === "file" ? parseFileValue(value) : parseVideoValue(value);
@@ -400,6 +451,18 @@ function renderColumnValue(collection: CmsCollectionSummary, record: CmsRecord, 
 
   // Select fields show the label editors see in the form, not the stored value.
   return selectOptionLabel(field, value);
+}
+
+/** A picture's cell. One that's missing or won't load keeps its place, so rows line up. */
+function Thumbnail({ alt = "", src }: { alt?: string; src?: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="grid size-6.5 place-items-center overflow-hidden rounded-cms-sm border border-cms-line bg-cms-raised text-cms-subtle">
+      {src && !failed
+        ? <img alt={alt} className="size-full object-cover" loading="lazy" onError={() => setFailed(true)} src={src} />
+        : <><ImageIcon aria-hidden="true" size={14} /><span className="sr-only">{src ? "Picture not available" : "No picture"}</span></>}
+    </span>
+  );
 }
 
 /**

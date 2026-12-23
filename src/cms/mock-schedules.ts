@@ -13,6 +13,10 @@ type Job = {
 // Like the mock CMS, jobs live for the lifetime of this tab, independently of the popup.
 const jobsBySite = new Map<string, Job[]>();
 
+/** Reviews a schedule is publishing now, so the version they make says so. */
+const scheduledReviews = new WeakSet<ReviewedRecord[]>();
+export const isScheduledPublish = (reviewed?: ReviewedRecord[]) => Boolean(reviewed && scheduledReviews.has(reviewed));
+
 /** The demo's sites share a single record store. Reserve only exact versions. */
 export function assertNotScheduled(reviewed: ReviewedRecord[], target: PublishTarget) {
   const key = ({ collectionId, id, modifiedAt }: ReviewedRecord) => JSON.stringify([collectionId, id, modifiedAt]);
@@ -68,9 +72,10 @@ export function mockSchedules(backend: CmsBackend, site: string, onPublished?: (
       if (!setup?.destinations?.[target] || setup.environments?.[target]?.version !== version) {
         throw new Error("The publishing destination changed after scheduling.");
       }
+      const reviewed = items.map(({ collectionId, id, modifiedAt }) => ({ collectionId, id, modifiedAt }));
+      scheduledReviews.add(reviewed);
       const result = await publishTargets({
-        backend, targets: [target], scope: "selected",
-        reviewed: items.map(({ collectionId, id, modifiedAt }) => ({ collectionId, id, modifiedAt })),
+        backend, targets: [target], scope: "selected", reviewed,
         destinations: setup.destinations, environments: setup.environments,
         onPublished, onProgress: (_, phase) => { if (phase === "building") schedule.status = "deploying"; }
       });

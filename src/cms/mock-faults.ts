@@ -13,9 +13,6 @@ export const MOCK_DEPLOY_KEY = "three-acts:mock-deploy";
 /** `1` starts the mock site with form emails its developer set up outside Source. */
 export const MOCK_FORM_INBOX_KEY = "three-acts:mock-form-inbox";
 
-/** `near` puts the mock site close to its limits. */
-export const MOCK_USAGE_KEY = "three-acts:mock-usage";
-
 export function mockSetting(key: string): string {
   try {
     return typeof window === "undefined" ? "" : (window.sessionStorage.getItem(key) ?? "");

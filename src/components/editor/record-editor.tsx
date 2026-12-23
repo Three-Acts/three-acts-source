@@ -1,30 +1,38 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode, type RefObject } from "react";
-import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CheckIcon, CopyIcon, LockIcon, RadioButtonIcon, SpinnerGapIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CopyIcon, LockIcon, TrashIcon } from "@phosphor-icons/react";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
 import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
+import { isReadOnlyField } from "../../cms/types";
 import { hasVersionHistory } from "../../cms/version-history";
 import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
 import { inventoryGuidance } from "../../lib/product-inventory";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
+import { formatCellMoney, selectOptionLabel } from "../../lib/table-values";
 import { UNSAVED_ID } from "../../lib/unsaved-record";
 import { canDeleteEditorRecord, isTestPayment, orderEditorFields, orderRefundSummary } from "../../lib/order-editor";
-import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
+import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusBadge, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
 import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/navigation";
-import type { EditorFocusIntent, UploadableField } from "../../workspace/record-session";
+import type { EditorFocusIntent, FieldReset, UploadableField } from "../../workspace/record-session";
+import { comparableValue, fieldDiffersFromLive } from "../../workspace/state";
 import { DeleteRecordsDialog } from "./delete-records-dialog";
 import { useStoreSelector, type Store } from "../../workspace/store";
 import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
+import { PaymentDetails } from "../finance/payment-details";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
+import { fieldFocusTarget } from "./field-focus";
+import { FieldLabel } from "./field-label";
 import { ArticleRedirect } from "./article-redirect";
 import { isManagedPath } from "../../cms/slug-redirect";
 import { groupEditorFields } from "./field-groups";
+import { SaveChangesButton, SaveStateLabel } from "./save-controls";
+import { useSaveShortcut } from "./use-save-shortcut";
 import { describeSaveIssue, planPublishActions, saveStateOf, statusIssueParts, type PublishActionKind } from "./save-state";
 import { isSlugLinked } from "../../workspace/slug";
 import { describeDeleteImpact, referencedValueFields } from "../../lib/reference-uses";
@@ -75,6 +83,8 @@ export type EditorActions = {
   retry?: () => void;
   changeStatus: (status: Exclude<PublishStatus, "published">) => void | Promise<unknown>;
   revertToLive?: () => void;
+  /** Puts one field back to its live value. Without it, no field label offers a reset. */
+  resetField?: (fieldKey: string) => FieldReset | null;
   onRestored?: (record: CmsRecord) => void;
   reload?: () => void;
   discard?: () => void;
@@ -126,6 +136,7 @@ function useWorkspaceSource(): EditorSource | null {
         retry: () => void session.retry(),
         changeStatus: (status) => session.changeStatus(status),
         revertToLive: () => void session.revertToLive(),
+        resetField: session.resetField,
         onRestored: session.onRestored,
         reload: () => void session.reload(),
         discard: session.discard,
@@ -201,6 +212,7 @@ const selectRefundSummary = (view: RecordSessionView) => view.collection?.id ===
 const selectDelivery = (view: RecordSessionView) =>
   view.collection?.id === "orders" && Boolean((view.lastSaved ?? view.record)?.values.billingName);
 const selectTestPayment = (view: RecordSessionView) => isTestPayment(view.collection?.id ?? "", view.lastSaved ?? view.record);
+const selectSavedValues = (view: RecordSessionView) => (view.lastSaved ?? view.record)?.values;
 const selectTitle = (view: RecordSessionView) => (view.collection && view.record ? getRecordTitle(view.collection, view.record) : "");
 // Autosave sessions serialise every save, so only uploads block actions there;
 // explicit-save sessions also wait for the save in flight.
@@ -208,6 +220,8 @@ const selectBusy = (view: RecordSessionView) => view.uploadingField !== null || 
 const selectDiffersFromLive = (view: RecordSessionView) => view.differsFromLive;
 const selectIsSaving = (view: RecordSessionView) => view.isSaving;
 const selectPublishStatus = (view: RecordSessionView) => view.record?.publishStatus ?? null;
+/** The items editors write and publish. Orders, discounts and redirects share this editor but have no live version to compare with; page and site settings have their own screens. */
+const selectIsContentItem = (view: RecordSessionView) => (view.collection ? hasPublishWorkflow(view.collection) && !view.collection.settingsView : false);
 const selectHasLive = (view: RecordSessionView) => Boolean(view.record?.liveValues);
 const selectIsDirty = (view: RecordSessionView) => view.isDirty;
 const selectHasConflict = (view: RecordSessionView) => view.hasConflict;
@@ -242,13 +256,6 @@ export function Root(props: ComponentPropsWithRef<"section">) {
  * transition), Show field and focus restoration.
  * Used by `Root` (the full editor) and `Scope` (parts hosted elsewhere).
  */
-/** Where Show field puts focus inside a field, in order of preference. */
-const FIELD_FOCUS_ORDER = [
-  '[contenteditable="true"]',
-  'input:not([type="hidden"]):not([tabindex="-1"]):not([aria-hidden="true"]), textarea, select',
-  'button:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])'
-];
-
 function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   const source = useEditorSource();
   const title = useEditor(selectTitle);
@@ -321,10 +328,8 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
         if (!fieldRoot) return;
         lastShownField.current = fieldRoot;
         setIssueProgress({ current: fields.indexOf(fieldRoot) + 1, total: fields.length, sourceIssue: statusIssue, sourceFieldErrors: fieldErrors });
-        // The place to type first (a rich-text body, not its toolbar), then a field, then any control (a picker).
-        const control = FIELD_FOCUS_ORDER.map((selector) => fieldRoot.querySelector<HTMLElement>(selector)).find(Boolean);
         fieldRoot.scrollIntoView({ block: "center" });
-        control?.focus({ preventScroll: true });
+        fieldFocusTarget(fieldRoot)?.focus({ preventScroll: true });
       },
       restoreFocus: () => {
         requestAnimationFrame(() => {
@@ -408,7 +413,7 @@ function RootContent({ children, className, onBlur, ref: consumerRef, ...props }
         const field = root.querySelector<HTMLElement>(`[data-reference-field="${CSS.escape(intent.field.split(".")[0])}"]`);
         if (field) {
           field.scrollIntoView({ block: "center" });
-          (field.querySelector<HTMLElement>('button:not([disabled]), [role="combobox"]:not([disabled])') ?? field).focus({ preventScroll: true });
+          (field.querySelector<HTMLElement>('button:not([disabled]):not([data-field-reset]), [role="combobox"]:not([disabled])') ?? field).focus({ preventScroll: true });
           return;
         }
       }
@@ -459,20 +464,11 @@ export function Scope({ children, saveShortcut = false }: { children: ReactNode;
   const rootRef = useRef<HTMLElement | null>(null);
   const { ui, dialog } = useEditorUiController(rootRef);
 
-  useEffect(() => {
-    if (!saveShortcut) return;
-    function saveFromKeyboard(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
-      // The screen's own handler (focus inside its panel) already took it.
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      const view = source.view(source.store.get());
-      // The source decides what a save during a save in flight means (run after it, or blocked with a reason).
-      if (view.isDirty && !view.hasConflict) source.actions.save();
-    }
-    window.addEventListener("keydown", saveFromKeyboard);
-    return () => window.removeEventListener("keydown", saveFromKeyboard);
-  }, [saveShortcut, source]);
+  useSaveShortcut(useCallback(() => {
+    const view = source.view(source.store.get());
+    // The source decides what a save during a save in flight means (run after it, or blocked with a reason).
+    if (view.isDirty && !view.hasConflict) source.actions.save();
+  }, [source]), saveShortcut);
 
   return (
     <EditorUiContext.Provider value={ui}>
@@ -535,9 +531,7 @@ export function StatusLine({ className, ...props }: ComponentPropsWithRef<"div">
 
 /**
  * Live save state (role=status): Saving… / Saved / Unsaved changes /
- * Couldn't save. A failed autosave offers Retry beside it. The label
- * fades in only when it settles (Saved, Couldn't save) — never on the
- * keystroke-driven Unsaved/Saving flips.
+ * Couldn't save. A failed autosave offers Retry beside it.
  */
 export function SaveState() {
   const { actions } = useEditorSource();
@@ -545,15 +539,9 @@ export function SaveState() {
   const autosaves = useEditor(selectAutosaves);
   const state = useEditor(selectSaveState, sameSaveState);
   if (!editable) return null;
-  const settles = state.kind === "saved" || state.kind === "failed" || state.kind === "invalid" || state.kind === "conflict";
   return (
     <>
-      <p aria-live="polite" className="m-0 flex items-center gap-1.5" role="status">
-        <SaveStateIcon kind={state.kind} />
-        <span className={cn(settles && "transition-[opacity,translate] duration-150 ease-out starting:translate-y-0.5 starting:opacity-0")} key={state.kind}>
-          {state.label}
-        </span>
-      </p>
+      <SaveStateLabel {...state} />
       {autosaves && state.kind === "failed" && actions.retry ? (
         <button className={cn("rounded-cms-sm font-medium text-cms-text underline decoration-cms-muted underline-offset-2 hover:decoration-cms-text", focusRing)} onClick={actions.retry} type="button">
           Retry
@@ -561,14 +549,6 @@ export function SaveState() {
       ) : null}
     </>
   );
-}
-
-/** One 12px glyph per save state, in its status hue (Figma SettingsHeader › Save state). */
-function SaveStateIcon({ kind }: { kind: ReturnType<typeof selectSaveState>["kind"] }) {
-  if (kind === "saved") return <CheckIcon aria-hidden="true" className="shrink-0 text-cms-success" size={12} />;
-  if (kind === "saving" || kind === "uploading") return <SpinnerGapIcon aria-hidden="true" className="shrink-0 text-cms-pending motion-safe:animate-spin" size={12} />;
-  if (kind === "unsaved") return <RadioButtonIcon aria-hidden="true" className="shrink-0 text-cms-draft" size={12} />;
-  return <WarningCircleIcon aria-hidden="true" className={cn("shrink-0", kind === "missing" ? "text-cms-draft" : "text-cms-danger")} size={12} />;
 }
 
 const selectLiveState = (view: RecordSessionView) => {
@@ -712,9 +692,6 @@ export function PublishActions({ children, more = [], enabled = true }: { childr
 /** Explicit Save for sessions that do not autosave; a read-only notice for site-created records. */
 export function SaveButton() {
   const { actions } = useEditorSource();
-  // A pending or completed save should not drop keyboard focus to the document.
-  // Once focus leaves, the inactive button is natively disabled and skipped again.
-  const [focused, setFocused] = useState(false);
   const editable = useEditor(selectEditable);
   const publishable = useEditor(selectPublishable);
   const autosaves = useEditor(selectAutosaves);
@@ -731,18 +708,12 @@ export function SaveButton() {
   }
   if (autosaves) return null;
   return (
-    <Tooltip content="Save changes (⌘S / Ctrl+S)">
-      <Button
-        disabled={busy || hasConflict || !isDirty}
-        focusableWhenDisabled={focused}
-        onBlur={() => setFocused(false)}
-        onClick={actions.save}
-        onFocus={() => setFocused(true)}
-        variant={publishable ? "normal" : "primary"}
-      >
-        {isSaving ? "Saving…" : "Save"}
-      </Button>
-    </Tooltip>
+    <SaveChangesButton
+      disabled={busy || hasConflict || !isDirty}
+      onSave={actions.save}
+      saving={isSaving}
+      variant={publishable ? "normal" : "primary"}
+    />
   );
 }
 
@@ -909,6 +880,7 @@ export function Fields() {
   for (const item of fieldErrors) errors.set(item.field, item.message);
   return (
     <>
+      {testPayment ? <TestPayment fields={collection.fields} /> : null}
       {groupEditorFields(editorFields, editable).map((group) => (
         <EditorSection key={group.title} level={3} title={group.title}>
           {group.fields.map((field) => (
@@ -918,6 +890,59 @@ export function Fields() {
       ))}
     </>
   );
+}
+
+/** First in a test order, so nobody reads the rest as a real sale. */
+function TestPayment({ fields }: { fields: readonly CmsField[] }) {
+  const values = useEditor(selectSavedValues);
+  if (!values) return null;
+  const status = selectOptionLabel(fields.find(({ key }) => key === "paymentStatus"), values.paymentStatus);
+  return (
+    <PaymentDetails
+      amount={formatCellMoney(values.total, values.currency)}
+      customer={String(values.customerName || values.customerEmail || "")}
+      level={3}
+      note="Paid in test mode. No money was taken."
+      reference={String(values.paymentAttemptId ?? "")}
+      started={String(values.placedAt ?? "")}
+      status={<StatusBadge label={`Test · ${status}`} tone="neutral" />}
+    />
+  );
+}
+
+/** "It matches the live site again. 4 other fields still have changes." */
+function resetSummary(otherChanges: number): string {
+  const others = otherChanges === 0 ? "No other fields have changes." : otherChanges === 1 ? "1 other field still has changes." : `${otherChanges} other fields still have changes.`;
+  return `It matches the live site again. ${others}`;
+}
+
+/**
+ * Resets one field to its live value and confirms it with a toast that can
+ * undo it. The toast goes as soon as the field holds anything else or the item
+ * closes, so its message stays true.
+ */
+function useFieldReset(field: CmsField, recordId: string | null, value: CmsRecordValue | undefined, changed: boolean): () => void {
+  const { actions } = useEditorSource();
+  const toast = useToast();
+  const shown = useRef<string | null>(null);
+  const held = comparableValue(field, value);
+  useEffect(() => {
+    if (changed) return;
+    return () => {
+      const id = shown.current;
+      shown.current = null;
+      // Base UI's toast manager flushes synchronously, which React rejects inside an effect body.
+      if (id) window.setTimeout(() => toast.dismiss(id), 0);
+    };
+  }, [changed, held, recordId, toast]);
+  return useCallback(() => {
+    const reset = actions.resetField?.(field.key);
+    if (!reset) return;
+    shown.current = toast.push({
+      tone: "success", title: `${field.label} reset`, description: resetSummary(reset.otherChanges), duration: 10_000,
+      actions: [{ label: "Undo", onClick: reset.undo }]
+    });
+  }, [actions, field.key, field.label, toast]);
 }
 
 function FieldSlot({ editable, error, field, fields }: { editable: boolean; error?: string; field: CmsField; fields: readonly CmsField[] }) {
@@ -944,6 +969,12 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const references = useEditor(
     useCallback((view: RecordSessionView) => (field.type === "slug" && view.collection && referencedValueFields(view.collection.id).includes(key) && view.referenceUses?.length ? view.referenceUses : null), [field.type, key])
   );
+  const isContentItem = useEditor(selectIsContentItem);
+  // A slug other items point at is locked, so it is read-only here like any other.
+  const resettable = isContentItem && editable && !isReadOnlyField(field) && !references?.length && Boolean(actions.resetField);
+  const changed = useEditor(useCallback((view: RecordSessionView) => resettable && view.record !== null && fieldDiffersFromLive(view.record, field), [field, resettable]));
+  const reset = useFieldReset(field, recordId, value, changed);
+  const label = useMemo(() => (isContentItem ? <FieldLabel field={field} onReset={changed ? reset : undefined} /> : undefined), [changed, field, isContentItem, reset]);
   if (!recordId) return null;
   const control = (
     <MemoFieldControl
@@ -951,6 +982,7 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
       error={error}
       field={field}
       fields={fields}
+      label={label}
       onAssetUpload={actions.uploadAsset}
       onGalleryItemUpload={actions.uploadGalleryItem}
       onGalleryUpload={actions.uploadGallery}

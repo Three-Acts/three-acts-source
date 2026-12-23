@@ -5,11 +5,11 @@ import type { CmsCollectionSummary, CmsRecord, SitePerson } from "../src/cms/typ
 import {
   attachmentName,
   countByForm,
-  formFilter,
-  noSubmissionsDescription,
+  formLabel,
+  isDefinedForm,
+  listedForms,
   recordCountLabel,
-  replyHref,
-  submissionsTitle
+  replyHref
 } from "../src/components/forms/submissions.ts";
 import { countPeople, deletePeopleCopy, emailAction, refreshPeopleExport, toPersonRecord, viewPeople } from "../src/components/people/people.ts";
 import { createMockPeople, seedPeople } from "../src/cms/mock-people.ts";
@@ -23,8 +23,7 @@ function submission(id: string, form: string): CmsRecord {
 
 describe("form submissions", () => {
   it("names the open form, counts each form and says what the footer is counting", () => {
-    assert.equal(submissionsTitle(submissions, null), "All submissions");
-    assert.equal(submissionsTitle(submissions, formFilter("contact")), "Contact");
+    assert.equal(formLabel(submissions, "contact"), "Contact");
     assert.deepEqual([...countByForm([submission("a", "contact"), submission("b", "contact"), submission("c", "newsletter")])], [["contact", 2], ["newsletter", 1]]);
     assert.equal(recordCountLabel(submissions, 1, 1), "1 submission");
     assert.equal(recordCountLabel(submissions, 12, 48), "12 of 48 submissions");
@@ -35,7 +34,14 @@ describe("form submissions", () => {
     assert.equal(attachmentName("https://files.example/form-004-studio%20portfolio.pdf?sig=1"), "studio portfolio.pdf");
     assert.equal(attachmentName("brief.docx"), "brief.docx");
     assert.equal(replyHref("ada+site@example.com", "Contact"), "mailto:ada%2Bsite@example.com?subject=Re%3A%20your%20contact%20form%20message");
-    assert.equal(noSubmissionsDescription(submissions), "Submissions arrive from the site’s forms — contact, newsletter and inquiry.");
+  });
+
+  it("lists the website's own forms first, then the others by name, and knows which were made in Source", () => {
+    const made = { ...submissions, fields: submissions.fields.map((field) => field.key === "form"
+      ? { ...field, options: [...(field.options ?? []), { label: "Trade account", value: "custom-trade" }, { label: "Other forms", value: "custom-other-forms" }] } : field) };
+    const counts = new Map([["custom-job-application", 2], ["contact", 1]]);
+    assert.deepEqual(listedForms(made, counts).map(({ label }) => label), ["Contact", "Newsletter", "Inquiry", "Job application", "Trade account"]);
+    assert.deepEqual(["custom-trade", "custom-job-application", "contact", "custom-other-forms"].map((id) => isDefinedForm(made, id)), [true, false, false, false]);
   });
 });
 
