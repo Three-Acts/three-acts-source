@@ -65,6 +65,7 @@ const defaultSuite = [
   "editing-paste-slug-csv.js",
   "editing-paste-property.js",
   "editing-guards.js",
+  "number-fields.js",
   "queue-navigation.js",
   "publication.js",
   "library-uploads.js",

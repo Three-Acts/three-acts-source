@@ -1,5 +1,6 @@
 import { defaultValueForField, hasPublishWorkflow, isReadOnlyField, parseMultipleValue, uniqueFieldValue } from "@three-acts/authoring/cms";
 import { isCustomFormId } from "@three-acts/sdk/forms";
+import { numberFromText } from "./number-text";
 import { normalizeLinkHref, serializeLinkValue, validateFieldValue, type CmsCollection, type CmsField, type CmsRecord, type CmsRecordValue } from "../cms/types";
 import type { CsvTable } from "./csv";
 import { transferValue, type ReferenceTransfer } from "./reference-transfer";
@@ -171,6 +172,8 @@ function csvValue(field: CmsField, value: string): CmsRecordValue {
     const type = /^[^\s@:/]+@[^\s@/]+\.[^\s@/]+$/.test(text) ? "email" : /^\+?[\d\s().-]+$/.test(text) && text.replace(/\D/g, "").length >= 5 ? "phone" : undefined;
     return type ? serializeLinkValue({ type, href: normalizeLinkHref(type, text), target: "_self" }) : value;
   }
+  // "1,299.00" is a price. A plain number keeps its text, so that validation sees every digit.
+  if (field.type === "number") return Number.isNaN(Number(text)) ? numberFromText(text) ?? value : value;
   if (field.type !== "boolean") return value;
   if (["true", "yes", "1"].includes(normalized)) return true;
   if (["false", "no", "0", ""].includes(normalized)) return false;
