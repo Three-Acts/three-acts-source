@@ -13,7 +13,7 @@ import { isMac } from "../../lib/platform";
 import { isSafeHref } from "@three-acts/sdk/content";
 import { Button, Tooltip, focusRing, inputVariants, PopoverPopup } from "../atoms";
 import { bodyToDoc, canonicalBody, nodeToBody } from "./convert";
-import { normalizePastedHtml } from "./paste";
+import { normalizePastedHtml, pasteNotice } from "./paste";
 import { LINK_SHORTCUT_EVENT, bodyExtensions } from "./extensions";
 import "./prose.css";
 
@@ -506,6 +506,7 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
   const onChangeRef = useRef(onChange);
   const showNoticeRef = useRef<(message: string) => void>(() => undefined);
   const imagesInPasteRef = useRef(false);
+  const pasteNoticeRef = useRef("");
   // Parsed once: re-parsing the body on every render (every keystroke) costs
   // milliseconds on long articles. Later outside changes go through the sync effect below.
   const [initial] = useState(() => ({ body: canonicalBody(value), doc: bodyToDoc(value) }));
@@ -542,11 +543,13 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
       scrollMargin: scrollEdges.margin,
       transformPastedHTML: (html) => {
         imagesInPasteRef.current = /<img[\s>/]/i.test(html);
+        pasteNoticeRef.current = pasteNotice(html);
         // Reduce to the supported subset: no images; h1 → h2 and h4–h6 → h3.
         return normalizePastedHtml(html).replace(/<img\b[^>]*>/gi, "").replace(/<(\/?)h1\b/gi, "<$1h2").replace(/<(\/?)h[4-6]\b/gi, "<$1h3");
       },
       transformPastedText: (text) => {
         imagesInPasteRef.current = false;
+        pasteNoticeRef.current = "";
         return text;
       },
       handlePaste: (_view, event, slice) => {
@@ -554,7 +557,9 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
         const hasText = Boolean(event.clipboardData?.getData("text/plain") || event.clipboardData?.getData("text/html"));
         const images = imagesInPasteRef.current || files.some((file) => file.type.startsWith("image/"));
         imagesInPasteRef.current = false;
-        if (images) showNoticeRef.current(IMAGE_REFUSED_MESSAGE);
+        const lost = [images && IMAGE_REFUSED_MESSAGE, pasteNoticeRef.current].filter(Boolean).join(" ");
+        pasteNoticeRef.current = "";
+        if (lost) showNoticeRef.current(lost);
         else if (files.length && !hasText) showNoticeRef.current(FILE_REFUSED_MESSAGE);
         // Nothing left to insert (an image on its own): refuse the paste entirely.
         return (files.length > 0 && !hasText) || (images && slice.content.size === 0);

@@ -18,6 +18,14 @@ export function normalizePastedHtml(html: string): string {
   return changed.includes(true) ? doc.body.innerHTML : html;
 }
 
+/** What a paste loses without a trace that would be noticed: the body has neither mark. */
+export function pasteNotice(html: string): string {
+  return [
+    /<(s|strike|del)[\s>]|text-decoration[\w-]*:[^;"']*line-through/i.test(html) && "Struck-through text is now ordinary text. Check it, or delete it.",
+    /\shref\s*=\s*["']?tel:/i.test(html) && "Phone links can’t go in the body, so only their text was kept."
+  ].filter(Boolean).join(" ");
+}
+
 /** Word's marker ("·", "o", "3.") sits in a span styled `mso-list:Ignore`. */
 function takeMarker(item: Element): string {
   const marker = [...item.querySelectorAll("span[style]")].find((span) => /mso-list:\s*ignore/i.test(span.getAttribute("style") ?? ""));
