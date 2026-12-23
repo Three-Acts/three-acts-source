@@ -162,6 +162,13 @@ VITE_CMS_BACKEND=rest API_ORIGIN=http://localhost:5195 \
   npm run dev -- --port 5194 --strictPort
 ```
 
+The dashboard and builder scripts also need Source on its sample data, in a third terminal.
+
+```sh
+npx vite build --outDir output/mock-site
+npx vite preview --outDir output/mock-site --port 5193 --strictPort
+```
+
 With Chrome installed, run the browser suite from the Source root.
 
 ```sh
@@ -169,7 +176,7 @@ npm run test:browser
 npm run test:browser -- article-workflow
 ```
 
-The second command runs one matching script. The runner uses `CMS_URL` at `http://localhost:5194` and `API_URL` at `http://localhost:5195` by default. Screenshots and failure frames go to `output/browser-suite/`.
+The second command runs one matching script. The runner uses `CMS_URL` at `http://localhost:5194`, `API_URL` at `http://localhost:5195` and `MOCK_URL` at `http://localhost:5193` by default. Screenshots and failure frames go to `output/browser-suite/`.
 
 With the Web renderer connected to the disposable API, `npm run test:browser -- draft-preview` also checks the editor-to-website workflow, sandbox, toolbar layout and public isolation.
 
