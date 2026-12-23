@@ -172,3 +172,16 @@ describe("numbered lists that don't start at 1", () => {
     assert.equal(canonicalBody("1. a\n\ntext\n\n1. b"), "1. a\n\ntext\n\n1. b");
   });
 });
+
+describe("stored numbered steps", () => {
+  const lists = (body: string) => bodyToDoc(body).content?.map((node) => node.type);
+
+  it("stay lists when details sit between them and the numbers carry on", () => {
+    const steps = "1. Mix\n   Use a clean bucket.\n2. Apply\n   - Two coats\n3. Dry\n\nWait.\n\n4. Done";
+    assert.deepEqual(lists(steps), ["orderedList", "paragraph", "orderedList", "bulletList", "orderedList", "paragraph", "orderedList"]);
+  });
+
+  it("become text only when the numbers never had a 1", () => {
+    assert.deepEqual(lists("1. a\n\nx\n\n5. five\n6. six"), ["orderedList", "paragraph", "paragraph"]);
+  });
+});
