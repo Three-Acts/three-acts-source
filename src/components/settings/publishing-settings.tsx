@@ -5,7 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { normalizeDomainName } from "@three-acts/authoring/cms";
 import { useCmsConnection } from "../../cms/backend-context";
-import { describeCmsError } from "../../cms/errors";
+import { describeServiceError } from "../../cms/errors";
 import type { CmsPublishingAdapter, PublishingEnvironment, PublishTarget, SiteDomain, SitePublishing } from "../../cms/types";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { cn } from "../../lib/class-names";
@@ -70,7 +70,7 @@ export function PublishingSettings() {
       }
       return true;
     } catch (error) {
-      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: describeCmsError(error) });
+      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: describeServiceError(error) });
       // A provider may have completed part of a redirect change. Re-read without replaying it.
       await refresh();
       return false;
@@ -169,7 +169,7 @@ function EnvironmentSection({ busy, disabled, info, mock, publishing, reload, ta
     try {
       name = normalizeDomainName(input);
     } catch (error) {
-      setError(input.toLowerCase().includes(".vercel.app") ? "Vercel provides that address. Enter a domain you own." : describeCmsError(error));
+      setError(input.toLowerCase().includes(".vercel.app") ? "Vercel provides that address. Enter a domain you own." : describeServiceError(error));
       return;
     }
     if (await update(target, () => publishing.addDomain(name, scope), `Added ${name} to ${label}`)) {
@@ -392,7 +392,7 @@ function BranchPicker({ disabled, onSelect, project, publishing, target }: {
     let live = true;
     publishing.branches(target).then(
       (names) => { if (live) setBranches(names); },
-      (error) => { if (live) setError(describeCmsError(error)); }
+      (error) => { if (live) setError(describeServiceError(error)); }
     );
     return () => { live = false; };
   }, [publishing, target]);

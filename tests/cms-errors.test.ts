@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiRequestError } from "@three-acts/sdk";
 import type { ApiFetch } from "@three-acts/sdk/auth";
-import { canRetry, describeAccountError, describeCmsError, describeUploadError } from "../src/cms/errors.ts";
+import { canRetry, describeAccountError, describeCmsError, describeServiceError, describeUploadError } from "../src/cms/errors.ts";
 import { createRestCmsBackend } from "../src/cms/rest-backend.ts";
 import { CmsError } from "../src/cms/types.ts";
 
@@ -94,4 +94,18 @@ test("sign-in keeps the reason for a wrong password and hides transport text", (
   assert.equal(describeAccountError(api("unauthorized", "Incorrect email or password.", 401)), "Incorrect email or password.");
   assert.equal(describeAccountError(offline()), "Couldn’t reach the server. Check your connection and try again.");
   assert.equal(describeAccountError(crashed()), "Sign-in isn’t working right now. Try again shortly.");
+});
+
+test("hosting and private file refusals keep the API’s words, and crashes don’t reach the screen", () => {
+  for (const [code, message, status] of [
+    ["forbidden", "Vercel refused the request. Ask your agency to check the site’s Vercel token.", 403],
+    ["not_found", "shop.example isn’t on this site’s Vercel project.", 404],
+    ["unavailable", "Check this project’s GitHub connection in Vercel.", 503]
+  ] as const) assert.equal(describeServiceError(api(code, message, status)), message);
+  assert.equal(describeServiceError(api("internal_server_error", "Boom at line 3", 500)), "Something went wrong on the server. Try again shortly.");
+  assert.equal(describeServiceError(api("unauthorized", "Sign in to continue.", 401)), describeCmsError(api("unauthorized", "x", 401)));
+  const administrator = "Contact your workspace administrator to reset your editor password.";
+  assert.equal(describeAccountError(api("recovery_unavailable", administrator, 503), "Password reset"), administrator);
+  const setup = "Add the owner's email and password to CMS_EDITORS before the first sign-in.";
+  assert.equal(describeAccountError(api("agency_unconfigured", setup, 503)), setup);
 });

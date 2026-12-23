@@ -81,6 +81,19 @@ export function describeCmsError(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
+/**
+ * Hosting, branches and private files: the API refuses in words written for the
+ * person (which token, which connection), which the record wording would replace.
+ * A 503 is one of those refusals too; a crash is a 500.
+ */
+export function describeServiceError(error: unknown): string {
+  const request = requestOf(error);
+  const status = request?.status;
+  return request?.kind === "api" && status !== undefined && status !== 401 && (status < 500 || status === 503)
+    ? request.message
+    : describeCmsError(error);
+}
+
 /** For an upload: a dropped connection only when the server never answered. */
 export function describeUploadError(error: unknown): string {
   const request = requestOf(error);
@@ -107,7 +120,8 @@ export function describeAccountError(error: unknown, subject = "Sign-in"): strin
   if (!request) return error instanceof Error ? error.message : "Something went wrong.";
   const silent = unanswered(request);
   if (silent) return silent;
-  return request.kind === "api" && request.status !== undefined && request.status < 500
+  // A 503 that says what to set up, or who to ask when reset links can't be sent, is the API's own refusal too.
+  return request.kind === "api" && request.status !== undefined && (request.status < 500 || /_unconfigured$|^recovery_unavailable$/.test(request.code ?? ""))
     ? request.message
     : `${subject} isn’t working right now. Try again shortly.`;
 }

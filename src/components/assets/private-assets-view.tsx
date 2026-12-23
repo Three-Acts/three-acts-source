@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { describeCmsError } from "../../cms/errors";
+import { describeServiceError } from "../../cms/errors";
 import { DownloadIcon, FileIcon, TrashIcon, UploadIcon } from "@phosphor-icons/react";
 import { type PrivateAsset, type PrivateAssetPage } from "@three-acts/sdk/cms";
 import { type PrivateMediaClient, savePrivateDownload } from "../../cms/private-media-client";
@@ -27,7 +27,7 @@ export function PrivateAssetsView({ client }: { client: PrivateMediaClient }) {
   }
 
   function showProblem(error: unknown) {
-    setProblem(describeCmsError(error));
+    setProblem(describeServiceError(error));
   }
 
   useEffect(() => {

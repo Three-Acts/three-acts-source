@@ -70,6 +70,7 @@ const defaultSuite = [
   "library-uploads.js",
   "redirects.js",
   "plain-failures.js",
+  "service-words.js",
   "dashboard-members.js",
   "settings-leave.js",
   "builders.js",
