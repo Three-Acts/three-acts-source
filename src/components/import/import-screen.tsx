@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, FileTextIcon, ProhibitIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { CmsCollectionSummary, CmsField, CmsRecord, CmsRecordValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
-import { decodeCsv, readCsvRecords, tableFromRecords, unsplitHeader, withoutFormulaGuards, type CsvRecords } from "../../lib/csv";
+import { decodeCsv, readCsvRecords, tableFromRecords, UNREADABLE, unsplitHeader, withoutFormulaGuards, type CsvRecords } from "../../lib/csv";
 import { readSubmissionBackup } from "../../lib/submission-backup";
 import { supportsTransfer, transferLabel, type ReferenceTransfer } from "../../lib/reference-transfer";
 import { ReferenceTransferPanel } from "./reference-transfer";
@@ -117,7 +117,7 @@ function displayValue(value: CmsRecordValue): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
-type ToastKey = "file" | "format" | "extra-cells" | "untitled" | "problems" | "failed";
+type ToastKey = "file" | "format" | "extra-cells" | "unreadable" | "untitled" | "problems" | "failed";
 
 /**
  * Toasts the screen owns, one per kind of message: pushing a kind again
@@ -383,7 +383,10 @@ export function ImportScreen({
         toasts.notify("file", { tone: "error", emphasis: "tinted", title: "The columns couldn’t be told apart", description: `Save “${file.name}” as CSV, with commas between the columns, then choose it again.` });
         return;
       }
-      toasts.clear("file", "problems", "failed", "untitled", "extra-cells");
+      toasts.clear("file", "problems", "failed", "untitled", "extra-cells", "unreadable");
+      if (text.includes(UNREADABLE)) {
+        toasts.notify("unreadable", { tone: "warning", title: "Some letters couldn’t be read", description: `They show as ${UNREADABLE} in the preview. Correct them in the file, or after importing.` });
+      }
       originalFile.current = restoring ? text : "";
       setBackup(Boolean(decoded));
       setTransfer(undefined);

@@ -39,6 +39,7 @@ const defaultSuite = [
   "status-validation.js",
   "publish-actions.js",
   "publish-busy.js",
+  "schedule-failures.js",
   "version-history.js",
   "editor-layout.js",
   "editor-parts.js",

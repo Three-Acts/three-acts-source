@@ -23,21 +23,17 @@ async page => {
     const save = page.getByRole('button', { name: 'Save', exact: true });
     const saved = () => page.waitForResponse(response => response.request().method() === 'PUT' && response.url().includes('/redirect-rules/records/'));
 
-    // A new rule that is left without ever being saved goes away again.
-    const count = (await rules()).length;
-    for (const typed of ['', '/never-saved']) {
-      const created = page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('/redirect-rules/records'));
-      await page.getByRole('button', { name: /^New redirect$/i }).first().click();
-      await created;
-      if (typed) await source.fill(typed);
-      const deleted = page.waitForResponse(response => response.request().method() === 'DELETE', { timeout: 10000 });
-      await page.getByRole('button', { name: 'Back to table', exact: true }).click();
-      if (typed) await page.getByRole('alertdialog').getByRole('button', { name: /^Discard/ }).click();
-      await deleted;
-    }
-    check((await rules()).length === count, 'a new rule left unsaved, typed in or not, is not kept');
+    // Going back from a new rule deletes nothing: by then it may hold someone's saved work.
+    const deletions = [];
+    page.on('request', request => { if (request.method() === 'DELETE') deletions.push(request.url()); });
+    await page.getByRole('button', { name: /^New redirect$/i }).first().click();
+    await source.waitFor();
+    await page.getByRole('button', { name: 'Back to table', exact: true }).click();
+    await page.getByRole('button', { name: /^New redirect$/i }).first().waitFor();
+    await page.waitForTimeout(500);
+    check(deletions.length === 0, 'going back from a new rule deletes nothing');
 
-    await page.getByRole('button', { name: 'New redirect', exact: true }).click();
+    await page.getByRole('button', { name: /^New redirect$/i }).first().click();
     await source.fill(from);
     await target.fill('/about');
     let answered = saved();

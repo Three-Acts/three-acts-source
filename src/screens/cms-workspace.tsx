@@ -490,7 +490,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   }
 
   return (
-    <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished}>
+    <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished} person={user.email}>
     <div className="cms-workspace relative flex h-dvh flex-col overflow-clip bg-cms-bg text-ui text-cms-text">
       {(openPayment || (selectedRecordId && hasRecord)) && collectionView && !emptyArea && !preview ? (
         <a

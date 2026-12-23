@@ -1,6 +1,6 @@
 // Minimal dependency-free CSV parse/serialize. Handles quoted fields,
 // embedded separators and newlines, and escaped double-quotes (""). Reads
-// commas, semicolons or tabs, whichever the header row uses.
+// commas, semicolons or tabs, whichever fits the first rows.
 
 const BOM = "﻿";
 
@@ -13,31 +13,66 @@ export type CsvTable = {
   errors: string[];
 };
 
-/** UTF-8 (or UTF-16 with its mark); anything else is taken as Windows-1252, which Excel on Windows writes. */
+/**
+ * UTF-8, UTF-16 with its mark, or Windows-1252, which Excel on Windows writes. A few bad bytes
+ * in a UTF-8 file spoil only their own letters (`UNREADABLE`), never every accent in the file.
+ */
 export function decodeCsv(bytes: ArrayBuffer): string {
-  const [first, second] = new Uint8Array(bytes);
+  const [first, second, third] = new Uint8Array(bytes);
   const marked = first === 0xff && second === 0xfe ? "utf-16le" : first === 0xfe && second === 0xff ? "utf-16be" : null;
   if (marked) return new TextDecoder(marked).decode(bytes);
+  const text = new TextDecoder().decode(bytes);
+  if (first === 0xef && second === 0xbb && third === 0xbf) return text;
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder("windows-1252").decode(bytes);
+    // Windows-1252 accents are next to never valid UTF-8, so letters that are say which file this is.
+    const accents = text.match(/[^\0-\x7f]/g) ?? [];
+    const spoiled = accents.filter((letter) => letter === UNREADABLE).length;
+    return accents.length - spoiled >= spoiled ? text : new TextDecoder("windows-1252").decode(bytes);
   }
 }
+
+/** Stands where a letter couldn't be read. */
+export const UNREADABLE = "\ufffd";
 
 const SEPARATORS = { ",": "comma", ";": "semicolon", "\t": "tab" };
 type Separator = keyof typeof SEPARATORS;
 
-/** The separator the header row uses most, outside quotes. A comma wins a tie. */
-function separatorOf(source: string): Separator {
-  const found: Record<Separator, number> = { ",": 0, ";": 0, "\t": 0 };
+/** How many cells this separator, outside quotes, makes of each of the first rows. */
+function cellCounts(source: string, separator: string): number[] {
+  const counts = [1];
   let inQuotes = false;
+  let blank = true;
   for (const char of source) {
     if (char === '"') inQuotes = !inQuotes;
-    else if (!inQuotes && char === "\n") break;
-    else if (!inQuotes && char in found) found[char as Separator] += 1;
+    if (char === "\n" && !inQuotes) {
+      if (blank) continue;
+      if (counts.length === 10) return counts;
+      counts.push(1);
+      blank = true;
+      continue;
+    }
+    blank = false;
+    if (char === separator && !inQuotes) counts[counts.length - 1] += 1;
   }
-  return (Object.keys(found) as Separator[]).reduce((best, next) => found[next] > found[best] ? next : best);
+  if (blank && counts.length > 1) counts.pop();
+  return counts;
+}
+
+/**
+ * The separator that splits the first rows into as many cells as the header row, then the
+ * one that makes the most columns. A comma wins a tie, or when the rows below hold neither other.
+ */
+function separatorOf(source: string): Separator {
+  let best: { separator: Separator; matching: number; columns: number } = { separator: ",", matching: 0, columns: 1 };
+  for (const separator of Object.keys(SEPARATORS) as Separator[]) {
+    const [columns, ...rows] = cellCounts(source, separator);
+    if (columns < 2 || (rows.length && rows.every((cells) => cells < 2))) continue;
+    const matching = rows.filter((cells) => cells === columns).length;
+    if (matching > best.matching || (matching === best.matching && columns > best.columns)) best = { separator, matching, columns };
+  }
+  return best.separator;
 }
 
 /** One header cell that still looks like several, such as `Name|Role`. */

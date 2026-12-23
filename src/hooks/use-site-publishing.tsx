@@ -50,6 +50,8 @@ type ProviderProps = {
   /** Runs before the queue is published (e.g. save the open record's pending edits). */
   beforePublish?: () => Promise<unknown>;
   onPublished?: () => void;
+  /** Who is signed in, so that what one person has seen isn't hidden from the next. */
+  person: string;
 };
 
 /**
@@ -58,7 +60,7 @@ type ProviderProps = {
  * one toast, moved from "Publishing…" through "Rebuilding…" to its result, so
  * the progress sits over the page instead of in it.
  */
-export function SitePublishingProvider({ beforePublish, children, onPublished }: ProviderProps) {
+export function SitePublishingProvider({ beforePublish, children, onPublished, person }: ProviderProps) {
   const { backend, workspace, site } = useCmsConnection();
   const scope = `${backend.name}:${workspace?.key ?? "default"}/${site?.slug ?? "main"}`;
   const checks = useMemo(() => {
@@ -195,7 +197,7 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     void refresh();
   }, [clearBusyNotice, refresh, toast]);
   const closeReview = useCallback(() => setReview((current) => ({ ...current, open: false })), []);
-  useScheduleFailures(() => openReview("publish"));
+  useScheduleFailures(person, () => openReview("publish"));
 
   const run = useCallback(
     async (targets: PublishTarget[], changes?: PublishChange[], scope?: "selected") => {
