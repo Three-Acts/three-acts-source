@@ -47,6 +47,7 @@ const defaultSuite = [
   "focus.js",
   "minimum-width.js",
   "load-failures.js",
+  "stale-rows.js",
   "missing-code.js",
   "accessibility.js",
   "settings-publish.js",

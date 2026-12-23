@@ -1179,7 +1179,9 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
       </Toolbar.Root>
       {/* The footer shows the count; this keeps search and filter results announced without repeating it on screen. */}
       {!articlePage && !isLoading && !loadError ? <RecordResultCount className="sr-only" count={filteredRecords.length} noun={isForms ? "submission" : undefined} total={scopedTotal} /> : null}
+      {/* Another collection or form is another table: nothing it held is carried over. */}
       <RecordTable
+        key={`${collection.id}:${fieldFilter?.value ?? ""}`}
         collection={collection}
         page={articlePage && { ...articlePage, load: list.loadPage }}
         empty={

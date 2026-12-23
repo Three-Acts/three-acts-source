@@ -161,12 +161,13 @@ function RecordGrid({
   selectedIds,
   selectionMode
 }: RecordTableProps & { move?: Move }) {
-  // Rendering many rows mustn't hold up typing in the search box. Rows that are
-  // another collection's, or from before a load, are never held over, and neither
-  // is an empty side: a list mustn't look empty while it catches up.
-  const view = useMemo(() => ({ collectionId: collection.id, isLoading, records: latest }), [collection.id, isLoading, latest]);
+  // Rendering many rows mustn't hold up typing in the search box. Rows from before
+  // a load are never held over, and neither is an empty side: a list mustn't look
+  // empty while it catches up. Whoever renders the table keys it by collection and
+  // form, so another list's rows are never held over either.
+  const view = useMemo(() => ({ isLoading, records: latest }), [isLoading, latest]);
   const deferred = useDeferredValue(view);
-  const current = !page && deferred.collectionId === collection.id && !deferred.isLoading && deferred.records.length && latest.length;
+  const current = !page && !deferred.isLoading && deferred.records.length && latest.length;
   const records = current ? deferred.records : latest;
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
