@@ -123,7 +123,7 @@ The schedule action is available on configured dedicated databases. Shared CMS s
 
 ### Restore the site
 
-**Settings → Published versions** lists every publish with its date, how it was made and who made it. Open an older row's **•••** menu and choose **Restore this version…** to put the whole live site back to it. The restore becomes the newest version, so the one it replaced stays in the list, and production rebuilds as it does after a publish. Restoring a staging version puts that content on the live site. Only content changes: products, orders, customers and form messages stay as they are, and items added since are unpublished, not deleted. Client and agency administrators can restore.
+**Settings → Published versions** lists every publish with its date, how it was made and who made it. Open an older row's **•••** menu and choose **Restore this version…** to put the whole live site back to it. The restore becomes the newest version, so the one it replaced stays in the list, and production rebuilds as it does after a publish. Restoring a staging version puts that content on the live site. Only content changes: products, orders, customers and form messages stay as they are, and items added since are unpublished, not deleted. Redirects go back too (ones added since are deleted), and items deleted since come back. Client and agency administrators can restore.
 
 ### Analytics and discovery
 
