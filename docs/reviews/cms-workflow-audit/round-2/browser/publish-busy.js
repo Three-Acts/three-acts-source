@@ -30,6 +30,8 @@ async page => {
     await retry.waitFor({ state: 'attached' });
     await publish();
     await page.getByRole('button', { name: 'Publishing site', exact: true }).waitFor();
+    await page.waitForTimeout(500);
+    check(await page.getByRole('button', { name: 'Publishing site', exact: true }).evaluate(button => button === document.activeElement), 'focus stays on the Publish button while it runs');
     await trigger.click({ force: true });
     await page.waitForTimeout(500);
     check(await panel.count() === 0, 'the busy Publish button does not open the panel');
