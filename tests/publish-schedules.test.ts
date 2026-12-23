@@ -46,7 +46,7 @@ test("local scheduling respects daylight saving and rejects empty, skipped and e
 
 function fixture() {
   const events: unknown[] = [];
-  const setup = { version: "release", stale: false, ready: true, title: "First article" };
+  const setup = { version: "release", stale: false, ready: true, title: "First article", edited: false };
   const backend = createRestCmsBackend({
     async apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       if (path === "/cms/publishing") return {
@@ -55,7 +55,7 @@ function fixture() {
       if (path === "/cms/collections") return [{ id: "articles", titleField: "title", label: "Articles" }] as T;
       if (path.startsWith("/cms/collections/articles/records")) return {
         records: [reviewed[0], { ...reviewed[0], id: "two" }].map(item => ({
-          ...item, values: { title: item.id === "two" ? "Next article" : setup.title }, publishStatus: "draft"
+          ...item, ...(setup.edited && { modifiedAt: "2026-12-18T07:00:30.000Z" }), values: { title: item.id === "two" ? "Next article" : setup.title }, publishStatus: "draft"
         }))
       } as T;
       if (path === "/cms/publish") {
@@ -153,4 +153,18 @@ test("schedules fail closed on destination or content changes and report deploym
     assert.ok(job.message);
     assert.equal(events.length, failure === "destination" ? 0 : failure === "content" ? 1 : 2);
   }
+});
+
+test("a schedule stopped by an edit says an item was edited", async t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now });
+  const { backend, setup, events } = fixture();
+  const client = mockSchedules(backend, "edited");
+  await client.create(request);
+  setup.edited = true;
+  t.mock.timers.tick(60000);
+  await setImmediate();
+  const [job] = await client.list();
+  assert.equal(job.status, "failed");
+  assert.equal(job.message, "An item was edited after scheduling. Review it and schedule again.");
+  assert.deepEqual(events, []);
 });

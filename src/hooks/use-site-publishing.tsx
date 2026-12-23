@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { useToast } from "../components/atoms";
 import { useCmsConnection } from "../cms/backend-context";
+import { useScheduleFailures } from "./use-schedule-failures";
 import { checkDeployment, deploymentChecks, expiredCheck, type DeploymentCheck } from "../cms/deployment-checks";
 import { publishTargets } from "../cms/publish-targets";
 import type { PublishTarget, ReviewedRecord, SitePublishing } from "../cms/types";
@@ -194,6 +195,7 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     void refresh();
   }, [clearBusyNotice, refresh, toast]);
   const closeReview = useCallback(() => setReview((current) => ({ ...current, open: false })), []);
+  useScheduleFailures(() => openReview("publish"));
 
   const run = useCallback(
     async (targets: PublishTarget[], changes?: PublishChange[], scope?: "selected") => {
