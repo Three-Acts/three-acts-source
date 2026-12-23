@@ -58,6 +58,7 @@ const defaultSuite = [
   "reference-slug.js",
   "keyboard-flows.js",
   "long-menus.js",
+  "order-fields.js",
   "render-counts.js",
   "async-races.js",
   "settings-races.js",

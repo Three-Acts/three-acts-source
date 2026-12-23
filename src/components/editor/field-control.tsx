@@ -19,6 +19,7 @@ import { FormField, Input, inputVariants, ReadOnlyHint, Select, Textarea } from 
 import { choosePrompt } from "../atoms/file-utils";
 import { AssetControl, FileControl, ImageControl, ImageGalleryControl, NumberInput, TagInput, Toggle, VideoControl } from "../atoms/editor";
 import { formatDateTime, fromDateTimeLocal, toDateTimeLocal } from "../../lib/format";
+import { formatCellMoney } from "../../lib/table-values";
 import { LinkControl } from "../atoms/link-control";
 import { useClientSiteOrigin, useCmsBackend, useOptionalCmsBackend } from "../../cms/backend-context";
 import { mediaFileLoader, type ReusableMediaField } from "../../lib/media-files";
@@ -101,6 +102,8 @@ export type FieldControlProps = {
   references?: readonly ReferenceUse[];
   /** Only shows what the control looks like, such as in a preview of a new collection: no way to pick from Assets. */
   sample?: boolean;
+  /** Set for a read-only amount of money, so it is written as one. */
+  currency?: CmsRecordValue;
 };
 
 function readOnlyDisplay(field: CmsField, value: CmsRecordValue): string {
@@ -354,6 +357,8 @@ export function FieldControl(props: FieldControlProps) {
         labelId={labelId}
         required={fieldReadOnly ? undefined : field.required}
       >
+        <div className="relative">
+        {fieldReadOnly ? <ReadOnlyHint className="absolute right-2.5 top-2.5 z-10" hint={readOnlyHint(field, fields)} icon={LockIcon} /> : null}
         <LazyArea keepsDraft fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
           <CodeEditor
             describedBy={field.helpText ? descriptionId : undefined}
@@ -366,6 +371,7 @@ export function FieldControl(props: FieldControlProps) {
             value={fieldReadOnly ? formatJsonDisplay(value) : String(value)}
           />
         </LazyArea>
+        </div>
       </FormField>
     );
   }
@@ -436,7 +442,7 @@ export function FieldControl(props: FieldControlProps) {
               shown === recordId && "font-mono tabular-nums"
             )}
           >
-            {readOnlyDisplay(field, shown)}
+            {props.currency && shown !== "" ? formatCellMoney(shown, props.currency) : readOnlyDisplay(field, shown)}
           </div>
           {/* Inset in the control's trailing slot, centred on its first line. */}
           <ReadOnlyHint className={cn("absolute right-2.5", field.type === "textarea" ? "top-2.5" : "top-1/2 -translate-y-1/2")} hint={hint} icon={HintIcon} />

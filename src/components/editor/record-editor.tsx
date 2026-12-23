@@ -858,6 +858,8 @@ function StatusIssueToast() {
   return null;
 }
 
+const ORDER_MONEY = new Set(["subtotal", "discountTotal", "taxTotal", "shippingTotal", "total", "refundedTotal"]);
+
 // Re-renders only when its own props change; each slot below hands it a
 // per-field record view, so a keystroke re-renders the edited field alone.
 const MemoFieldControl = memo(FieldControl);
@@ -960,6 +962,8 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const collectionId = useEditor(selectCollectionId);
   const value = useEditor(useCallback((view: RecordSessionView) => view.record?.values[key], [key]));
   const liveValue = useEditor(useCallback((view: RecordSessionView) => view.record?.liveValues?.[key], [key]));
+  const currency = useEditor(useCallback((view: RecordSessionView) =>
+    view.collection?.id === "orders" && ORDER_MONEY.has(key) ? view.record?.values.currency : undefined, [key]));
   const inventoryHelp = useEditor(useCallback((view: RecordSessionView) =>
     key === "inventory" && view.collection?.id === "products" && view.record ? inventoryGuidance(view.record, view.lastSaved) : undefined, [key]));
   const slugSaved = useEditor(useCallback((view: RecordSessionView) => key === "slug" && !view.hasConflict &&
@@ -987,6 +991,7 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const control = (
     <MemoFieldControl
       collectionId={collectionId ?? undefined}
+      currency={currency}
       error={error}
       field={field}
       fields={fields}
