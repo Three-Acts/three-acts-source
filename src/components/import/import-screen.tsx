@@ -472,7 +472,7 @@ export function ImportScreen({
         </div>
       }
       render={<header />}
-      start={<h2 className="m-0 min-w-0 truncate rounded-cms-sm text-ui-lg font-semibold text-cms-text outline-none focus-visible:ring-2 focus-visible:ring-cms-accent" ref={heading} tabIndex={-1}>{title}</h2>}
+      start={<h1 className="m-0 min-w-0 truncate rounded-cms-sm text-ui-lg font-semibold text-cms-text outline-none focus-visible:ring-2 focus-visible:ring-cms-accent" ref={heading} tabIndex={-1}>{title}</h1>}
     />
   );
 
@@ -641,7 +641,7 @@ export function ImportScreen({
           <Bar
             end={backup ? replaceFile : <Button disabled={isImporting || mappedCount === 0} onClick={() => setMapping(clearMapping(collection))} variant="ghost">Clear all</Button>}
             render={<header />}
-            start={<h3 className="m-0 text-ui font-semibold" id={`${id}-mapping`}>{backup ? "Backup fields" : "Field mapping"}</h3>}
+            start={<h2 className="m-0 text-ui font-semibold" id={`${id}-mapping`}>{backup ? "Backup fields" : "Field mapping"}</h2>}
           />
           <ScrollArea className="flex min-h-0 flex-1 flex-col" viewportClassName="min-h-0 flex-1">
             {supportsTransfer(fields) ? (
@@ -720,7 +720,7 @@ export function ImportScreen({
               </div>
             }
             render={<header />}
-            start={<h3 className="m-0 text-ui font-semibold" id={`${id}-row`}>Row preview</h3>}
+            start={<h2 className="m-0 text-ui font-semibold" id={`${id}-row`}>Row preview</h2>}
           />
           <ScrollArea className="flex min-h-0 flex-1 flex-col" viewportClassName="min-h-0 flex-1">
             <dl className={cn("m-0", isSkipped && "opacity-50")}>

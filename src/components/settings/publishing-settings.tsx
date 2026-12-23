@@ -330,7 +330,7 @@ function EnvironmentSection({ busy, disabled, info, mock, publishing, reload, ta
                   {domain.status === "valid" && <p className="m-0 mt-0.5 truncate text-cms-muted">{domainNote(domain)}</p>}
                 </div>
                 {domain.status === "valid" ? (
-                  <a className="inline-flex items-center gap-1.5 text-cms-success hover:underline" href={`https://${domain.name}`} rel="noopener noreferrer" target="_blank" aria-label={`Open ${domain.name} in a new tab`}>
+                  <a className="inline-flex items-center gap-1.5 text-cms-success hover:underline" href={`https://${domain.name}`} rel="noopener noreferrer" target="_blank" aria-label={`Verified: open ${domain.name} in a new tab`}>
                     <CheckCircleIcon aria-hidden="true" size={13} />Verified<ArrowSquareOutIcon aria-hidden="true" size={13} />
                   </a>
                 ) : <>

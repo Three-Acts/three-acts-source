@@ -17,11 +17,11 @@ async page => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpA2QAAAABJRU5ErkJggg==', 'base64');
     await p.locator('input[type="file"][multiple]').setInputFiles({ name: 'left-behind.png', mimeType: 'image/png', buffer: png });
     await p.getByText('Uploading…', { exact: true }).waitFor();
-    const switcher = p.getByRole('button', { name: /^Site: .*Switch site$/ });
-    const from = (await switcher.getAttribute('aria-label')).match(/^Site: (.*) in /)[1];
+    const switcher = p.getByRole('button', { name: /Switch site$/ });
+    const from = (await switcher.getAttribute('aria-label')).match(/ \/ (.*)\. Switch site$/)[1];
     await switcher.click();
     await p.getByRole('menuitem').or(p.getByRole('menuitemradio')).filter({ hasNotText: from }).first().click();
-    await p.waitForFunction(name => !document.querySelector(`button[aria-label^="Site: ${name} in "]`) && document.querySelector('button[aria-label^="Site: "]'), from);
+    await p.waitForFunction(name => !document.querySelector(`button[aria-label$=" / ${name}. Switch site"]`) && document.querySelector('button[aria-label$=". Switch site"]'), from);
     await p.evaluate(() => {
       sessionStorage.setItem('three-acts:mock-fail', 'storage.uploadAsset');
       sessionStorage.removeItem('three-acts:mock-hold');

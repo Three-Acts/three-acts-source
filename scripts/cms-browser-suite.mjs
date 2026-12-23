@@ -61,6 +61,7 @@ const defaultSuite = [
   "order-fields.js",
   "render-counts.js",
   "async-races.js",
+  "axe-screens.js",
   "settings-races.js",
   "unpublish.js",
   "field-reset.js",

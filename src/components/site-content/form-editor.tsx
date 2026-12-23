@@ -150,8 +150,8 @@ export default function FormEditor({ administration, collection, id, messages, o
         ) : <WebsiteQuestions questions={asked} />}
       </fieldset>
       {canRoute(draft.id) ? (
-        <section aria-label="Notifications" className="mb-4">
-          <h4 className={`${eyebrowClass} m-0 mb-2`}>Notifications</h4>
+        <section aria-label="Email notifications" className="mb-4">
+          <h3 className={`${eyebrowClass} m-0 mb-2`}>Notifications</h3>
           {settings?.environmentInbox ? (
             // One form's addresses would replace the developer's for every form, leaving the others with none.
             <p className="m-0 text-ui text-cms-muted">Your developer chose who gets an email, outside Source. Add default email recipients first if you want to choose for this form.</p>

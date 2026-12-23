@@ -375,13 +375,13 @@ function PageSettingsForm({
 
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" disabled={!editable}>
-      <EditorSection level={3} title="Page">
+      <EditorSection title="Page">
         {retired ? <p className="mt-0 mb-4 text-ui leading-5 text-cms-muted">This route was missing from the last checked build. Its settings are preserved here. Publishing them won’t create a website page.</p> : null}
         <SeoTextField {...bind("pageName")} error={nameError} hint="Only shown in the CMS." label={label("pageName", "Page name")} required />
         <PageUrlField error={pathError} path={pagePath} siteUrl={retired ? "" : siteUrl} />
       </EditorSection>
 
-      <EditorSection level={3} title="SEO">
+      <EditorSection title="SEO">
         <SeoTextField
           {...bind("metaTitle")}
           countValue={renderedTitle}
@@ -433,7 +433,7 @@ function PageSettingsForm({
         ) : null}
       </EditorSection>
 
-      <EditorSection level={3} title="Open Graph">
+      <EditorSection title="Open Graph">
         <p className="-mt-1 mb-3 text-ui leading-5 text-cms-subtle">How this page looks when it’s shared on social platforms and in messages.</p>
         <SeoTextField
           {...bind("ogTitle")}
@@ -456,7 +456,7 @@ function PageSettingsForm({
         <SocialCardPreview description={socialDescription} imageSrc={socialImage} title={socialTitle} url={pageUrl} />
       </EditorSection>
 
-      <EditorSection level={3} title="Schema markup">
+      <EditorSection title="Schema markup">
         <SchemaMarkupField key={record.id} readOnly={!editable} {...bind("schemaMarkup")} />
       </EditorSection>
     </fieldset>

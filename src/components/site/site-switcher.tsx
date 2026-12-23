@@ -33,7 +33,7 @@ export function SiteSwitcher({ autoFocus, disabled, onAllWorkspaces, onChange, o
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label={`Site: ${site.name} in ${workspaceName}. Switch site`}
+        aria-label={`${workspaceName} / ${site.name}. Switch site`}
         autoFocus={autoFocus}
         className={cn("flex h-7 min-w-0 items-center gap-2 rounded-cms py-1 pl-1 pr-2 text-ui transition-colors hover:bg-cms-surface data-popup-open:bg-cms-surface disabled:pointer-events-none", focusRing)}
         disabled={disabled}
