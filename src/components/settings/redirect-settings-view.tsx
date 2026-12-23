@@ -304,6 +304,8 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
       notify(redirectImport.notice(imported.length, rows.length - imported.length));
       onSaved();
     } catch (cause) {
+      // Some rows may be saved all the same (others refused, or no answer came): show what's there.
+      await data.listRecords(collection.id).then(({ records: next }) => { setRecords(next); onSaved(); }, () => undefined);
       // The import screen shows the refusal as a toast.
       throw new Error(describeCmsError(cause));
     }

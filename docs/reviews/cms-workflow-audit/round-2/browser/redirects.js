@@ -56,6 +56,20 @@ async page => {
     await page.getByRole('navigation', { name: 'Collections: collections', exact: true }).waitFor();
     check((await rules()).some(rule => Object.values(rule.values).includes(`${from}-two`)), 'and moves on once it is saved');
     await page.screenshot({ path: `${env.out}/redirects.png` });
+
+    // An import that saves some rows and refuses others shows the saved ones.
+    await env.openSection(page, 'Settings');
+    await page.getByRole('navigation', { name: 'Settings sections', exact: true }).getByRole('button', { name: 'Redirects', exact: true }).click();
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await page.locator('input[type=file]').setInputFiles({ name: 'rules.csv', mimeType: 'text/csv', buffer: Buffer.from(`Source path,Target URL\n${from}-csv,/about\n${from} bad,/about\n`) });
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: /^Import 2 / }).click();
+    await env.toast(page, 'row was imported').first().waitFor({ state: 'attached' });
+    check(true, 'a partly refused import says what was saved');
+    await page.getByRole('button', { name: /^(Close|Cancel|Back)/ }).first().click();
+    const row = page.getByText(`${from}-csv`).first();
+    await row.waitFor({ timeout: 5000 }).catch(() => {});
+    check(await row.isVisible(), 'and the list shows the saved rows without a reload');
     return { results };
   } finally {
     if (headers) for (const rule of await rules()) if (!before.has(rule.id)) await page.request.delete(`${base}/${rule.id}`, { headers });
