@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import type { ReferenceUse } from "@three-acts/authoring/cms";
-import { useCmsBackend } from "../../cms/backend-context";
+import { useOptionalCmsBackend } from "../../cms/backend-context";
 import { describeDeleteImpact } from "../../lib/reference-uses";
 import { loadTypedReferenceUses, mergeReferenceUses, typedReferenceSources } from "../../lib/typed-reference-uses";
-import { useCollections, type CollectionsView } from "../../workspace";
-
-const selectCollections = (view: CollectionsView) => view.items;
+import { useHeldCollections } from "../../workspace";
 
 /**
  * Who links to the items being unpublished, for the confirmation: the slug
@@ -13,16 +11,17 @@ const selectCollections = (view: CollectionsView) => view.items;
  * while nothing is being confirmed.
  */
 export function useUnpublishImpact(collectionId: string, ids: readonly string[], known: readonly ReferenceUse[] | null): string | null {
-  const { data } = useCmsBackend();
-  const registry = useCollections(selectCollections);
-  const key = ids.length && typedReferenceSources(registry, collectionId).length ? JSON.stringify([collectionId, ...ids]) : "";
+  // The editor's parts also work outside a CMS, where there is nothing more to read.
+  const data = useOptionalCmsBackend()?.data;
+  const held = useHeldCollections();
+  const key = data && ids.length && typedReferenceSources(held(), collectionId).length ? JSON.stringify([collectionId, ...ids]) : "";
   const [typed, setTyped] = useState<{ key: string; uses: ReferenceUse[]; complete: boolean } | null>(null);
 
   useEffect(() => {
-    if (!key) return;
+    if (!key || !data) return;
     let active = true;
     const [target, ...targets] = JSON.parse(key) as string[];
-    void loadTypedReferenceUses(data, registry, target, targets).then((lookup) => {
+    void loadTypedReferenceUses(data, held(), target, targets).then((lookup) => {
       if (active) setTyped({ key, ...lookup });
     });
     return () => {
@@ -30,7 +29,7 @@ export function useUnpublishImpact(collectionId: string, ids: readonly string[],
       // The next confirmation reads again.
       setTyped(null);
     };
-  }, [data, key, registry]);
+  }, [data, key, held]);
 
   const current = typed?.key === key ? typed : null;
   const impact = describeDeleteImpact(collectionId, mergeReferenceUses(known ?? [], current?.uses ?? []));

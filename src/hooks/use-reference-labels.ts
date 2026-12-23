@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCmsBackend } from "../cms/backend-context";
 import type { CmsBackend, CmsCollection, CmsRecordValue } from "../cms/types";
-import { useWorkspace } from "../workspace";
+import { useHeldCollections } from "../workspace";
 import { buildReferenceLabelIndex, referenceColumns, resolveReferenceLabel, type ReferenceLabelIndex, type ResolvedReference } from "../lib/reference-labels";
 
 type Entry = {
@@ -126,16 +126,16 @@ export type ReferenceLabels = {
  */
 export function useReferenceLabels(collection: Parameters<typeof referenceColumns>[0]): ReferenceLabels {
   const backend = useCmsBackend();
-  const { store } = useWorkspace();
+  const held = useHeldCollections();
   const [version, setVersion] = useState(0);
   const targets = useMemo(() => referenceColumns(collection), [collection]);
 
   useEffect(() => {
     const listener = () => setVersion((current) => current + 1);
     listeners.add(listener);
-    for (const target of targets.values()) loadReferenceLabels(backend, target.collectionId, target.valueField, store.get().collections.items);
+    for (const target of targets.values()) loadReferenceLabels(backend, target.collectionId, target.valueField, held());
     return () => { listeners.delete(listener); };
-  }, [backend, store, targets]);
+  }, [backend, held, targets]);
 
   // `version` bumps whenever any load settles; cache entries are read fresh each time.
   return useMemo(() => {
@@ -158,16 +158,16 @@ export function useReferenceLabels(collection: Parameters<typeof referenceColumn
  */
 export function useReferenceLabel(collectionId: string | undefined, valueField: string, value: unknown): ResolvedReference {
   const backend = useCmsBackend();
-  const { store } = useWorkspace();
+  const held = useHeldCollections();
   const [, setVersion] = useState(0);
 
   useEffect(() => {
     if (!collectionId) return;
     const listener = () => setVersion((current) => current + 1);
     listeners.add(listener);
-    loadReferenceLabels(backend, collectionId, valueField, store.get().collections.items);
+    loadReferenceLabels(backend, collectionId, valueField, held());
     return () => { listeners.delete(listener); };
-  }, [backend, store, collectionId, valueField]);
+  }, [backend, held, collectionId, valueField]);
 
   const index = collectionId ? caches.get(backend)?.get(`${collectionId}:${valueField}`)?.index ?? undefined : undefined;
   return resolveReferenceLabel(index, value);

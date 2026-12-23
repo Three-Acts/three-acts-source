@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { CmsRecord } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
 import { describeCmsError } from "../../cms/errors";
-import { useWorkspace } from "../../workspace";
+import { useHeldCollections } from "../../workspace";
 import { referenceOptions } from "./reference-options";
 
 /** A record that can be linked: its stored value, title, and publish state. */
@@ -30,7 +30,7 @@ type ChoiceState = {
  */
 export function useReferenceChoices(collectionId: string | undefined, valueField?: string) {
   const { data } = useCmsBackend();
-  const { store } = useWorkspace();
+  const heldCollections = useHeldCollections();
   const source = `${collectionId}:${valueField ?? "$id"}`;
   const [state, setState] = useState<ChoiceState | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -39,7 +39,7 @@ export function useReferenceChoices(collectionId: string | undefined, valueField
     if (!collectionId) return;
     let current = true;
 
-    const held = store.get().collections.items.find((item) => item.id === collectionId);
+    const held = heldCollections().find((item) => item.id === collectionId);
     Promise.all([held ? [held] : data.listCollections(), data.listRecords(collectionId)])
       .then(([collections, { records }]) => {
         if (!current) return;
@@ -58,7 +58,7 @@ export function useReferenceChoices(collectionId: string | undefined, valueField
       });
 
     return () => { current = false; };
-  }, [collectionId, data, store, valueField, source, attempt]);
+  }, [collectionId, data, heldCollections, valueField, source, attempt]);
 
   const loaded = state?.source === source && state.backend === data ? state : null;
   return {
