@@ -70,17 +70,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, BoundaryState> 
     if (previous.resetKey !== this.props.resetKey && (this.state.failed || this.state.closed || this.state.retried)) this.setState(WORKING);
   }
 
-  private retry = (button: HTMLElement) => {
-    // The button goes with the message: leave focus where the part will appear.
+  /** The button goes with the message: leave focus where the part was, or will appear. */
+  private keepFocus(button: HTMLElement) {
     const home = button.closest<HTMLElement>("[data-failed-part]")?.parentElement;
     if (home) {
       if (!home.hasAttribute("tabindex")) home.tabIndex = -1;
       home.focus({ preventScroll: true });
     }
+  }
+
+  private retry = (button: HTMLElement) => {
+    this.keepFocus(button);
     this.setState({ ...WORKING, retried: true });
   };
 
-  private close = () => {
+  private close = (button: HTMLElement) => {
+    this.keepFocus(button);
     this.props.onClose?.();
     this.setState({ closed: true });
   };
@@ -103,7 +108,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, BoundaryState> 
         <div className="flex gap-2">
           <Button onClick={(event) => this.retry(event.currentTarget)}>Try again</Button>
           <Button onClick={() => window.location.reload()}>Reload</Button>
-          {onClose ? <Button onClick={this.close}>Close</Button> : null}
+          {onClose ? <Button onClick={(event) => this.close(event.currentTarget)}>Close</Button> : null}
         </div>
       </div>
     );

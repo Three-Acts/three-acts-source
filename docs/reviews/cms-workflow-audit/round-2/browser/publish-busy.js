@@ -37,11 +37,28 @@ async page => {
     check(await panel.count() === 0, 'the busy Publish button does not open the panel');
     await env.toast(page, 'Still publishing').first().waitFor({ state: 'attached' });
     check(true, 'it says publishing is still running');
+    const notices = env.toast(page, 'Still publishing');
+    await notices.first().waitFor({ state: 'detached', timeout: 9000 }).catch(() => {});
+    check(await notices.count() === 0, 'and that message goes away by itself');
+    for (let click = 0; click < 4; click++) {
+      await trigger.click({ force: true });
+      await page.waitForTimeout(150);
+    }
+    await page.waitForTimeout(500);
+    check(await notices.count() === 1, 'asking again and again leaves one message');
     await retry.dispatchEvent('click');
     await page.waitForTimeout(500);
     check(await panel.count() === 0, "an earlier failure's Retry does not open it either");
+    check(await retry.count() === 1, 'and the earlier failure stays, to be retried later');
     check(deploys === 2, 'nothing more was sent');
     release();
+    await page.getByRole('button', { name: 'Publish site', exact: true }).waitFor();
+    await notices.first().waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
+    check(await notices.count() === 0, 'the message clears when the publish ends');
+    const again = retry.first();
+    await again.click({ timeout: 5000 });
+    await panel.first().waitFor({ timeout: 5000 }).catch(() => {});
+    check(await panel.count() > 0, 'and the failure’s Try again works');
     return results.join('\n');
   } finally {
     release();

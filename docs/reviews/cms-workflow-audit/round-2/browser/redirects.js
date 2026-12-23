@@ -66,8 +66,9 @@ async page => {
     await page.getByRole('button', { name: /^Import 2 / }).click();
     await env.toast(page, 'row was imported').first().waitFor({ state: 'attached' });
     check(true, 'a partly refused import says what was saved');
-    await page.getByRole('button', { name: /^(Close|Cancel|Back)/ }).first().click();
-    const row = page.getByText(`${from}-csv`).first();
+    // The import screen's own Cancel; the list behind it must already hold the saved row.
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    const row = page.getByRole('gridcell', { name: `${from}-csv` }).or(page.getByRole('row').filter({ hasText: `${from}-csv` })).first();
     await row.waitFor({ timeout: 5000 }).catch(() => {});
     check(await row.isVisible(), 'and the list shows the saved rows without a reload');
     return { results };

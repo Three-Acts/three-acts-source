@@ -175,15 +175,24 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     return () => window.removeEventListener("beforeunload", protect);
   }, [running]);
 
+  // One message however often someone asks, gone by itself or when the run ends.
+  // Several would push the run's own toast, and its Try again, past the toast limit.
+  const busyNotice = useRef("");
+  const clearBusyNotice = useCallback(() => {
+    if (busyNotice.current) toast.dismiss(busyNotice.current);
+    busyNotice.current = "";
+  }, [toast]);
+
   const openReview = useCallback((mode: ReviewMode, initialTargets?: PublishTarget[], items?: PublishChange[]) => {
     // A second run can't start, so don't offer one that would be dropped.
     if (runningRef.current) {
-      toast.push({ tone: "warning", title: runningRef.current === "preview" ? "Still building the preview" : "Still publishing", description: "Wait for it to finish, then publish again." });
+      clearBusyNotice();
+      busyNotice.current = toast.push({ tone: "warning", title: runningRef.current === "preview" ? "Still building the preview" : "Still publishing", description: "Wait for it to finish, then publish again.", duration: 5000 });
       return;
     }
     setReview({ mode, open: true, initialTargets, items });
     void refresh();
-  }, [refresh, toast]);
+  }, [clearBusyNotice, refresh, toast]);
   const closeReview = useCallback(() => setReview((current) => ({ ...current, open: false })), []);
 
   const run = useCallback(
@@ -235,7 +244,8 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
           const actions = retry ? [{
             label: retry === "deployment" ? "Retry rebuild" : "Try again",
             onClick: () => {
-              toast.dismiss(id);
+              // While another run is on, the panel can't open: keep this failure to retry from.
+              if (!runningRef.current) toast.dismiss(id);
               openReview(retry, [target], retry === "publish" && scope ? changes : undefined);
             }
           }] : [{ label: "Check status", onClick: () => { toast.dismiss(id); void checkStatus(target); } }];
@@ -243,12 +253,13 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
         }
       } finally {
         void refresh();
+        clearBusyNotice();
         runningRef.current = null;
         setActiveTarget(null);
         setRunning(null);
       }
     },
-    [backend, checkStatus, checks, openReview, prepare, refresh, toast, workspace?.slug]
+    [backend, checkStatus, checks, clearBusyNotice, openReview, prepare, refresh, toast, workspace?.slug]
   );
 
   const previewOnStaging = useCallback(async ({ path, record }: StagingPreview) => {
@@ -282,11 +293,12 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       }
     } finally {
       void refresh();
+      clearBusyNotice();
       runningRef.current = null;
       setActiveTarget(null);
       setRunning(null);
     }
-  }, [backend, checkStatus, checks, refresh, toast]);
+  }, [backend, checkStatus, checks, clearBusyNotice, refresh, toast]);
 
   const value = useMemo<SitePublishingValue>(
     () => ({

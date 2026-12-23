@@ -69,7 +69,21 @@ async page => {
     await p.getByRole('button', { name: 'Import', exact: true }).click();
     await failed(p).first().getByRole('button', { name: 'Close', exact: true }).click();
     check(await failed(p).count() === 0 && await p.getByRole('grid').first().isVisible(), 'a failed import screen closes back to the list');
+    check(await p.evaluate(() => document.activeElement !== document.body), 'with focus left on it');
   });
+
+  // A failed dialog stays with the area it was asked for in. Sample data, where forms can be managed.
+  await withPage(async p => {
+    await p.route(chunk('default-recipients-dialog'), route => route.abort());
+    await env.signInMock(p, '/workspaces/cedar-house/main');
+    await env.openSection(p, 'Forms');
+    await p.getByRole('button', { name: 'Form options', exact: true }).click();
+    await p.getByRole('menuitem', { name: 'Default email recipients…', exact: true }).click();
+    await failed(p).first().waitFor();
+    await env.openSection(p, 'CMS');
+    await p.waitForTimeout(500);
+    check(await failed(p).count() === 0, 'a failed dialog does not follow to another area');
+  }, false);
 
   // A crash: what was typed in the record editor is kept, and it says so; elsewhere it says it may be lost.
   const crash = async (p, file, component, flag) => p.route(new RegExp(`/${file}\\.tsx(\\?|$)`), async route => {
