@@ -27,6 +27,8 @@ export function PublishingSettings() {
   const [reload, setReload] = useState(0);
   const disabled = Boolean(busy || running);
   const mock = name === "mock";
+  // The last refusal stays on screen until a later change goes through.
+  const refusal = useRef<string | null>(null);
 
   // A site can stay open while its projects are changed in Vercel.
   useEffect(() => {
@@ -68,9 +70,11 @@ export function PublishingSettings() {
       } else {
         toast.push({ tone: "success", title, duration: 4000 });
       }
+      if (refusal.current) toast.dismiss(refusal.current);
+      refusal.current = null;
       return true;
     } catch (error) {
-      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: describeServiceError(error) });
+      refusal.current = toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: describeServiceError(error) });
       // A provider may have completed part of a redirect change. Re-read without replaying it.
       await refresh();
       return false;

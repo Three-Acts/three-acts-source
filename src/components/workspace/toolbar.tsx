@@ -1,3 +1,4 @@
+import { inSentence } from "../../lib/format";
 import { createContext, useContext, type ComponentPropsWithRef, type ReactNode } from "react";
 import { CheckSquareIcon, DownloadIcon, PlusIcon, TrashIcon, UploadIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
@@ -99,7 +100,7 @@ export function Search({ className, onChange, placeholder, value, ...inputProps 
       aria-label={inputProps["aria-label"] ?? "Search records"}
       frameClassName={cn("w-55 min-w-36 shrink", className)}
       onValueChange={(next) => onChange(next)}
-      placeholder={placeholder ?? `Search ${title.toLowerCase()}…`}
+      placeholder={placeholder ?? `Search ${inSentence(title)}…`}
       render={<input {...inputProps} />}
       type="search"
       value={value}

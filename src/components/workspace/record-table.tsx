@@ -4,7 +4,7 @@ import { CaretLeftIcon, CaretRightIcon, CheckIcon, ImageIcon, WarningCircleIcon 
 import { articlePageSize, type ArticlePage } from "../../workspace/article-pages";
 import { cn } from "../../lib/class-names";
 import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, parseFileValue, parseImageValue, parseVideoValue, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
-import { formatDateTime, recordNoun } from "../../lib/format";
+import { formatDateTime, inSentence, recordNoun } from "../../lib/format";
 import { isTestPayment } from "../../lib/order-editor";
 import { getRecordTitle, sourceDescription } from "../../lib/records";
 import { formatCellMoney, formatCellNumber, linkLabel, selectOptionLabel, sitePath, tableColumns } from "../../lib/table-values";
@@ -250,7 +250,7 @@ function RecordGrid({
       <div className="grid flex-1 place-items-center p-8 text-center">
         {hasSearch ? (
           <div className="grid justify-items-center gap-2">
-            <p className="m-0 text-ui text-cms-muted">No {collection.label.toLowerCase()} match this view.</p>
+            <p className="m-0 text-ui text-cms-muted">No {inSentence(collection.label)} match this view.</p>
             <p className="m-0 text-micro text-cms-subtle">Try a different search or status.</p>
             {onResetView ? <Button onClick={onResetView}>Clear search and filters</Button> : null}
           </div>

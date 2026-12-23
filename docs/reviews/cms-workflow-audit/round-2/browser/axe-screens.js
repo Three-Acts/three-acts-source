@@ -59,6 +59,10 @@ async page => {
       await page.waitForTimeout(500);
     };
     for (const section of ['CMS', 'Pages', 'Assets', 'Forms', 'Ecommerce', 'People', 'Settings']) await step(section, () => site(section));
+    await step('People count', async () => {
+      await site('People');
+      await page.getByRole('status').filter({ hasText: /\d+ (people|person)$/ }).first().waitFor({ state: 'attached' });
+    });
     await step('record editor', async () => { await site('CMS'); await page.getByRole('grid').getByRole('row').nth(1).getByRole('gridcell').nth(1).click(); await button('Back to table').waitFor(); });
     await step('site switcher', async () => { await site(); await page.getByRole('button', { name: /Switch site$/ }).click(); await page.getByRole('menu').waitFor(); }, true);
     await step('Publish', async () => { await site(); await page.getByRole('button', { name: /^Publish/ }).first().click(); await page.getByRole('dialog').waitFor(); }, true);

@@ -71,9 +71,12 @@ export function normalizeDateTime(value: unknown): string {
   return Number.isNaN(parsed) ? text : new Date(parsed).toISOString();
 }
 
+/** A name inside a sentence: “Article categories” reads “article categories”, and “FAQs” stays. */
+export const inSentence = (label: string) => label.replace(/(?<![\p{L}\p{N}])\p{Lu}(?![\p{L}\p{N}]*\p{Lu})/gu, (letter) => letter.toLowerCase());
+
 /** What a collection's records are called in counts: "1 article", "12 submissions" (form submissions are just submissions). */
 export function recordNoun(collection: { id: string; label: string }, count: number): string {
-  const plural = (collection.id === "form-submissions" ? "Submissions" : collection.label).toLowerCase();
+  const plural = inSentence(collection.id === "form-submissions" ? "Submissions" : collection.label);
   return count === 1 ? singularize(plural) : plural;
 }
 

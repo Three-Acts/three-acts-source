@@ -35,6 +35,12 @@ async page => {
     await p.getByRole('textbox', { name: 'New Staging domain', exact: true }).fill('new.example.test');
     await p.getByRole('textbox', { name: 'New Staging domain', exact: true }).press('Enter');
     await shows(env.toast(p, token), 'a refused hosting token is named');
+    await p.unroute('**/api/cms/publishing/**/domains');
+    const added = { connected: true, rebuild: true, stagingUrl: 'https://new.example.test', status: 'none', lastPublish: null, domains: [], destinations: { staging: 'https://new.example.test', production: null } };
+    await p.route('**/api/cms/publishing/**/domains', route => route.fulfill({ json: { ok: true, data: added } }));
+    await p.getByRole('textbox', { name: 'New Staging domain', exact: true }).press('Enter');
+    await env.toast(p, token).first().waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+    check(await env.toast(p, token).count() === 0, 'and the refusal goes once the domain is added');
   });
 
   await withPage(async p => {

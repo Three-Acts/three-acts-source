@@ -190,15 +190,17 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     }
     if (shownNotice.current === notice) return;
     shownNotice.current = notice;
+    // Whoever runs the agency has nobody above them to ask.
+    const ask = canCreateWorkspace ? "" : " Ask your agency admin if you need it.";
     toast.push(typeof notice === "object"
       ? { tone: "success", title: `You’ve joined ${notice.joined}` }
       : notice === "workspace-unavailable"
-        ? { tone: "warning", emphasis: "tinted", title: "That workspace isn’t available", description: "It may have been deleted, or you no longer have access. Ask your agency admin if you need it." }
+        ? { tone: "warning", emphasis: "tinted", title: "That workspace isn’t available", description: `It may have been deleted, or you no longer have access.${ask}` }
         : notice === "site-unavailable"
-          ? { tone: "warning", emphasis: "tinted", title: "That site isn’t available", description: "It may have been removed, or you no longer have access. Ask your agency admin if you need it." }
+          ? { tone: "warning", emphasis: "tinted", title: "That site isn’t available", description: `It may have been removed, or you no longer have access.${ask}` }
           : { tone: "warning", emphasis: "tinted", title: "That page isn’t available", description: "Only your agency’s team can open it. Ask your agency admin if you need it." });
     onNoticeShown();
-  }, [notice, onNoticeShown, toast]);
+  }, [canCreateWorkspace, notice, onNoticeShown, toast]);
 
   function chooseView(next: DirectoryView) {
     setView(next);
