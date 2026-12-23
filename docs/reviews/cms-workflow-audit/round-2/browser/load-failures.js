@@ -26,9 +26,16 @@ async page => {
       await alert.waitFor({ timeout: 30000 });
       check(await p.getByText(/No records yet|No submissions yet|^0 (authors|orders|articles)$/).count() === 0, `${noun}: a failed load shows no empty state and no count`);
       check(await p.getByRole('button', { name: 'Import', exact: true }).count() === 0, `${noun}: nothing to import into while the list is unknown`);
+      const retry = p.getByRole('button', { name: 'Retry', exact: true });
+      await retry.focus();
+      await p.keyboard.press('Enter');
+      await p.waitForFunction(() => document.activeElement?.textContent === 'Retry', null, { timeout: 30000 }).catch(() => {});
+      check(await retry.evaluate(button => button === document.activeElement), `${noun}: after a Retry that fails, focus is on Retry`);
       failing = false;
-      await p.getByRole('button', { name: 'Retry', exact: true }).click();
+      await p.keyboard.press('Enter');
       await alert.waitFor({ state: 'detached', timeout: 30000 });
+      await p.waitForFunction(() => document.activeElement?.hasAttribute('data-record-id'), null, { timeout: 10000 }).catch(() => {});
+      check(await p.evaluate(() => document.activeElement !== document.body), `${noun}: after a Retry that works, focus is in the list`);
       check(await p.getByRole('status').filter({ hasText: 'Loading records' }).count() === 0, `${noun}: Retry reads the list again`);
     }
   } finally {

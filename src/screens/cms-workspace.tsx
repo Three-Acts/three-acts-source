@@ -1096,7 +1096,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
   }, [selectionMode, bulkIssue]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col transition-opacity duration-150 ease-out starting:opacity-0" ref={viewRef}>
+    <div className="flex min-h-0 flex-1 flex-col outline-none transition-opacity duration-150 ease-out starting:opacity-0" data-list-region="" ref={viewRef} tabIndex={-1}>
       <Toolbar.Root ref={toolbarRef} title={listTitle(collection, fieldFilter)}>
         {selectionMode ? (
           <>

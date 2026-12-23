@@ -133,10 +133,24 @@ function ArticleTable(props: RecordTableProps & { page: NonNullable<RecordTableP
 
 /** A list that couldn't be read. Never shown as empty: the records may well be there. */
 export function LoadFailure({ className, error, noun, onRetry }: { className?: string; error: string; noun: string; onRetry: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  // Back after a Retry that failed too: focus returns to the button that was pressed.
+  useEffect(() => {
+    if (document.activeElement?.matches("[data-list-region]")) button.current?.focus();
+  }, []);
   return (
     <div className={cn("grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center text-ui text-cms-muted", className)}>
       <p className="m-0" role="alert">Couldn’t load {noun}. {error}</p>
-      <Button onClick={onRetry}>Retry</Button>
+      <Button
+        onClick={(event) => {
+          // The button leaves while the list is read: keep focus on the list.
+          event.currentTarget.closest<HTMLElement>("[data-list-region]")?.focus();
+          onRetry();
+        }}
+        ref={button}
+      >
+        Retry
+      </Button>
     </div>
   );
 }
@@ -203,6 +217,14 @@ function RecordGrid({
       row.scrollIntoView({ block: "center" });
     }
   }, [focusRecordId, isEmpty, isLoading, page, records]);
+
+  // Rows that arrive after a Retry take the focus it left on the list.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!isLoading && !loadError && grid && document.activeElement === grid.closest("[data-list-region]")) {
+      grid.querySelector<HTMLElement>('[data-record-id][tabindex="0"]')?.focus();
+    }
+  }, [isLoading, loadError]);
 
   // Read through a ref, so that a row which hasn't changed isn't rendered again.
   const handlers = useRef<RowHandlers>(null!);

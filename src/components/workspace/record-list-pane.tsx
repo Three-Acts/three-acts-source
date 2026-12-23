@@ -51,7 +51,7 @@ export function RecordListPane({ collection, leading, loadError, onRetry, onCrea
   }, [selectedRecordId]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col outline-none" data-list-region="" tabIndex={-1}>
       <Bar
         end={
           canCreate(collection) ? (
