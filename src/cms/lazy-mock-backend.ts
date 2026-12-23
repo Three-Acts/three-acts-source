@@ -5,7 +5,8 @@ import type { CmsBackend, CmsDataAdapter, CmsPeopleAdapter, CmsPublishingAdapter
 let loaded: Promise<CmsBackend> | null = null;
 
 function loadMockBackend(): Promise<CmsBackend> {
-  loaded ??= import("./mock-adapter").then((module) => module.mockCmsBackend);
+  // A download that failed is not kept: the next call asks again.
+  loaded ??= import("./mock-adapter").then((module) => module.mockCmsBackend, (error: unknown) => { loaded = null; throw error; });
   return loaded;
 }
 

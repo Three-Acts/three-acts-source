@@ -72,6 +72,21 @@ async page => {
     await p.waitForFunction(before => document.querySelectorAll('[role="grid"] [data-record-id]').length < before, counts.before);
   });
 
+  // The sample data's own code, if it can't be fetched once, is asked for again.
+  await withPage(async p => {
+    let blocked = true;
+    let requests = 0;
+    await p.route(/\/(cms\/mock-adapter\.ts|assets\/mock-adapter-)/, route => { requests++; return blocked ? route.abort() : route.continue(); });
+    await env.signInMock(p, site);
+    const retry = p.getByRole('button', { name: /^(Try again|Retry)$/ }).first();
+    await retry.waitFor();
+    check(requests > 0, 'the sample data failed to load');
+    blocked = false;
+    await retry.click();
+    await p.getByRole('grid').locator('[data-record-id]').first().waitFor({ timeout: 15000 }).catch(() => {});
+    check(await p.getByRole('grid').locator('[data-record-id]').count() > 0, 'and loads when asked again');
+  });
+
   // On the development server: it patches a source file, which a built site doesn't serve.
   await withPage(async p => {
     let patched = false;
