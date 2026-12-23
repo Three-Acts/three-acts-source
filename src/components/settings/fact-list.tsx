@@ -7,7 +7,7 @@ export function FactList({ children }: { children: ReactNode }) {
 
 export function Fact({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="grid grid-cols-[12.25rem_minmax(0,1fr)] items-center gap-3">
+    <div className="grid grid-cols-[11.5rem_minmax(0,1fr)] items-center gap-3">
       <dt className="text-cms-muted">{label}</dt>
       <dd className="m-0 min-w-0 text-cms-text">{children}</dd>
     </div>

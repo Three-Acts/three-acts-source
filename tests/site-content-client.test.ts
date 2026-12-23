@@ -85,6 +85,11 @@ test("forms save definitions and recipients separately, and count what the site 
   assert.deepEqual(saved.recipients, { default: ["hello@studio.example"], forms: { contact: [] } });
   await assert.rejects(owner.updateForms(...site, { expectedVersion: 1, definitions: [] }), refused(409, "forms_changed"));
   await assert.rejects(owner.updateForms(...site, { expectedVersion: 2, recipients: { default: ["x"], forms: {} } }), refused(422));
+  // The mock site's website sends this one already, so a definition for it can't go while its messages stay.
+  const job = { id: "custom-job-application", label: "Job application", fields: [] };
+  await owner.updateForms(...site, { expectedVersion: 2, definitions: [quote, job] });
+  await assert.rejects(owner.updateForms(...site, { expectedVersion: 3, definitions: [quote] }), refused(409, "form_in_use"));
+  await owner.updateForms(...site, { expectedVersion: 3, definitions: [job] });
   const usage = await owner.usage(...site);
   assert.equal(usage.submissions, saved.seen.reduce((total, { count }) => total + count, 0));
   assert.ok(usage.records > 0 && usage.bytes > 0);

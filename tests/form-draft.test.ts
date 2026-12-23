@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { MembersView } from "@three-acts/authoring/agency";
-import { addressReach, addressSummary, applyAddresses, applyForm, canRoute, emptyForm, formDraft, formRows, withoutForm } from "../src/components/site-content/form-draft.ts";
+import { addressReach, applyAddresses, applyForm, canRoute, emptyForm, formDraft, formRows, withoutForm, withTyped } from "../src/components/site-content/form-draft.ts";
 import { definitionsProblem, recipientsProblem, type SiteFormSettings } from "../src/cms/site-forms.ts";
 
 const settings: SiteFormSettings = {
@@ -86,5 +86,13 @@ test("only people who can read submissions get the answers", () => {
   assert.deepEqual(["editor@b.co", "elsewhere@b.co", "stranger@b.co"].map(reach), ["notice", "notice", "notice"]);
   assert.equal(reach("project@b.co"), undefined, "a project's sites aren't known here");
   assert.equal(addressReach("admin@b.co", undefined, "shop"), undefined);
-  assert.deepEqual([addressSummary([]), addressSummary(["a"]), addressSummary(["a", "b", "c"])], ["Nobody yet", "a", "a and 2 more"]);
+});
+
+test("an address that was typed but not added is saved too, or says what's wrong", () => {
+  assert.deepEqual(withTyped(["a@b.co"], " "), { addresses: ["a@b.co"] });
+  assert.deepEqual(withTyped(["a@b.co"], " c@b.co "), { addresses: ["a@b.co", "c@b.co"] });
+  assert.ok(withTyped(["a@b.co"], "c@b").problem);
+  const own = { ...emptyForm(), label: "Visit", routing: "own" as const };
+  assert.deepEqual(applyForm({ ...own, typed: "c@b.co" }, settings).recipients?.forms["custom-visit"], ["c@b.co"]);
+  assert.ok(applyForm({ ...own, typed: "c@b" }, settings).problems.addresses);
 });

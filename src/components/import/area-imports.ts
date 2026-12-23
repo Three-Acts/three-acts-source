@@ -4,14 +4,13 @@ import type { CmsCollectionSummary, CmsRecord, CmsRecordValue, SitePerson } from
 import { formatDateTime } from "../../lib/format";
 import { formatCellMoney } from "../../lib/table-values";
 import type { ImportFieldCopy, ImportFixedField } from "./import-screen";
+import { plural } from "../../lib/plural";
 
 /**
  * What each site area's CSV import says and offers, beyond the CMS default:
  * the copy from the Figma Import sections and the fields a column can feed.
  * The screen and its steps are the shared ImportScreen.
  */
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 export const redirectImport = {
   title: "Import redirects",
@@ -103,25 +102,21 @@ export function storeCurrency(products: ReadonlyArray<{ values: Record<string, C
   return [...counts].sort((left, right) => right[1] - left[1])[0]?.[0] ?? "ZAR";
 }
 
-/** Restore one form selected in Source, or keep original form IDs from a mixed backup. */
-export function submissionImport(formName?: string, formId?: string) {
-  const custom = isCustomFormId(formId);
-  const all = !formName;
-  const intro = all
-    ? "Restore a CSV backup containing the original Form and Configured answers columns. Imported submissions keep their original forms and dates."
-    : "Restore submissions from a backup. Choose a CSV exported from this form or another tool, map its columns to the form’s fields and review them before importing. Imported submissions keep their original dates.";
+/** Submissions go into the open form, unless the file says which form they came from. */
+export function submissionImport(formName: string, formId: string) {
   return {
-    title: all ? "Restore form submissions" : `Import into ${formName}`,
-    intro,
+    title: `Import into ${formName}`,
+    intro: "Restore submissions from a backup. Choose a CSV exported from this form or another tool, map its columns to the form’s fields and review them before importing. Imported submissions keep their original dates.",
     noun: { one: "submission", many: "submissions" },
     fieldKeys: [
-      "submittedBy", "email", ...(all || custom ? ["form"] : []),
+      "submittedBy", "email", "form",
       "message", "company", "submittedAt", "phone",
       "consent", "replyConsent", "marketingConsent", "formRevision", "score", "attachment", "customFields"
     ],
     fieldCopy: {
       submittedBy: { label: "Name" },
       email: { type: "Email" },
+      form: { help: `Empty means ${formName}.`, optional: true },
       message: { type: "Long text", help: "What the visitor wrote." },
       company: { help: "Optional on the form." },
       phone: { help: "Optional on the form." },
@@ -130,24 +125,24 @@ export function submissionImport(formName?: string, formId?: string) {
       submittedAt: { label: "Received", type: "Date", help: "Kept as the original date. Empty uses the time of the import.", display: (value: string) => formatDateTime(value) }
     } satisfies Record<string, ImportFieldCopy>,
     checkRow: (row: Record<string, CmsRecordValue>) => {
-      if (custom && row.form && row.form !== formId) {
-        return [{ field: "Form", message: "Choose the form from the backup, or restore the file from All submissions." }];
-      }
-      if (!all && !custom && row.customFields) {
-        return [{ field: "Configured answers", message: "Restore this backup from its custom form or All submissions." }];
+      if (row.customFields && !isCustomFormId(row.form || formId)) {
+        return [{ field: "Configured answers", message: "Keep the Form column from the original export, so these answers stay with their form." }];
       }
       return [];
     },
-    notice: (imported: number) => ({
-      title: `Imported ${plural(imported, "submission", "submissions")}${all ? "" : ` into ${formName}`}`,
-      description: "They keep their original dates. No notification emails were sent."
-    })
+    notice: (rows: ReadonlyArray<Record<string, CmsRecordValue>>) => {
+      const elsewhere = rows.filter(({ form }) => form !== formId).length;
+      return {
+        title: `Imported ${plural(rows.length, "submission", "submissions")}${elsewhere ? "" : ` into ${formName}`}`,
+        description: `${elsewhere ? `${elsewhere === rows.length ? "They" : elsewhere} went to the form named in the file. ` : ""}They keep their original dates. No notification emails were sent.`
+      };
+    }
   };
 }
 
-/** Every imported submission belongs to the open form and has a received date. */
+/** Every imported submission has a form, the open one unless the file names another, and a received date. */
 export function submissionRows(rows: ReadonlyArray<Record<string, CmsRecordValue>>, form: string, now = new Date()): Array<Record<string, CmsRecordValue>> {
-  return rows.map((row) => ({ ...row, form, submittedAt: typeof row.submittedAt === "string" && row.submittedAt ? row.submittedAt : now.toISOString() }));
+  return rows.map((row) => ({ ...row, form: row.form || form, submittedAt: typeof row.submittedAt === "string" && row.submittedAt ? row.submittedAt : now.toISOString() }));
 }
 
 export const pageSettingsImport = {

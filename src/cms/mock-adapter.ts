@@ -24,6 +24,7 @@ import type {
   SelectField
 } from "./types";
 import { normalizeDateTime } from "../lib/format";
+import { fieldValues } from "../lib/field-drafts";
 import type { SeenForm, SiteUsage } from "./site-forms";
 import { parseSubmissionSnapshot } from "../lib/form-submission";
 import { restoreDigest } from "../lib/restore-operation";
@@ -31,9 +32,11 @@ import { createMockPeople } from "./mock-people";
 import { createMockHistory } from "./mock-history";
 import { createMockSiteHistory } from "./mock-site-history";
 import { createMockPublishing, mockDeployConfigured } from "./mock-publishing";
-import { assertNotScheduled } from "./mock-schedules";
+import { assertNotScheduled, isScheduledPublish } from "./mock-schedules";
 import { captureMockStage, mockFileInUse, requireUnusedMockAsset } from "./mock-asset-uses";
-import { MOCK_USAGE_KEY, mockSetting, withMockFailures } from "./mock-faults";
+import { withMockFailures } from "./mock-faults";
+import type { PublishedItem, PublishEvent, SiteHistory } from "./site-history";
+import { mockAuthClient } from "../auth/mock-auth-client";
 import { assertManagedPathsKept, matchingRedirects, slugPaths, type SlugChange } from "./slug-redirect";
 
 function matchesAccept(file: File, accept?: string): boolean {
@@ -173,6 +176,9 @@ export function mockFieldInUse(collectionId: string, fieldKey?: string): boolean
   }));
 }
 
+/** What a field's saved items hold, for changes that depend on it. */
+export const mockFieldValues = (collectionId: string, fieldKey: string) => fieldValues(records[collectionId] ?? [], fieldKey);
+
 /** Every form with submissions, the most recent first. */
 export function mockSeenForms(): SeenForm[] {
   const forms = new Map<string, SeenForm>();
@@ -189,12 +195,7 @@ export function mockSeenForms(): SeenForm[] {
 export function mockUsage(): SiteUsage {
   const { "form-submissions": submissions = [], ...content } = records;
   const rows = Object.values(content).flat();
-  const nearLimits = mockSetting(MOCK_USAGE_KEY) === "near";
-  return {
-    records: nearLimits ? 2_480 : rows.length, maxRecords: 3000,
-    bytes: new TextEncoder().encode(JSON.stringify(rows)).length, maxBytes: 8 * 1024 * 1024,
-    submissions: nearLimits ? 10_000 : submissions.length, maxSubmissions: 10_000
-  };
+  return { records: rows.length, bytes: new TextEncoder().encode(JSON.stringify(rows)).length, submissions: submissions.length };
 }
 
 /**
@@ -623,6 +624,8 @@ const backend = {
       if (scope !== "preview") assertNotScheduled(queued, target);
       if (target === "staging") {
         captureMockStage(overlay, records["redirect-rules"]);
+        // A preview shows unreviewed work, so it's never a version to go back to.
+        if (scope !== "preview") siteHistory.capture({ event: "staging", items: versionItems(overlay) });
         return delay({ published: queued.length }, 200);
       }
       const published = queued.length;
@@ -633,7 +636,7 @@ const backend = {
         row.modifiedAt = new Date(Math.max(Date.now(), Date.parse(row.modifiedAt) + 1)).toISOString();
       }
 
-      siteHistory.capture();
+      siteHistory.capture({ event: isScheduledPublish(reviewed) ? "scheduled" : "production" });
 
       // Without a site to rebuild the new snapshot is live now; otherwise the READY deployment collects.
       const publishedAt = Date.now();
@@ -765,26 +768,73 @@ export const mockCmsBackend: CmsBackend = {
 const history = createMockHistory(getCollection, mockCmsBackend.data, assertRestorableMockAssets);
 export const mockVersionHistory = history.client;
 
-function liveItems() {
-  // A version also holds the redirects and files that were live, though neither can be restored.
-  return mockRegistry().filter((collection) => hasPublishWorkflow(collection) || ["redirects", "media"].includes(collection.settingsView ?? "")).flatMap(({ id: collection }) => (records[collection] ?? []).flatMap((row) => {
-    const values = row.liveValues ?? (row.publishStatus === "published" || collection === "redirect-rules" ? row.values : null);
-    return values ? [{ collection, id: row.id, values }] : [];
-  }));
+/** Collections a version keeps: what's published, with the redirects and files that were live. */
+const versionCollections = () => mockRegistry().filter((collection) => hasPublishWorkflow(collection) || ["redirects", "media"].includes(collection.settingsView ?? ""));
+const itemsOf = (collection: string, rows: CmsRecord[] = []): PublishedItem[] => rows.flatMap(({ id, liveValues, publishStatus, values }) => {
+  const live = liveValues ?? (publishStatus === "published" || collection === "redirect-rules" ? values : null);
+  return live ? [{ collection, id, values: live }] : [];
+});
+/** `overlay` holds what staging shows instead of the live site. */
+const versionItems = (overlay: Record<string, CmsRecord[]> = {}) => versionCollections().flatMap(({ id }) => itemsOf(id, overlay[id] ?? records[id]));
+
+/** The shop's own collections: a restore changes content, never what's sold. */
+const SHOP_CONTENT = new Set(["products", "product-categories"]);
+
+const isRedirects = ({ id }: CmsCollection) => id === "redirect-rules";
+
+/**
+ * Puts a version's content on the live site. Changes nobody published are
+ * replaced too, or the next publish would undo the restore; they stay in the
+ * item's history. Items added since stop being live, and redirects added since go.
+ */
+function restoreContent(items: PublishedItem[]) {
+  for (const collection of mockRegistry().filter((entry) => (hasPublishWorkflow(entry) || isRedirects(entry)) && !SHOP_CONTENT.has(entry.id))) {
+    const wanted = new Map(items.filter((item) => item.collection === collection.id).map((item) => [item.id, item.values]));
+    const kept = (records[collection.id] ?? []).flatMap((row): CmsRecord[] => {
+      const restored = wanted.get(row.id);
+      wanted.delete(row.id);
+      const modifiedAt = new Date(Math.max(Date.now(), Date.parse(row.modifiedAt) + 1)).toISOString();
+      if (!restored) {
+        if (isRedirects(collection)) return [];
+        const isLive = Boolean(row.liveValues) || row.publishStatus === "published";
+        return [isLive ? { ...row, liveValues: null, publishStatus: "not_published", modifiedAt } : row];
+      }
+      if (isRedirects(collection)) {
+        const { hits, lastHitAt } = row.values;
+        return [{ ...row, values: { ...restored, hits, lastHitAt }, modifiedAt }];
+      }
+      const next: CmsRecord = { ...row, values: { ...restored }, liveValues: { ...restored }, publishStatus: "published", modifiedAt };
+      history.capture(collection, row, next);
+      return [next];
+    });
+    const deleted = [...wanted].map(([id, values]): CmsRecord => {
+      const recreated = { ...createEmptyRecord(collection), id, values: { ...values } };
+      return isRedirects(collection) ? recreated : { ...recreated, liveValues: { ...values }, publishStatus: "published" };
+    });
+    records[collection.id] = [...kept, ...deleted];
+  }
 }
 
-const siteHistory = createMockSiteHistory(liveItems, mockCmsBackend.data, (id) => mockRegistry().some((collection) => collection.id === id && hasPublishWorkflow(collection)));
-export const mockSiteHistory = withMockFailures(siteHistory.client, "siteHistory.");
+const siteHistory = createMockSiteHistory({ actor: () => mockAuthClient.getUser()?.id ?? null, apply: restoreContent, live: versionItems });
+export const mockSiteHistory = withMockFailures<SiteHistory>({
+  versions: async (...page) => delay(await siteHistory.client.versions(...page)),
+  restore: async (...version) => delay(await siteHistory.client.restore(...version), 800)
+}, "siteHistory.");
 {
-  // Two earlier publishes. Since the older one, an article was renamed and a testimonial deleted.
-  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString();
-  const items = structuredClone(liveItems());
+  // Earlier publishes, oldest first. Halfway, an article was renamed and a testimonial deleted.
+  const items = structuredClone(versionItems());
   const article = items.find(({ collection }) => collection === "articles");
   if (article) article.values.title = `${article.values.title} (first version)`;
   const testimonial = items.find(({ collection }) => collection === "testimonials");
   if (testimonial) items.push({ ...testimonial, id: "testimonial-since-deleted", values: { ...testimonial.values, customerName: "Imani Clarke" } });
-  siteHistory.capture("person-cameron", day(9), items);
-  siteHistory.capture("person-cameron", day(1));
+  const earlier: [daysAgo: number, event: PublishEvent, actor: string | null][] = [
+    [24, "automatic", null], [21, "scheduled", "person-hannah"], [18, "staging", "person-cameron"], [13, "production", "person-daniel"],
+    [11, "staging", "person-hannah"], [9, "production", "person-cameron"], [6, "automatic", null], [4, "scheduled", "person-daniel"],
+    [1.1, "staging", "person-hannah"], [1, "production", "person-cameron"]
+  ];
+  for (const [daysAgo, event, actor] of earlier) {
+    siteHistory.capture({ actor, event, publishedAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(), items: daysAgo > 8 ? items : versionItems() });
+  }
 }
 
 /** What the live site holds, as the publishing settings count it: published pages and every other published record. */

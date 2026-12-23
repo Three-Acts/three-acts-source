@@ -1,244 +1,202 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowCounterClockwiseIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import type { MembersView } from "@three-acts/authoring/agency";
 import { useCmsConnection, type SiteAdministration } from "../../cms/backend-context";
-import { itemState, restorableItems, restSiteHistory, type ItemState, type PublishedItem, type PublishedVersion, type SiteHistory } from "../../cms/site-history";
-import type { CmsCollection, CmsRecord } from "../../cms/types";
+import { liveRevision, restSiteHistory, type PublishedVersion, type SiteHistory } from "../../cms/site-history";
+import { useSitePublishing } from "../../hooks/use-site-publishing";
+import { cn } from "../../lib/class-names";
 import { formatDateTime } from "../../lib/format";
-import { getRecordTitle } from "../../lib/records";
-import { Button, ConfirmDialog, ScrollArea, useToast } from "../atoms";
-import { Toggle } from "../atoms/editor";
-import { EditorSection } from "../editor";
-import { historyFailure, restoreFailure, type ContentFailure } from "../site-content/content-errors";
-import { ContentStatus, SaveFailure } from "../site-content/content-status";
+import { versionActor, versionDay, versionEvent } from "../../lib/published-versions";
+import { Button, columnHeaderClass, ConfirmDialog, ScrollArea, useToast, type ToastOptions } from "../atoms";
+import { refusalMessage, RETRY_COPY } from "../dashboard/action-toasts";
+import { CardMenu } from "../dashboard/card-menu";
+import { historyFailure } from "../site-content/content-errors";
+import { SettingsLoadState } from "./settings-shell";
 
-const VERSIONS = 25;
-const ITEMS = 100;
-const items = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
+const PAGE = 25;
+const rowClass = "grid grid-cols-[300fr_340fr_463fr_--spacing(7)] items-center px-3";
+
+/** `closed`: the person closed the message that offers Retry. `final`: trying again can't help. */
+type Failure = { kind: "shown" | "closed" } | { kind: "final"; message: string };
 
 type Props = {
-  administration: Pick<SiteAdministration, "members">;
-  onOpenRecord?: (collectionId: string, recordId: string) => void;
-  /** The restored item as it's saved now. */
-  onRestored: (collectionId: string, record: CmsRecord) => void;
+  loadMembers: SiteAdministration["members"];
+  /** The site's content changed under every other screen. */
+  onRestored: () => void;
 };
 
-/** Every publish of the site, to bring back an item as it was, including one that was deleted. */
-export function PublishedVersions({ administration: { members: loadMembers }, onOpenRecord, onRestored }: Props) {
+/** Every publish of the site, to put the live site back to how it was. */
+export function PublishedVersions({ loadMembers, onRestored }: Props) {
   const { apiFetch, backend } = useCmsConnection();
+  const { info, rebuild, running } = useSitePublishing();
+  const toast = useToast();
   const client = useMemo<Promise<SiteHistory>>(() => backend.name === "mock"
     ? import("../../cms/mock-adapter").then((module) => module.mockSiteHistory)
     : Promise.resolve(restSiteHistory(apiFetch)), [apiFetch, backend.name]);
   const [versions, setVersions] = useState<PublishedVersion[]>();
   const [more, setMore] = useState(false);
-  const [failure, setFailure] = useState<ContentFailure>();
+  const [failure, setFailure] = useState<Failure>();
   const [loading, setLoading] = useState(true);
-  const [offset, setOffset] = useState({ value: 0 });
-  const [open, setOpen] = useState<PublishedVersion>();
-  const [members, setMembers] = useState<MembersView>();
-  const list = useRef<HTMLUListElement>(null);
-  const returnTo = useRef<string | null>(null);
+  const [request, setRequest] = useState({ offset: 0 });
+  const [people, setPeople] = useState<MembersView>();
+  // Kept after the dialog closes, so its words don't change while it fades out.
+  const [asked, setAsked] = useState<PublishedVersion>();
+  const [asking, setAsking] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+
+  const load = useCallback((offset: number) => {
+    setLoading(true);
+    setFailure(undefined);
+    setRequest({ offset });
+  }, []);
 
   useEffect(() => {
     let current = true;
-    client.then((history) => history.versions(offset.value, VERSIONS)).then((next) => {
+    client.then((history) => history.versions(request.offset, PAGE)).then((next) => {
       if (!current) return;
-      setVersions((previous) => {
-        const known = new Set(offset.value ? previous?.map(({ revision }) => revision) : []);
-        return [...(offset.value ? previous ?? [] : []), ...next.filter(({ revision }) => !known.has(revision))];
+      setVersions((shown = []) => {
+        const kept = request.offset ? shown : [];
+        const known = new Set(kept.map(({ revision }) => revision));
+        return [...kept, ...next.filter(({ revision }) => !known.has(revision))];
       });
-      setMore(next.length === VERSIONS);
-      setFailure(undefined);
+      setMore(next.length === PAGE);
     }, (error: unknown) => {
-      if (current) setFailure(historyFailure(error, "Published versions aren’t available on this website.", "Published versions couldn’t be loaded. Check your connection and try again."));
+      if (!current) return;
+      const { final, message } = historyFailure(error, "Published versions aren’t available on this website.", RETRY_COPY);
+      setFailure(final ? { kind: "final", message } : { kind: "shown" });
     }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [client, offset]);
+  }, [client, request]);
+
   useEffect(() => {
     let current = true;
     // Names are a nicety. Without them the list still shows when each publish happened.
-    loadMembers().then((next) => { if (current) setMembers(next); }, () => {});
+    loadMembers().then((next) => { if (current) setPeople(next); }, () => {});
     return () => { current = false; };
   }, [loadMembers]);
+
+  const failed = failure?.kind === "shown";
   useEffect(() => {
-    if (open || !returnTo.current) return;
-    list.current?.querySelector<HTMLElement>(`[data-revision="${returnTo.current}"]`)?.focus();
-    returnTo.current = null;
-  }, [open]);
-
-  function load(value: number) {
-    setLoading(true);
-    setFailure(undefined);
-    setOffset({ value });
-  }
-  const nameOf = (id: string | null) => id && [...(members?.members ?? []), ...(members?.agencyAdmins ?? [])].find((person) => person.id === id)?.name;
-
-  if (open) {
-    return <VersionItems client={client} key={open.revision} onBack={() => { returnTo.current = open.revision; setOpen(undefined); }} onOpenRecord={onOpenRecord} onRestored={onRestored} version={open} />;
-  }
-  if (!versions) {
-    return <div className="p-4"><ContentStatus failure={failure} label="Loading published versions…" onRetry={() => load(0)} /></div>;
-  }
-  return (
-    <ScrollArea className="min-h-0 flex-1">
-      <EditorSection title="Earlier versions of your live site">
-        <p className="m-0 mb-3 text-cms-muted">A copy is kept each time you publish. Open one to bring back an item as it was, even if it’s been deleted.</p>
-        {versions.length ? (
-          <ul className="m-0 grid list-none gap-1 p-0" ref={list}>
-            {versions.map((version, index) => {
-              const name = nameOf(version.actor);
-              return (
-                <li key={version.revision}>
-                  <Button className="h-control w-full justify-between" data-revision={version.revision} onClick={() => setOpen(version)}>
-                    <span className="min-w-0 truncate"><span className="tabular-nums">{formatDateTime(version.publishedAt)}</span>{name ? <span className="font-normal text-cms-muted"> by {name}</span> : null}</span>
-                    <span className="flex shrink-0 items-center gap-2 font-normal text-cms-subtle">
-                      {[index === 0 ? "Latest" : "", items(version.itemCount)].filter(Boolean).join(" · ")}
-                      <CaretRightIcon aria-hidden="true" size={12} />
-                    </span>
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : <p className="m-0 text-cms-text">Nothing has been published yet. Your first publish appears here.</p>}
-        {failure ? <p className="m-0 mt-3 text-cms-danger" role="alert">{failure.final ? failure.message : "Older versions couldn’t be loaded. Try again."}</p> : null}
-        {(more || failure) && !failure?.final ? <Button className="mt-3" disabled={loading} onClick={() => load(versions.length)}>{loading ? "Loading…" : "Show older versions"}</Button> : null}
-      </EditorSection>
-    </ScrollArea>
-  );
-}
-
-type Row = { item: PublishedItem; collection: CmsCollection; current?: CmsRecord; state: ItemState };
-const stateLabel: Record<ItemState, string> = { deleted: "Deleted since", changed: "Changed since", same: "Same as now" };
-
-function VersionItems({ client, onBack, onOpenRecord, onRestored, version }: {
-  client: Promise<SiteHistory>;
-  onBack: () => void;
-  onOpenRecord?: (collectionId: string, recordId: string) => void;
-  onRestored: Props["onRestored"];
-  version: PublishedVersion;
-}) {
-  const { backend: { data } } = useCmsConnection();
-  const toast = useToast();
-  const [rows, setRows] = useState<Row[]>();
-  const [skipped, setSkipped] = useState(0);
-  const [loadFailure, setLoadFailure] = useState<ContentFailure>();
-  const [attempt, setAttempt] = useState(0);
-  const [all, setAll] = useState(false);
-  const [asking, setAsking] = useState<Row>();
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<ContentFailure>();
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  const read = useCallback(async () => {
-    const history = await client;
-    const published: PublishedItem[] = [];
-    // A version is one snapshot, so its pages can't shift while they're read.
-    for (let offset = 0; offset < version.itemCount; offset += ITEMS) {
-      const page = await history.items(version.revision, offset, ITEMS);
-      published.push(...page);
-      if (page.length < ITEMS) break;
-    }
-    const { items: restorable, skipped } = restorableItems(published, await data.listCollections());
-    const ids = [...new Set(restorable.map(({ collection }) => collection.id))];
-    const current = new Map(await Promise.all(ids.map(async (id) =>
-      [id, new Map((await data.listRecords(id)).records.map((record) => [record.id, record]))] as const)));
-    return {
-      skipped,
-      rows: restorable.map(({ item, collection }): Row => {
-        const record = current.get(collection.id)?.get(item.id);
-        return { item, collection, current: record, state: itemState(collection, item, record) };
-      })
-    };
-  }, [client, data, version]);
-
-  useEffect(() => {
-    let current = true;
-    read().then((next) => {
-      if (!current) return;
-      setRows(next.rows);
-      setSkipped(next.skipped);
-      setLoadFailure(undefined);
-    }, (error: unknown) => {
-      if (current) setLoadFailure(historyFailure(error, "This version is no longer available. Go back and choose another.", "This version couldn’t be loaded. Check your connection and try again."));
-    });
-    return () => { current = false; };
-  }, [attempt, read]);
-  useEffect(() => heading.current?.focus(), []);
-
-  function reload() {
-    setFailure(undefined);
-    setLoadFailure(undefined);
-    setRows(undefined);
-    setAttempt((count) => count + 1);
-  }
-
-  const title = ({ collection, item }: Row) => getRecordTitle(collection, { id: item.id, values: item.values } as CmsRecord);
-
-  async function restore(row: Row) {
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      const restored = await (await client).restore(version.revision, row.item, row.current?.modifiedAt ?? null);
-      toast.push({
-        tone: "success", title: `Restored “${title(row)}”`, description: "Check it, then publish it to update your live site.", duration: 10_000,
-        actions: onOpenRecord ? [{ label: "Open item", onClick: () => onOpenRecord(row.collection.id, restored.id) }] : undefined
+    if (!failed) return;
+    let id = "";
+    // Base UI's toasts flush synchronously, which React refuses inside an effect.
+    const timer = window.setTimeout(() => {
+      id = toast.push({
+        tone: "error", emphasis: "tinted", title: "Couldn’t load published versions", description: RETRY_COPY,
+        actions: [{ label: "Retry", onClick: () => load(request.offset) }],
+        onClose: () => setFailure((shown) => shown && { kind: "closed" })
       });
-      onRestored(row.collection.id, restored);
-      // The restored item is now the current one. A deleted item comes back under a new ID, so it can't be added twice.
-      setRows((current) => current?.map((entry) => entry === row ? { ...entry, current: restored, state: "same" } : entry));
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (id) window.setTimeout(() => toast.dismiss(id), 0);
+    };
+  }, [failed, load, request, toast]);
+
+  /** Finishes even when the person has moved on to another page: its toast follows it there. */
+  async function restore(version: PublishedVersion) {
+    if (!versions) return;
+    const day = versionDay(version.publishedAt);
+    setRestoring(true);
+    let id = "";
+    let closed = false;
+    // Closed on the way, the result still arrives, as a new toast.
+    const show = (options: ToastOptions) => {
+      const next = { ...options, onClose: () => { closed = true; } };
+      if (id && !closed) return toast.update(id, next);
+      closed = false;
+      id = toast.push(next);
+    };
+    show({ tone: "loading", title: `Restoring the site to ${day}…` });
+    try {
+      const history = await client;
+      await history.restore(version.revision, await liveRevision(history, versions, PAGE));
+      show({ tone: "success", title: `Site restored to ${day}`, duration: 8000 });
+      onRestored();
+      load(0);
+      // A site without a website yet has nothing to build.
+      if (!info || info.destinations?.production) rebuild(["production"]);
     } catch (error) {
-      setFailure(restoreFailure(error));
+      const refused = refusalMessage(error);
+      const conflict = (error as { code?: unknown } | null)?.code === "conflict";
+      if (conflict) load(0);
+      show({
+        tone: "error", emphasis: "tinted", title: "Couldn’t restore the site",
+        description: conflict ? "The site changed just now. Check the newest version, then restore." : refused ?? "Your live site hasn’t changed.",
+        actions: conflict || refused ? undefined : [{ label: "Try again", onClick: () => { toast.dismiss(id); void restore(version); } }]
+      });
     } finally {
-      setBusy(false);
-      // The outcome is at the top, and the button that was used may be gone.
-      heading.current?.focus();
+      setRestoring(false);
     }
   }
 
-  const shown = rows?.filter(({ state }) => all || state !== "same") ?? [];
-  const groups = new Map<string, Row[]>();
-  for (const row of shown) groups.set(row.collection.label, [...(groups.get(row.collection.label) ?? []), row]);
+  function askToRestore(version: PublishedVersion) {
+    if (running) return void toast.push({ tone: "info", title: "Publishing is still running", description: "Restore this version when it’s done.", duration: 5000 });
+    setAsked(version);
+    setAsking(true);
+  }
+
+  if (!versions) {
+    if (!failure) return <SettingsLoadState failed={false} name="Published versions" onRetry={() => load(0)} />;
+    return (
+      <div className="grid flex-1 place-content-center justify-items-center gap-1 p-8 text-center text-cms-muted" role="status">
+        <p className="m-0 text-ui">{failure.kind === "final" ? failure.message : "No versions to show"}</p>
+        {failure.kind === "shown" ? <p className="m-0 text-micro">They couldn’t be loaded. Retry from the message in the corner.</p> : null}
+        {failure.kind === "closed" ? <Button className="mt-2" onClick={() => load(0)}>Try again</Button> : null}
+      </div>
+    );
+  }
+  if (!versions.length) {
+    return (
+      <div className="grid flex-1 place-content-center justify-items-center gap-2.5 p-8 text-center">
+        <span className="grid size-9 place-items-center rounded-cms-lg bg-cms-surface text-cms-muted"><ClockCounterClockwiseIcon aria-hidden="true" size={14} weight="duotone" /></span>
+        <p className="m-0 text-ui font-semibold text-cms-text">Nothing has been published yet</p>
+      </div>
+    );
+  }
   return (
     <ScrollArea className="min-h-0 flex-1">
-      <div className="grid gap-3 p-4">
-        <Button className="-ml-2 justify-self-start" onClick={onBack} variant="ghost"><ArrowLeftIcon aria-hidden="true" size={13} /> All versions</Button>
-        <h2 className="m-0 text-ui-lg font-semibold text-cms-text outline-none" ref={heading} tabIndex={-1}>Published {formatDateTime(version.publishedAt)}</h2>
-        {failure ? <SaveFailure failure={failure} onReload={reload} /> : null}
-        {!rows ? <ContentStatus failure={loadFailure} label="Comparing with your content now…" onRetry={reload} /> : (
-          <>
-            <div className="flex items-center justify-between gap-3">
-              <p className="m-0 text-cms-muted">Items that have changed or been deleted since then. Restoring one makes a draft, so your live site stays the same until you publish.</p>
-              <label className="flex shrink-0 items-center gap-2 text-cms-muted">Show every item<Toggle checked={all} onChange={setAll} /></label>
+      <div aria-label="Published versions" role="table">
+        <div className={cn(columnHeaderClass, rowClass)} role="row">
+          <span role="columnheader">Published</span>
+          <span role="columnheader">Event</span>
+          <span role="columnheader">By</span>
+          <span role="columnheader"><span className="sr-only">Actions</span></span>
+        </div>
+        {versions.map((version, index) => {
+          const published = formatDateTime(version.publishedAt);
+          return (
+            <div className={cn(rowClass, "min-h-10 border-b border-cms-line text-ui text-cms-muted")} key={version.revision} role="row">
+              <span className="truncate font-medium tabular-nums text-cms-text" role="cell">{published}</span>
+              <span className="truncate" role="cell">{versionEvent(version)}</span>
+              <span className="truncate" role="cell">{versionActor(version, people)}</span>
+              <span className="flex" role="cell">
+                {/* The newest version is what the site was last given, so there's nothing to go back to. */}
+                {index === 0 ? null : (
+                  <CardMenu
+                    items={[{
+                      label: "Restore this version…", icon: <ArrowCounterClockwiseIcon aria-hidden="true" size={14} />, disabled: restoring,
+                      onSelect: () => askToRestore(version)
+                    }]}
+                    label={`Actions for ${published}`}
+                  />
+                )}
+              </span>
             </div>
-            {shown.length ? [...groups].map(([label, group]) => (
-              <section className="grid gap-1" key={label}>
-                <h3 className="m-0 mb-1 font-medium text-cms-muted">{label}</h3>
-                <ul className="m-0 grid list-none gap-1 p-0">
-                  {group.map((row) => (
-                    <li className="flex min-h-control items-center gap-3 rounded-cms border border-cms-line-strong bg-cms-surface py-1 pl-2 pr-1" key={`${row.collection.id}/${row.item.id}`}>
-                      <span className="min-w-0 flex-1 truncate text-cms-text">{title(row)}</span>
-                      <span className={row.state === "deleted" ? "shrink-0 text-cms-danger" : "shrink-0 text-cms-subtle"}>{stateLabel[row.state]}</span>
-                      {row.state === "same" ? null : <Button aria-label={`Restore ${title(row)}`} disabled={busy} onClick={() => setAsking(row)}>Restore</Button>}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )) : <p className="m-0 text-cms-text" role="status">Nothing has changed since this version was published.</p>}
-            {skipped ? <p className="m-0 text-cms-subtle">{items(skipped)} can’t be restored because {skipped === 1 ? "its collection has" : "their collections have"} been removed.</p> : null}
-          </>
-        )}
+          );
+        })}
       </div>
+      {failure?.kind === "final" ? <p className="m-0 p-3 text-ui text-cms-muted" role="status">{failure.message}</p> : more ? (
+        <div className="p-3"><Button disabled={loading} onClick={() => load(versions.length)}>{loading ? "Loading…" : "Show older versions"}</Button></div>
+      ) : null}
       <ConfirmDialog
         confirmLabel="Restore"
         confirmVariant="primary"
-        description={asking?.state === "deleted"
-          ? "It’s added back as a new item, not yet published. Other items that linked to it need to be linked again. Your live site stays the same until you publish."
-          : "This replaces the draft you have now. You can undo it from the item’s version history. Your live site stays the same until you publish."}
-        onConfirm={() => { if (asking) void restore(asking); }}
-        onOpenChange={(next) => { if (!next) setAsking(undefined); }}
-        open={asking !== undefined}
-        title={`Restore “${asking ? title(asking) : ""}”?`}
+        description={`${asked?.event === "staging" ? "Your live site changes to this staging version." : "Your live site goes back to how it was then."} Today’s version stays in the list.`}
+        onConfirm={() => { if (asked) void restore(asked); }}
+        onOpenChange={setAsking}
+        open={asking}
+        title={`Restore the site to ${asked ? versionDay(asked.publishedAt) : ""}?`}
       />
     </ScrollArea>
   );

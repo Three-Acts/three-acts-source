@@ -1,7 +1,7 @@
 import { conflict, invalid, notFound } from "@three-acts/authoring/agency";
 import type { SiteContentClient } from "./site-content-client";
 import { definitionsProblem, normalizeAddress, recipientsProblem, type SeenForm, type SiteFormSettings } from "./site-forms";
-import { schemaChangeProblem } from "./site-schema";
+import { emptyFieldMessage, paragraphsMessage, schemaChangeProblem, valueChecks } from "./site-schema";
 import { MOCK_FORM_INBOX_KEY, mockSetting } from "./mock-faults";
 import { mockSiteContent, saveMockSiteContent } from "./mock-site-store";
 
@@ -32,15 +32,23 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
       authorize(key, siteSlug, "manageCollections");
       return mockSiteContent().schema;
     }),
-    updateSchema: (key, siteSlug, expectedVersion, collections) => settle(() => {
-      authorize(key, siteSlug, "manageCollections");
-      const current = mockSiteContent().schema;
-      if (expectedVersion !== current.version) throw conflict("schema_changed", "Reload the site schema before editing.");
-      const problem = schemaChangeProblem(current.collections, collections);
-      if (problem) throw invalid("collections", problem);
-      saveMockSiteContent({ schema: { version: current.version + 1, collections } });
-      return mockSiteContent().schema;
-    }),
+    async updateSchema(key, siteSlug, expectedVersion, collections) {
+      const { mockFieldValues } = await records();
+      return settle(() => {
+        authorize(key, siteSlug, "manageCollections");
+        const current = mockSiteContent().schema;
+        if (expectedVersion !== current.version) throw conflict("schema_changed", "Reload the site schema before editing.");
+        const problem = schemaChangeProblem(current.collections, collections);
+        if (problem) throw invalid("collections", problem);
+        for (const { collectionId, field, needs } of valueChecks(current.collections, collections)) {
+          const { empty, paragraphs } = mockFieldValues(collectionId, field.key);
+          if (needs === "single-line" && paragraphs) throw conflict("text_has_paragraphs", paragraphsMessage(field.label));
+          if (needs === "filled" && empty) throw conflict("field_is_empty", emptyFieldMessage(field.label));
+        }
+        saveMockSiteContent({ schema: { version: current.version + 1, collections } });
+        return mockSiteContent().schema;
+      });
+    },
     async removeFromSchema(key, siteSlug, removal) {
       const { mockFieldInUse } = await records();
       return settle(() => {
@@ -78,6 +86,9 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
         if (expectedVersion !== current.version) throw conflict("forms_changed", "Reload the form settings before editing.");
         const problem = definitions && definitionsProblem(definitions, current.definitions);
         if (problem) throw invalid("definitions", problem);
+        const seen = mockSeenForms();
+        const used = definitions && current.definitions.find(({ id }) => !definitions.some((form) => form.id === id) && seen.some((form) => form.id === id));
+        if (used) throw conflict("form_in_use", `“${used.label}” still has messages. Delete them first.`);
         const refusal = recipients && recipientsProblem(recipients);
         if (refusal) throw invalid(refusal.field, refusal.message);
         const normalize = (list: string[]) => list.map(normalizeAddress);
@@ -89,7 +100,7 @@ export function createMockSiteContent({ authorize, settle }: Options): SiteConte
             forms: Object.fromEntries(Object.entries(recipients.forms).map(([id, list]) => [id, normalize(list)]))
           } : current.recipients
         } });
-        return formSettings(mockSeenForms());
+        return formSettings(seen);
       });
     },
     async usage(key, siteSlug) {

@@ -5,6 +5,7 @@ import type { CmsField, ImageField, PublishStatus } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { canCreate, isEditable } from "../../lib/records";
 import { cn } from "../../lib/class-names";
+import { discardPageCopy } from "../../lib/discard-copy";
 import { Button, ConfirmDialog, focusRing, FormField, ScrollArea, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { EditorSection, FieldControl } from "../editor";
@@ -233,8 +234,7 @@ export function PageSettingsView({
       )}
 
       <ConfirmDialog
-        confirmLabel="Discard"
-        description="You have unsaved changes to this page. Discard them?"
+        {...discardPageCopy}
         onConfirm={() => pendingAction?.()}
         onOpenChange={(open) => {
           if (!open) {
@@ -242,7 +242,6 @@ export function PageSettingsView({
           }
         }}
         open={pendingAction !== null}
-        title="Discard unsaved changes?"
       />
     </div>
   );

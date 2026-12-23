@@ -22,7 +22,7 @@ export function submissionBackup(collection: CmsCollection, records: CmsRecord[]
   ]);
 }
 
-export function readSubmissionBackup(csv: CsvRecords, collection: CmsCollection, formId?: string | null): CsvRecords | null {
+export function readSubmissionBackup(csv: CsvRecords, collection: CmsCollection): CsvRecords | null {
   const [marker, headers, ...rows] = csv.records;
   if (marker?.[0] !== MARKER) return null;
   if (marker.length !== 3 || marker[1] !== VERSION || marker[2] !== FORMS || collection.id !== FORMS) {
@@ -46,8 +46,5 @@ export function readSubmissionBackup(csv: CsvRecords, collection: CmsCollection,
       throw new Error(`Submission ${index + 1} in the backup is damaged. Choose the original backup.`);
     }
   });
-  if (formId && decoded.some((row) => row[headers.indexOf("form")] !== formId)) {
-    throw new Error("This backup includes a different form. Restore it from All submissions to keep each original form.");
-  }
   return { records: [headers, ...decoded], errors: [] };
 }

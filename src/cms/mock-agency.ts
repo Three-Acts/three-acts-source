@@ -1,5 +1,5 @@
 import type { AuthUser, Session } from "@three-acts/sdk/auth";
-import { MOCK_FAIL_KEY, withMockFailures } from "./mock-faults";
+import { MOCK_FAIL_KEY, mockSetting, withMockFailures } from "./mock-faults";
 import {
   acceptInvitation,
   agencySettingsView,
@@ -48,13 +48,14 @@ import {
   type Invitation,
   type InvitationSent
 } from "@three-acts/authoring/agency";
-import { sampleAgency } from "@three-acts/authoring/agency/sample";
-import { ApiRequestError } from "@three-acts/sdk";
+import { ApiRequestError, LEGACY_SITE_FEATURES } from "@three-acts/sdk";
 import { readFileAsDataUrl } from "../lib/read-file";
 import { type AgencyClient } from "./agency-client";
+import { mockSample } from "./mock-sample";
 import { readSiteConfig, updateSiteConfig } from "./mock-site-config";
 import {
-  archiveSite, checkAccess, duplicateSite, managedWorkspace, mockAvailableFeatures, mockSharedSites, restoreSite, retrySetup, setEditorAccess, updateSite, withAccess, withSites,
+  MOCK_OLDER_API_KEY, archiveSite, checkAccess, duplicateSite, featureUse, findSite, managedWorkspace, mockAvailableFeatures, mockSharedSites, requireUnused, restoreSite, retrySetup,
+  setEditorAccess, updateSite, withAccess, withSites,
   type MockWorkspace as ManagedWorkspace
 } from "./mock-sites";
 import { createMockSiteContent } from "./mock-site-content";
@@ -91,7 +92,7 @@ function loadStored(): AgencyDocument {
   } catch {
     // Unreadable: start again from the sample.
   }
-  return sampleAgency();
+  return mockSample();
 }
 
 let doc: AgencyDocument = loadStored();
@@ -111,7 +112,7 @@ export function mockAgencyDocument(): AgencyDocument {
 }
 
 /** Restores the sample agency (tests, or to start over). */
-export function resetMockAgency(next: AgencyDocument = sampleAgency()): void {
+export function resetMockAgency(next: AgencyDocument = mockSample()): void {
   commit(next);
 }
 
@@ -324,17 +325,26 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     sharedSite: () => settle(mockSharedSites),
     siteFeatures: (key, siteSlug, signal) => settle(() => {
       if (signal?.aborted) throw new ApiRequestError("aborted", "aborted", "The API request was cancelled.");
-      return { ...siteFeatureSettings(doc, commandContext(actor()), { key, siteSlug }), available: mockAvailableFeatures() };
+      const settings = { ...siteFeatureSettings(doc, commandContext(actor()), { key, siteSlug }), available: mockAvailableFeatures() };
+      if (mockSetting(MOCK_OLDER_API_KEY) === "on") return settings;
+      const workspace = findWorkspace(doc, key)!;
+      // Only the people who can switch a capability off are told what it holds.
+      const inUse = workspaceCapabilities(doc, actor(), workspace).manageSites ? featureUse(findSite(workspace, siteSlug), settings.features) : {};
+      return { ...settings, defaults: [...LEGACY_SITE_FEATURES], inUse };
     }),
-    updateSiteFeatures: (key, siteSlug, features) => settle(() => run(setSiteFeatures, {
-      key, siteSlug, features,
-      validate: (_workspace, _site, enabled) => {
-        const available = mockAvailableFeatures();
-        if (enabled.some((feature) => !available.includes(feature))) {
-          throw invalid("features", "Shared sites currently support editorial content, forms and analytics only.");
+    updateSiteFeatures: (key, siteSlug, features) => settle(() => run((draft, context, next: typeof features) => {
+      const before = siteFeatureSettings(draft, context, { key, siteSlug }).features;
+      return setSiteFeatures(draft, context, {
+        key, siteSlug, features: next,
+        validate: (_workspace, site, enabled) => {
+          const available = mockAvailableFeatures();
+          if (enabled.some((feature) => !available.includes(feature))) {
+            throw invalid("features", "Shared sites currently support editorial content, forms and analytics only.");
+          }
+          requireUnused(site, before.filter((feature) => !enabled.includes(feature)));
         }
-      }
-    })),
+      });
+    }, features)),
     members: (key) => settle(() => members(key)),
     inviteMember: (key, { access, ...input }) => settle(() => sent(run((draft, context, invite: typeof input) => {
       const allowed = access && checkAccess(managedWorkspace(draft, context.actorId, key), access);

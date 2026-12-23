@@ -2,7 +2,7 @@
 
 Source is the shared management app for Three Acts and authorised clients. Staff and client editors sign in, open a workspace and website they can access, then manage its content, settings, publishing and enabled operational areas.
 
-The repository root is the standalone React and Vite application. Three Acts API owns access control, data, deployment orchestration and provider credentials. Source uses the Three Acts SDK for transport and sessions, and the API-maintained authoring package for collection definitions and types. Three Acts Web is the Astro template for client websites. [API](https://github.com/Three-Acts/three-acts-api) · [SDK](https://github.com/Three-Acts/three-acts-sdk) · [Web](https://github.com/Three-Acts/three-acts-web)
+The repository root is the standalone React and Vite application. Three Acts API owns access control, data, deployment orchestration and provider credentials. Payments are the exception: each website sets up its own provider in code and keeps the keys in its Vercel project. Source uses the Three Acts SDK for transport and sessions, and the API-maintained authoring package for collection definitions and types. Three Acts Web is the Astro template for client websites. [API](https://github.com/Three-Acts/three-acts-api) · [SDK](https://github.com/Three-Acts/three-acts-sdk) · [Web](https://github.com/Three-Acts/three-acts-web)
 
 ## Run Source locally
 
@@ -16,7 +16,7 @@ npm run dev
 
 The bootstrap verifies the SDK and generated authoring archives against `platform-release.json` before npm reads them. Sign in to GitHub CLI with read access to the SDK, or set `THREE_ACTS_RELEASE_DIR` to a locally staged SDK release directory. Automated builds can use a repository-specific SDK read credential. Fork pull requests cannot access private release credentials or artifacts. [SDK releases and upgrade process](https://github.com/Three-Acts/three-acts-sdk)
 
-Open [Source locally](http://localhost:5174). Mock mode starts by default with sample workspaces and content. Sign in as `cameron@studio.example` with any nonempty password to try the staff view, or `hannah@cedarhouse.example` to try a client administrator's view. Mock edits stay local to the browser tab.
+Open [Source locally](http://localhost:5174). Mock mode starts by default with sample workspaces and content. Sign in as `cameron@studio.example` with any nonempty password to try the staff view, or `hannah@cedarhouse.example` to try a client administrator's view. The sample includes archived sites in Cedar House and a paused site setup in Northline Goods. Mock edits stay local to the browser tab.
 
 ### Connect the API
 
@@ -29,7 +29,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Set `CMS_AUTH_MODE=open` in the API's local environment to try the single-site editor with any nonempty email and password. Local open sign-in is for disposable development data. To exercise multiple workspaces and agency roles, configure the API's agency store and users. Workspace admins can set optional features from the website card’s **Manage capabilities…** action. The API enforces the saved configuration and the website picks it up on rebuild. [Platform workspace guide](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/client-workspaces.md)
+Set `CMS_AUTH_MODE=open` in the API's local environment to try the single-site editor with any nonempty email and password. Local open sign-in is for disposable development data. To exercise multiple workspaces and agency roles, configure the API's agency store and users. Workspace admins can set optional features from the website card’s **Manage capabilities…** action. A feature the site still uses, such as forms it already has, can’t be switched off. The API enforces the saved configuration and the website picks it up on rebuild. [Platform workspace guide](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/client-workspaces.md)
 
 In the Source checkout, copy its environment example and restart Source.
 
@@ -57,6 +57,16 @@ The Articles table loads 15 rows at a time. Search and status filters cover the 
 In the workspace overview, select **New site** or open the adjoining menu and choose **New project**. Drag a site card or list row into a project, or open its **••• → Move site** menu. To move a site out, choose **No project**. A project’s **•••** menu lets you rename it, create a site there, move an existing site in or delete the project. Deleting a project returns its sites to the workspace with their content and settings intact.
 
 Site managers can move sites within one workspace. The site keeps its address, CMS data and deployment settings. A site that supplies shared content or participates in a shared shop must be unlinked from that service before it can move. A site whose slug is already a registered project key can move between projects but cannot take that same key as a standalone site.
+
+**Archive site…** takes a site out of the workspace and keeps everything in it. Its public website stays online with what was last published, but its forms and checkout stop working. Payments that customers had already started still arrive, so their orders are there when you restore the site. If money arrived after a checkout ended, Source asks you to handle it in **Orders** first. While a workspace has archived sites, **N archived** beside its site and member counts opens them. Restore one from its **•••** menu there.
+
+When a site’s setup stops partway, its card says **Setup paused** and the site can’t be opened. Agency staff select the card to see what went wrong and choose **Retry setup**.
+
+## Make collections and forms
+
+Select **+** beside **Collections** to make one. Name it and add its fields; the preview shows the item form as editors will see it. Right-click a collection made in Source to edit, rename or delete it. The built-in collections can’t be changed. A field’s type can only change to one its saved values fit, and a field or collection is only deleted once it’s empty.
+
+In **Forms**, select **+** beside **Form submissions** to make a form: its questions, who gets an email and whether it accepts messages. The website shows it once a developer adds the form by its ID, and later changes to its questions reach the website without a new build. Right-click a form to edit it. Forms the website sets up itself only let you choose who gets an email. **••• → Default email recipients…** sets who hears about every form without its own addresses. A form that still has messages can’t be deleted. Switch off **Accept new messages** to stop it instead.
 
 ## Preview a draft
 
@@ -111,9 +121,21 @@ The server checks saved versions, editor access and the destination again when t
 
 The schedule action is available on configured dedicated databases. Shared CMS sites support immediate publication of selected items. To enable scheduling on a dedicated database, set up the [publishing worker and migrations](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/scheduled-publishing.md). The local mock simulates the worker while the tab stays open. Demo sites share sample records. Reloading clears mock changes, version history and schedules.
 
+### Restore the site
+
+**Settings → Published versions** lists every publish with its date, how it was made and who made it. Open an older row's **•••** menu and choose **Restore this version…** to put the whole live site back to it. The restore becomes the newest version, so the one it replaced stays in the list, and production rebuilds as it does after a publish. Restoring a staging version puts that content on the live site. Only content changes: products, orders, customers and form messages stay as they are, and items added since are unpublished, not deleted. Client and agency administrators can restore.
+
 ### Analytics and discovery
 
 In **Settings → Analytics & SEO**, pause analytics to retain the saved provider configuration while stopping collection. Visitors can accept, decline or withdraw consent. Manage AI search and training crawler requests separately in `robots.txt` and choose whether to publish `llms.txt`. These public files guide cooperating clients. Keep private content behind access controls. Save and publish site settings to update the website.
+
+**Show the live site in search engines** is on by default and the staging switch is off. An orange icon beside the live switch explains when the site is hidden, or will be after the next publish. To hide one page, turn on **Hide this page from search engines** in Pages.
+
+## Shop, emails and usage
+
+- **Settings → Shop** sets the currency, VAT, country and delivery fees. It appears on sites that sell, for client and agency administrators. A new site opens with defaults, which the first save stores. Payment providers are set up in each website.
+- **Settings → Emails** sets the name and address a site's emails come from. Only agency administrators see it. Leave every field empty to use the agency's sender.
+- **Settings → General** shows administrators how many items and form submissions the site holds, and the size of its content.
 
 ## Verify
 

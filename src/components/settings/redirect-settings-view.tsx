@@ -3,6 +3,7 @@ import type { AssetField, CmsCollectionSummary, CmsRecord, CmsRecordValue, FileF
 import { isCmsError, isReadOnlyField, parseLinkValue, serializeFileValue, serializeImageValue, serializeLinkValue, serializeVideoValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
 import { describeCmsError } from "../../cms/errors";
+import { discardPageCopy } from "../../lib/discard-copy";
 import { canCreate as canCreateRecords } from "../../lib/records";
 import { recordsToCsv } from "../../lib/export-records";
 import { getImageDimensions } from "../../lib/image-dimensions";
@@ -461,7 +462,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
           </footer>
         </section>
       )}
-      <ConfirmDialog confirmLabel="Discard" description="Discard your unsaved changes and continue?" onConfirm={() => pendingAction?.()} onOpenChange={(next) => { if (!next) setPendingAction(null); }} open={pendingAction !== null} title="Discard unsaved changes?" />
+      <ConfirmDialog {...discardPageCopy} onConfirm={() => pendingAction?.()} onOpenChange={(next) => { if (!next) setPendingAction(null); }} open={pendingAction !== null} />
       <ConfirmDialog description="These items will be permanently deleted. This cannot be undone." onConfirm={() => { if (pendingDeleteIds) void deleteRecords(pendingDeleteIds); }} onOpenChange={(next) => { if (!next) setPendingDeleteIds(null); }} open={pendingDeleteIds !== null} title={`Delete ${pendingDeleteIds?.length ?? 0} ${pendingDeleteIds?.length === 1 ? newLabel : collection.label.toLowerCase()}?`} />
     </>
   );

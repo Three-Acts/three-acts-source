@@ -1,6 +1,7 @@
 import type { PublishTarget, SiteDomain, SitePublishing } from "../cms/types";
 import type { ToastOptions } from "../components/atoms/toast";
 import { formatDateTime } from "./format";
+import { plural } from "./plural";
 
 /**
  * The words of publishing: the toast that follows each publish or rebuild
@@ -77,7 +78,6 @@ export function domainNote(domain: SiteDomain): string {
 /** "Dec 8, 2026, 4:12 PM · 14 records, 2 pages". */
 export function lastPublishText(lastPublish: SitePublishing["lastPublish"]): string {
   if (!lastPublish) return "Not published yet";
-  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
   return `${formatDateTime(lastPublish.at)} · ${plural(lastPublish.records, "record")}, ${plural(lastPublish.pages, "page")}`;
 }
 

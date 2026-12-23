@@ -1,5 +1,5 @@
 type Scalar = string | number | boolean;
-type Answer = {
+export type Answer = {
   key: string;
   label: string;
   /** A form can send several answers to one question. */

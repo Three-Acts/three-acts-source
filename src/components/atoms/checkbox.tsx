@@ -4,6 +4,8 @@ import { cn } from "../../lib/class-names";
 import { focusRing } from "./styles";
 
 type CheckboxProps = {
+  /** The id of text that says more, such as why it's locked. */
+  ariaDescribedBy?: string;
   ariaLabel?: string;
   checked: boolean;
   className?: string;
@@ -14,9 +16,10 @@ type CheckboxProps = {
   tabIndex?: number;
 };
 
-export function Checkbox({ ariaLabel, checked, className, disabled, indeterminate, onChange, tabIndex }: CheckboxProps) {
+export function Checkbox({ ariaDescribedBy, ariaLabel, checked, className, disabled, indeterminate, onChange, tabIndex }: CheckboxProps) {
   return (
     <BaseCheckbox.Root
+      aria-describedby={ariaDescribedBy}
       aria-label={ariaLabel}
       checked={checked}
       className={cn(

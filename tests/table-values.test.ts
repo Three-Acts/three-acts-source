@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { collectionRegistry } from "@three-acts/authoring/cms";
-import { formatCellMoney, formatCellNumber, selectOptionLabel, sitePath } from "../src/lib/table-values.ts";
+import { formatCellMoney, formatCellNumber, selectOptionLabel, sitePath, tableColumns } from "../src/lib/table-values.ts";
+import { paymentRow } from "../src/components/finance/payment-row.tsx";
 import { assetObjectName } from "../src/components/atoms/file-utils.ts";
 import { registrySiteOrigin } from "../src/components/settings/page-settings/seo.ts";
 
@@ -62,6 +63,16 @@ describe("registry list columns", () => {
     const total = byId("orders").listColumns.find((column) => column.key === "total");
     assert.deepEqual([price?.valueType, price?.currencyField], ["currency", "currency"]);
     assert.deepEqual([total?.valueType, total?.currencyField], ["currency", "currency"]);
+  });
+
+  it("shows a payment without an order in the same columns as the orders", () => {
+    const columns = tableColumns(byId("orders")).map(({ key }) => key);
+    assert.deepEqual(columns, ["orderNumber", "customerEmail", "status", "paymentStatus", "total"]);
+    const { cells, title } = paymentRow({
+      id: "a", provider: "stripe", reference: null, status: "pending", createdAt: "2026-08-31T06:12:00.000Z", overdue: true, checks: 1, nextCheck: null, issue: null
+    });
+    assert.deepEqual(Object.keys(cells).sort(), [...columns].sort());
+    assert.deepEqual([cells.orderNumber, cells.customerEmail, cells.status, cells.total, title], ["Not placed yet", "—", "—", "—", "Not placed yet"]);
   });
 
   it("points every currency column at a real field and every badge tone at a real option", () => {

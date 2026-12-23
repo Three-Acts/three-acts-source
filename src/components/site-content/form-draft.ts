@@ -1,14 +1,14 @@
 import type { MembersView } from "@three-acts/authoring/agency";
 import { formTypes } from "@three-acts/sdk/forms";
-import type { SelectOption } from "../atoms";
+import type { FieldTypeOption } from "../field-builder/field-types";
 import { formNameFromId } from "../forms/submissions";
 import {
-  formProblems, newFormFieldKey, newFormId, normalizeAddress, OTHER_FORMS_ID,
+  addressProblem, formProblems, newFormFieldKey, newFormId, normalizeAddress, OTHER_FORMS_ID,
   type FormRecipients, type SiteFormDefinition, type SiteFormField, type SiteFormFieldType, type SiteFormSettings
 } from "../../cms/site-forms";
-import { keyedChoices, keyedFields, type FieldDraft } from "../../lib/field-drafts";
+import { keyedChoices, keyedFields, problemsByRow, type FieldDraft } from "../../lib/field-drafts";
 
-/** Where a form's messages go: the site's usual addresses, its own, or nowhere. */
+/** Who hears about a form's messages: the site's default recipients, its own addresses, or no one. */
 export type Routing = "default" | "own" | "none";
 export type FormDraft = {
   id: string;
@@ -19,20 +19,22 @@ export type FormDraft = {
   defined: boolean;
   routing: Routing;
   addresses: string[];
+  /** Typed into the list but not added yet. Saving adds it. */
+  typed: string;
 };
 
-export const questionTypes: SelectOption[] = [
-  { value: "text", label: "Short answer" },
-  { value: "textarea", label: "Long answer" },
-  { value: "email", label: "Email address" },
-  { value: "boolean", label: "Checkbox" },
-  { value: "select", label: "Choice from a list" }
+export const questionTypes: FieldTypeOption[] = [
+  { value: "text", label: "Short answer", icon: "text" },
+  { value: "textarea", label: "Long answer", icon: "longText" },
+  { value: "email", label: "Email address", icon: "email" },
+  { value: "boolean", label: "Checkbox", icon: "toggle" },
+  { value: "select", label: "Choice from a list", icon: "select" }
 ];
 
-export type FormRow = { id: string; label: string; state: "on" | "off" | "built-in" | "undefined"; count: number };
+type FormRow = { id: string; label: string; state: "on" | "off" | "built-in" | "undefined"; count: number };
 
 const builtIn: Record<string, string> = { contact: "Contact", newsletter: "Newsletter", inquiry: "Inquiry" };
-export const isBuiltIn = (id: string) => formTypes.some((type) => type === id);
+const isBuiltIn = (id: string) => formTypes.some((type) => type === id);
 
 /** Every form worth a row: defined, built in, or sent by the site without a definition. */
 export function formRows({ definitions, seen }: SiteFormSettings): FormRow[] {
@@ -46,7 +48,7 @@ export function formRows({ definitions, seen }: SiteFormSettings): FormRow[] {
   return rows;
 }
 
-export const emptyForm = (): FormDraft => ({ id: "", label: "", fields: [], enabled: true, defined: true, routing: "default", addresses: [] });
+export const emptyForm = (): FormDraft => ({ id: "", label: "", fields: [], enabled: true, defined: true, routing: "default", addresses: [], typed: "" });
 
 export function formDraft(row: FormRow, { definitions, recipients }: SiteFormSettings): FormDraft {
   const definition = definitions.find(({ id }) => id === row.id);
@@ -55,7 +57,7 @@ export function formDraft(row: FormRow, { definitions, recipients }: SiteFormSet
     id: row.id, label: row.label, defined: Boolean(definition), enabled: definition?.enabled !== false,
     fields: (definition?.fields ?? []).map((field) => ({ ...field, uid: field.key })),
     routing: own === undefined ? "default" : own.length ? "own" : "none",
-    addresses: own ?? []
+    addresses: own ?? [], typed: ""
   };
 }
 
@@ -70,6 +72,13 @@ const toQuestion = ({ key, label, type, required, options }: FieldDraft): SiteFo
 
 const routesWithout = (id: string, { recipients }: SiteFormSettings): FormRecipients["forms"] =>
   Object.fromEntries(Object.entries(recipients.forms).filter(([form]) => form !== id));
+
+/** The list as saving would store it: with what's typed, unless something is wrong with that. */
+export function withTyped(addresses: string[], typed: string): { addresses: string[]; problem?: string } {
+  if (!typed.trim()) return { addresses };
+  const problem = addressProblem(typed, addresses);
+  return problem ? { addresses, problem } : { addresses: [...addresses, normalizeAddress(typed)] };
+}
 
 const sameAddresses = (a?: string[], b?: string[]) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -87,19 +96,18 @@ export function applyForm(draft: FormDraft, settings: SiteFormSettings): { id: s
     definitions = draft.id ? settings.definitions.map((form) => form.id === id ? definition : form) : [...settings.definitions, definition];
     const found = formProblems(definition, settings.definitions);
     if (found.label) problems.label = found.label;
-    definition.fields.forEach(({ key }, index) => {
-      if (found[key]) problems[draft.fields[index].uid] = found[key];
-    });
+    Object.assign(problems, problemsByRow(found, definition.fields.map(({ key }, index) => ({ place: key, uid: draft.fields[index].uid }))));
   }
-  if (draft.routing === "own" && !draft.addresses.length) problems.addresses = "Add an address, or choose not to send emails.";
-  const route = draft.routing === "default" ? undefined : draft.routing === "own" ? draft.addresses : [];
+  const own = withTyped(draft.addresses, draft.typed);
+  if (draft.routing === "own" && (own.problem || !own.addresses.length)) problems.addresses = own.problem ?? "Add at least one address.";
+  const route = draft.routing === "default" ? undefined : draft.routing === "own" ? own.addresses : [];
   const { default: usual, forms } = settings.recipients;
   // Sending addresses stores them, which replaces any the developer set up elsewhere. So only a real change is sent.
   const recipients = sameAddresses(route, forms[id]) ? undefined : { default: usual, forms: { ...routesWithout(id, settings), ...(route ? { [id]: route } : {}) } };
   return { id, definitions, ...(recipients ? { recipients } : {}), problems };
 }
 
-/** What to save for the usual addresses, or undefined when they're the same. */
+/** What to save for the default recipients, or undefined when they're the same. */
 export function applyAddresses(addresses: string[], { recipients }: SiteFormSettings): { recipients: FormRecipients } | undefined {
   return sameAddresses(addresses, recipients.default) ? undefined : { recipients: { ...recipients, default: addresses } };
 }
@@ -126,10 +134,4 @@ export function addressReach(address: string, members: MembersView | undefined, 
   const access = (member as { access?: { projects: string[]; sites: string[] } }).access;
   if (!access || access.sites.includes(siteSlug)) return "full";
   return access.projects.length ? undefined : "notice";
-}
-
-/** "hello@studio.example and 2 more", or that nobody gets an email. */
-export function addressSummary(addresses: readonly string[]): string {
-  const [first, ...rest] = addresses;
-  return first ? first + (rest.length ? ` and ${rest.length} more` : "") : "Nobody yet";
 }

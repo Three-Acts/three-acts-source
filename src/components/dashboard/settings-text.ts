@@ -1,7 +1,8 @@
 import type { AgencySettingsView } from "@three-acts/authoring/agency";
 import { isEmail, normalizeDomains } from "@three-acts/authoring/agency";
 import { parseTags, serializeTags } from "../../lib/tags";
-import { joinNames, plural } from "./team-text";
+import { plural } from "../../lib/plural";
+import { joinNames } from "./team-text";
 
 /**
  * The agency Settings tab's form as plain values, and the wording around it,

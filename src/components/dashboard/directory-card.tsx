@@ -1,14 +1,23 @@
-import { useState, type DragEventHandler, type MouseEventHandler, type ReactNode } from "react";
-import { GlobeIcon } from "@phosphor-icons/react";
+import { useId, useState, type DragEventHandler, type MouseEventHandler, type ReactNode } from "react";
+import { GlobeIcon, WarningIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { websiteHost } from "../../lib/format";
 import { Avatar, iconButtonVariants, Skeleton, Tooltip } from "../atoms";
 import { DashboardIcon } from "./dashboard-icon";
 import type { DirectoryView } from "./page-header";
 
+/** A site that can't open yet: its card opens the ⋯ menu instead. */
+type BlockedCard = {
+  menuOpen: boolean;
+  onOpenMenu: () => void;
+  /** What's wrong. The card's second line turns orange, with this as its tooltip. */
+  reason?: string;
+};
+
 type DirectoryCardProps = {
   /** The ⋯ menu. */
   menu?: ReactNode;
+  blocked?: BlockedCard;
   drag?: { onDragStart: DragEventHandler<HTMLLIElement>; onDragEnd: () => void };
   detail: string;
   href: string;
@@ -23,10 +32,11 @@ type DirectoryCardProps = {
 
 /** The whole card opens it; the buttons sit above that link. */
 const cardClass = cn(
-  "group/card relative flex overflow-hidden rounded-cms-lg border border-cms-line-strong bg-cms-surface transition-colors hover:border-cms-track",
-  "has-[a[data-card-link]:focus-visible]:outline-2 has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-solid has-[a[data-card-link]:focus-visible]:outline-cms-accent"
+  "group/card relative flex overflow-hidden rounded-cms-lg border border-cms-line-strong bg-cms-surface transition-colors hover:border-cms-track has-data-[popup-open]:border-cms-track",
+  "has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-solid has-[[data-card-link]:focus-visible]:outline-cms-accent"
 );
-
+/** Stretches the card's link or button over the whole card. */
+const stretchClass = "outline-none after:absolute after:inset-0 after:content-['']";
 
 function Thumbnail({ src, large }: { src?: string; large?: boolean }) {
   const [failed, setFailed] = useState(false);
@@ -37,9 +47,36 @@ function Thumbnail({ src, large }: { src?: string; large?: boolean }) {
   );
 }
 
+/** The name and second line of a card that opens its menu. The line is the button, so its tooltip sits under it and works from the keyboard. */
+function BlockedText({ blocked: { menuOpen, onOpenMenu, reason }, detail, name }: { blocked: BlockedCard; detail: string; name: string }) {
+  const id = useId();
+  const button = (
+    <button
+      aria-describedby={reason && `${id}-reason`}
+      aria-expanded={menuOpen}
+      aria-haspopup="menu"
+      aria-labelledby={`${id}-name ${id}-detail`}
+      className={cn("flex max-w-full items-center gap-1 self-start text-ui", reason ? "text-cms-draft" : "text-cms-subtle", stretchClass)}
+      data-card-link=""
+      onClick={onOpenMenu}
+      type="button"
+    >
+      {reason ? <WarningIcon aria-hidden="true" className="shrink-0" size={16} /> : null}
+      <span className="truncate" id={`${id}-detail`}>{detail}</span>
+    </button>
+  );
+  return (
+    <>
+      <span className="truncate text-ui-lg font-semibold text-cms-text" id={`${id}-name`}>{name}</span>
+      {reason ? <Tooltip align="start" content={reason}>{button}</Tooltip> : button}
+      {reason ? <span hidden id={`${id}-reason`}>{reason}</span> : null}
+    </>
+  );
+}
+
 /** A client workspace or a site on the dashboard, as a grid card or a list row. */
 export function DirectoryCard(props: DirectoryCardProps) {
-  const { detail, href, menu, name, onOpen, view } = props;
+  const { blocked, detail, href, menu, name, onOpen, view } = props;
   const drag = props.drag && { draggable: true, ...props.drag };
   const visit = props.kind === "site" && props.siteUrl ? props.siteUrl : undefined;
   const mark = props.kind === "workspace"
@@ -50,10 +87,14 @@ export function DirectoryCard(props: DirectoryCardProps) {
 
   const text = (
     <div className="flex min-w-0 flex-1 flex-col">
-      <a className="truncate text-ui-lg font-semibold text-cms-text outline-none after:absolute after:inset-0 after:content-['']" data-card-link="" draggable={drag ? false : undefined} href={href} onClick={onOpen}>
-        {name}
-      </a>
-      <span className="truncate text-ui text-cms-subtle">{detail}</span>
+      {blocked ? <BlockedText blocked={blocked} detail={detail} name={name} /> : (
+        <>
+          <a className={cn("truncate text-ui-lg font-semibold text-cms-text", stretchClass)} data-card-link="" draggable={drag ? false : undefined} href={href} onClick={onOpen}>
+            {name}
+          </a>
+          <span className="truncate text-ui text-cms-subtle">{detail}</span>
+        </>
+      )}
     </div>
   );
 

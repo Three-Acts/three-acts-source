@@ -28,7 +28,7 @@ test("parse historic configured answers without using live form labels or interp
 test("Forms backup preview maps the answer snapshot and preserves a retired form ID", () => {
   const headers = ["submittedBy", "email", "form", "customFields", "submissionId"];
   const valid = { headers, rows: [{ submittedBy: "Former visitor", email: "person@example.test", form: "custom-retired", customFields: JSON.stringify(snapshot), submissionId: "old" }], rowNumbers: [2] };
-  const setup = submissionImport();
+  const setup = submissionImport("Contact", "contact");
   const target = { ...forms, fields: forms.fields.filter(({ key }) => setup.fieldKeys.includes(key)) };
   const mapping = autoMapColumns(headers, target);
   const preview = previewImport(valid, target, mapping, [], undefined, { checkRow: setup.checkRow });
@@ -38,8 +38,9 @@ test("Forms backup preview maps the answer snapshot and preserves a retired form
   assert.equal(preview.rows[0].submissionId, undefined);
   const invalid = { ...valid, rows: [{ ...valid.rows[0], customFields: "malformed" }] };
   assert.deepEqual(previewImport(invalid, target, mapping).issues.map(({ field }) => field), ["Configured answers"]);
-  assert.equal(submissionImport("New tour", "custom-new-tour").checkRow(preview.rows[0])[0]?.field, "Form");
-  assert.equal(submissionImport("Contact", "contact").checkRow(preview.rows[0])[0]?.field, "Configured answers");
+  const formless = { ...preview.rows[0], form: "" };
+  assert.equal(setup.checkRow(formless)[0]?.field, "Configured answers", "answers can't go into a form that has no questions");
+  assert.deepEqual(submissionImport("New tour", "custom-new-tour").checkRow(formless), []);
 });
 
 const sent = { formLabel: "Job application", fields: [

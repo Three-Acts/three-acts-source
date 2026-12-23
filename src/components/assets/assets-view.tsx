@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEv
 import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CopyIcon, DownloadIcon, FileIcon, FileTextIcon, FilmStripIcon, ImageIcon, UploadIcon, XIcon } from "@phosphor-icons/react";
 import { ApiRequestError } from "@three-acts/sdk";
 import { cn } from "../../lib/class-names";
+import { plural } from "../../lib/plural";
 import { useCmsConnection } from "../../cms/backend-context";
 import { describeCmsError } from "../../cms/errors";
 import { createPrivateMediaClient } from "../../cms/private-media-client";
@@ -60,8 +61,6 @@ const sortOptions: Array<ViewOption<AssetSort>> = [
 function describeUploadError(error: unknown): string {
   return isCmsError(error) && error.code === "unavailable" ? "The connection dropped before it finished." : describeCmsError(error);
 }
-
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /** A file on its way in: a card in the grid until it's an asset, or until a failed one is retried or let go. */
 type PendingUpload = {
