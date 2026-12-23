@@ -152,15 +152,21 @@ export function validateCanonicalUrl(url: string): string | null {
 
 export type PageRoute = PageRouteManifest["routes"][number];
 
-/** Match staticPageMeta then resolveSeo. A page name belongs to the CMS alone. */
+/**
+ * Match staticPageMeta then resolveSeo. A page name belongs to the CMS alone.
+ * The `search*` values come from an earlier version of Source; the website
+ * still falls back to them, so the preview does too.
+ */
 export function pagePreview(values: CmsRecord["values"], template: string, route?: PageRoute) {
-  const title = text(values, "metaTitle") || route?.title || "";
-  const description = text(values, "metaDescription") || route?.description || "";
+  const title = text(values, "metaTitle") || text(values, "searchTitle") || route?.title || "";
+  const description = text(values, "metaDescription") || text(values, "searchDescription") || route?.description || "";
   return {
     title,
     renderedTitle: title ? applyTitleTemplate(template, title) : "",
     description,
     socialTitle: text(values, "ogTitle") || title,
-    socialDescription: text(values, "ogDescription") || description
+    socialDescription: text(values, "ogDescription") || description,
+    /** The page's own share image; empty means the site's default. */
+    image: imageSrc(text(values, "ogImage")) || imageSrc(text(values, "searchImage"))
   };
 }

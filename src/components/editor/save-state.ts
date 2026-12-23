@@ -125,7 +125,8 @@ export function describeStatusIssue(
  */
 export function describeSaveIssue(kind: SaveStateInput["saveIssueKind"], message: string, autosaves: boolean): string {
   const sentence = message.trim().replace(/[.!?]+$/, "");
-  if (!autosaves || kind === "session") return message;
+  if (autosaves && kind === "session") return "Your session ended before this draft was saved. Select Retry to save your changes.";
+  if (!autosaves) return message;
   if (kind === "missing") return "This item was deleted elsewhere. Your edits are still here; save them as a new item.";
   if (kind === "conflict") return `${sentence}. Autosave is paused until you reload.`;
   if (kind === "invalid") return `${sentence}. Your edit is kept here; change the highlighted field to save it.`;

@@ -18,6 +18,8 @@ import { areValuesEqual, selectDraftRecord, selectIsDirty, type BulkIssue, type 
 export type RecordListActions = {
   /** Fetches the collection's records. Returns a cancel function. */
   load: (collectionId: string) => () => void;
+  /** Reads the open collection again after it couldn't be loaded. */
+  retryLoad: () => void;
   loadPage: (offset: number) => void;
   reviewSelection: (expected: CmsRecord[], proceed: () => void) => void;
   setSearch: (search: string) => void;
@@ -80,7 +82,7 @@ export function createRecordListWriter({ store }: Pick<WorkspaceDeps, "store">, 
     setRecords(collectionId, records) {
       if (store.get().collections.activeId !== collectionId) return;
       if (pages && store.get().list.articlePage) return void pages.refresh();
-      store.set((state) => ({ ...state, list: { ...state.list, records } }));
+      store.set((state) => ({ ...state, list: { ...state.list, records, loadError: null } }));
     },
     replaceRecord(collectionId, saved) {
       if (store.get().collections.activeId !== collectionId) return;
@@ -94,6 +96,7 @@ export function createRecordList(deps: WorkspaceDeps, session: RecordSession, wr
   const { store, data, selectors, setError, setNotice, refreshCollections } = deps;
   const noun = (count: number) => recordNoun(activeCollection() ?? { id: "", label: "records" }, count);
   let statusAttempt = 0;
+  let loadRequest = 0;
   const setList = (patch: Partial<RecordListState> | ((list: RecordListState) => Partial<RecordListState>)) =>
     store.set((state) => {
       const changes = typeof patch === "function" ? patch(state.list) : patch;
@@ -105,7 +108,7 @@ export function createRecordList(deps: WorkspaceDeps, session: RecordSession, wr
     if (!session.meta.isCurrentCollection(collectionId)) return;
     store.set((state) => ({
       ...state,
-      list: { ...state.list, records },
+      list: { ...state.list, records, loadError: null },
       collections: { ...state.collections, items: state.collections.items.map((item) => (item.id === collectionId ? { ...item, count: total } : item)) }
     }));
   };
@@ -126,22 +129,33 @@ export function createRecordList(deps: WorkspaceDeps, session: RecordSession, wr
         void pages.read(0);
         return pages.cancel;
       }
-      let active = true;
+      const request = ++loadRequest;
+      const current = () => request === loadRequest;
+      setList({ isLoading: true, loadError: null });
       data
         .listRecords(collectionId)
         .then(({ records }) => {
-          if (active) writer.setRecords(collectionId, records);
+          if (current()) writer.setRecords(collectionId, records);
         })
         .catch((error) => {
-          if (active && inboxRefused(collectionId, error)) return store.set(removeInbox);
-          if (active) setError(describeCmsError(error));
+          if (!current()) return;
+          if (inboxRefused(collectionId, error)) return store.set(removeInbox);
+          // Rows left from before would read as this collection's records.
+          setList({
+            records: [], loadError: describeCmsError(error) || "Check your connection and try again.",
+            selectionMode: false, selectedIds: new Set(), isImportOpen: false
+          });
         })
         .finally(() => {
-          if (active) setList({ isLoading: false });
+          if (current()) setList({ isLoading: false });
         });
       return () => {
-        active = false;
+        if (current()) loadRequest += 1;
       };
+    },
+
+    retryLoad() {
+      actions.load(store.get().collections.activeId);
     },
 
     loadPage: (offset) => void paging()?.read(offset),

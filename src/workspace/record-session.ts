@@ -28,7 +28,7 @@ import {
   serializeVideoValue
 } from "../cms/types";
 import { rememberAssetMeta } from "../components/atoms/asset-meta";
-import { getImageDimensions } from "../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../lib/image-dimensions";
 import { mergeRecordResponse } from "../lib/merge-record-response";
 import { canCreate, createDefaultsFor, hasPublishWorkflow, isEditable } from "../lib/records";
 import { invalidateReferenceLabels } from "../hooks/use-reference-labels";
@@ -131,6 +131,11 @@ export type RecordSessionActions = {
   uploadAsset: (field: UploadableField, file: File) => Promise<void>;
   uploadGallery: (field: ImageGalleryField, files: File[]) => Promise<void>;
   uploadGalleryItem: (field: ImageGalleryField, index: number, file: File) => Promise<void>;
+  /**
+   * An upload a control applies itself (inside a list or group): busy, waited
+   * for and reported like the others. `work` resolves false if it couldn't add the file.
+   */
+  trackUpload: (fieldKey: string, fileLabel: string, work: () => Promise<boolean>) => Promise<void>;
   /** Clears the session after its record was deleted or its collection changed. */
   reset: () => void;
 };
@@ -649,7 +654,8 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       }
       const conflict = isCmsError(error) && error.code === "conflict";
       if (isCurrentTarget(target)) {
-        if (options.asStatusAction && !conflict) {
+        // A deleted item has nothing saved: it takes the save path, which keeps the edits.
+        if (options.asStatusAction && !conflict && !(isCmsError(error) && error.code === "not_found")) {
           setSession({ statusIssue: { action: options.asStatusAction, message: describeCmsError(error), fields: fieldsOfError(collection, error) } });
         } else {
           const outcome = outcomeOf(error);
@@ -1161,7 +1167,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
         // Copies are new drafts with distinct unique identifiers; never re-use
         // a live slug or an operational unique field from the original item.
         // A page alone cannot prove that a copy slug is free.
-        const existing = state.list.articlePage ? (await data.listRecords(collectionId)).records : state.list.records;
+        const existing = state.list.articlePage || state.list.loadError ? (await data.listRecords(collectionId)).records : state.list.records;
         if (generation !== viewGeneration || !meta.isCurrentCollection(collectionId)) return;
         for (const field of collection.fields) {
           if (field.type === "slug" && field.unique !== false) {
@@ -1199,6 +1205,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const collection = activeCollection();
       if (!collection || !selectDraftRecord(store.get())) return;
       await runUpload(field.key, `"${file.name}"`, async () => {
+        if (field.type === "image") await assertShowableImage(file);
         const [result, dimensions] = await Promise.all([
           storage.uploadAsset(collection.id, field.key, file),
           field.type === "image" ? getImageDimensions(file) : Promise.resolve(null)
@@ -1250,6 +1257,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       await runUpload(field.key, filesToUpload.length === 1 ? `"${filesToUpload[0].name}"` : `${filesToUpload.length} images`, async () => {
         const outcomes = await Promise.allSettled(
           filesToUpload.map(async (file): Promise<ImageValue> => {
+            await assertShowableImage(file);
             const [result, dimensions] = await Promise.all([storage.uploadAsset(collection.id, field.key, file), getImageDimensions(file)]);
             rememberAssetMeta(result.url, { fileName: result.fileName, size: result.size });
             return { src: result.url, fileName: result.fileName, size: result.size, ...(dimensions ? { width: dimensions.width, height: dimensions.height } : {}) };
@@ -1257,12 +1265,14 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
         );
         const succeeded = outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
         const failedCount = outcomes.length - succeeded.length;
+        const reason = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected")?.reason;
         if (failedCount > 0 || skippedCount > 0) {
           const rejectedCount = failedCount + skippedCount;
           failure =
             succeeded.length === 0
               ? `Unable to add ${rejectedCount} file${rejectedCount === 1 ? "" : "s"}.`
               : `Unable to add ${rejectedCount} of ${files.length} files — kept the rest.`;
+          if (reason) failure = `${failure} ${describeCmsError(reason)}`;
         }
         if (succeeded.length === 0) return null;
         return (current) => ({ ...current.values, [field.key]: serializeImageGallery([...parseImageGallery(current.values[field.key]), ...succeeded]) });
@@ -1274,6 +1284,16 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
      * Replaces one gallery item, keeping its alt text. The gallery may change
      * while the file uploads, so the image is found again by its file.
      */
+    async trackUpload(fieldKey, fileLabel, work) {
+      await runUpload(fieldKey, fileLabel, async (target) => {
+        if (await work()) return null;
+        // Left the record: runUpload says so. Still on it: the list changed or was reopened.
+        if (!meta.isCurrentRecord(target.collectionId, target.recordId)) return () => null;
+        setError(`${fileLabel} finished uploading but was not added. Upload it again.`);
+        return null;
+      });
+    },
+
     async uploadGalleryItem(field, index, file) {
       const collection = activeCollection();
       const draft = selectDraftRecord(store.get());
@@ -1281,6 +1301,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       if (!collection || !original) return;
       let removed = false;
       await runUpload(field.key, `"${file.name}"`, async () => {
+        await assertShowableImage(file);
         const [result, dimensions] = await Promise.all([storage.uploadAsset(collection.id, field.key, file), getImageDimensions(file)]);
         rememberAssetMeta(result.url, { fileName: result.fileName, size: result.size });
         return (current) => {

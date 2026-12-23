@@ -4,12 +4,13 @@ import { ApiRequestError } from "@three-acts/sdk";
 import { cn } from "../../lib/class-names";
 import { plural } from "../../lib/plural";
 import { useCmsConnection } from "../../cms/backend-context";
-import { describeCmsError } from "../../cms/errors";
+import { canRetry, describeCmsError, describeUploadError } from "../../cms/errors";
 import { createPrivateMediaClient } from "../../cms/private-media-client";
-import { assetFileUrls, isCmsError } from "../../cms/types";
+import { assetFileUrls } from "../../cms/types";
 import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
 import { assetEdits, type AssetEdit } from "./asset-edits";
 import { prepareLibraryFile } from "./asset-uploads";
+import { onLibraryUpload, reportFromClosedSite, trackLibraryUpload, uploadScreen } from "./library-uploads";
 import { Bar, BareIconButton, Button, Checkbox, ConfirmDialog, DetailList, DetailRow, focusRing, FormField, iconButtonVariants, Input, NavItem, ScrollArea, Section, Select, Tooltip, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import * as SitePanel from "../site/site-panel";
@@ -18,6 +19,7 @@ import { RecordResultCount, ViewOptions, type ViewOption } from "../workspace/re
 import {
   ACCEPTED_ASSET_SUMMARY,
   ACCEPTED_ASSET_TYPES,
+  assetFileProblem,
   assetKindOf,
   assetMeta,
   detailsMeta,
@@ -32,6 +34,7 @@ import {
   type AssetKind,
   type AssetSort
 } from "./asset-files";
+import { copyText } from "../../lib/copy-text";
 import { AssetUsage, type OpenAssetUse } from "./asset-usage";
 import { describeUses } from "./asset-uses";
 import { PrivateAssetsView } from "./private-assets-view";
@@ -57,11 +60,6 @@ const sortOptions: Array<ViewOption<AssetSort>> = [
   { label: "Largest first", value: "size-desc" }
 ];
 
-/** A dropped connection reads as one; anything else is the API's own reason. */
-function describeUploadError(error: unknown): string {
-  return isCmsError(error) && error.code === "unavailable" ? "The connection dropped before it finished." : describeCmsError(error);
-}
-
 /** A file on its way in: a card in the grid until it's an asset, or until a failed one is retried or let go. */
 type PendingUpload = {
   key: string;
@@ -77,7 +75,7 @@ type PendingUpload = {
  * button or drop, and the open asset's details beside the grid.
  */
 export function AssetsView({ collection, initialRecordId, onOpenRecord }: { collection: CmsCollectionSummary; initialRecordId?: string; onOpenRecord: OpenAssetUse }) {
-  const { apiFetch, backend } = useCmsConnection();
+  const { apiFetch, backend, site } = useCmsConnection();
   const { data } = backend;
   const edits = useMemo(() => assetEdits(data, collection.id), [data, collection.id]);
   const changes = useSyncExternalStore(edits.subscribe, edits.snapshot, edits.snapshot);
@@ -103,13 +101,23 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
   const fileInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
 
+  // Files that arrived while this view was open, including ones an earlier visit started.
+  const arrived = useRef(new Map<string, CmsRecord>());
+  useEffect(() => onLibraryUpload<CmsRecord>(data, (record) => {
+    arrived.current.set(record.id, record);
+    setRecords((current) => current && [record, ...current.filter(({ id }) => id !== record.id)]);
+  }), [data]);
+
   useEffect(() => {
     let active = true;
     data.listRecords(collection.id)
       .then(({ records: loaded }) => {
         if (!active) return;
-        edits.refresh(loaded);
-        setRecords(loaded);
+        // A list read before a file landed doesn't have it yet.
+        const listed = new Set(loaded.map(({ id }) => id));
+        const all = [...[...arrived.current.values()].filter(({ id }) => !listed.has(id)).reverse(), ...loaded];
+        edits.refresh(all);
+        setRecords(all);
       })
       .catch((error: unknown) => {
         if (active) setLoadError(describeCmsError(error));
@@ -159,14 +167,20 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
       const names = refused.length === 1 ? `${refused[0].name} wasn’t` : `${refused[0].name} and ${plural(refused.length - 1, "other")} weren’t`;
       toast.push({ tone: "warning", emphasis: "tinted", title: "That file type isn’t accepted here.", description: `${names} uploaded. Use ${ACCEPTED_ASSET_SUMMARY}.`, duration: 8000 });
     }
-    if (accepted.length === 0) return;
+    const unsendable = accepted.flatMap((file) => assetFileProblem(file) ?? []);
+    if (unsendable.length > 0) {
+      toast.push({ tone: "warning", emphasis: "tinted", title: unsendable.length === 1 ? "That file wasn’t uploaded." : `${unsendable.length} files weren’t uploaded.`, description: unsendable.join(" "), duration: 8000 });
+    }
+    const sendable = accepted.filter((file) => !assetFileProblem(file));
+    if (sendable.length === 0) return;
 
-    await send(accepted.map((file) => ({
+    await send(sendable.map((file) => ({
       key: crypto.randomUUID(), file, failed: false, create: prepareLibraryFile(backend, collection.id, file).create
     })));
   }
 
   async function send(batch: PendingUpload[]) {
+    const sender = uploadScreen();
     setPending((current) => [...batch, ...current]);
     const progress = (done: number) => ({
       tone: "loading" as const,
@@ -179,8 +193,8 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
 
     await Promise.all(batch.map(async (item) => {
       try {
-        const record = await item.create();
-        setRecords((current) => [record, ...(current ?? []).filter(({ id }) => id !== record.id)]);
+        // The open view adds the record (onLibraryUpload), even if it isn't this one.
+        await trackLibraryUpload(data, item.create);
         setPending((current) => current.filter(({ key }) => key !== item.key));
       } catch (error) {
         failures.push({ upload: item, error });
@@ -196,26 +210,37 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
       return;
     }
     const uploaded = batch.length - failures.length;
+    const failedNames = failures.length === 1 ? failures[0].upload.file.name : plural(failures.length, "file");
+    const siteName = site?.name ?? "the other site";
+    if (reportFromClosedSite(sender, {
+      title: `${failedNames} didn’t upload to ${siteName}`,
+      description: describeUploadError(failures[0].error),
+      elsewhere: `Open ${siteName} to upload ${failures.length === 1 ? "it" : "them"} again.`
+    })) return;
+    const retryable = failures.filter(({ error }) => canRetry(error));
+    const retryKeys = new Set(retryable.map(({ upload: item }) => item.key));
     const failedKeys = new Set(failures.map(({ upload: item }) => item.key));
     const letGo = () => setPending((current) => current.filter(({ key }) => !failedKeys.has(key)));
     let retried = false;
     const retry = {
-      label: failures.length === 1 ? "Try again" : `Retry ${plural(failures.length, "file")}`,
+      label: retryable.length === 1 ? "Try again" : `Retry ${plural(retryable.length, "file")}`,
       onClick: () => {
         if (retried) return;
         retried = true;
         toast.dismiss(toastId);
-        void send(failures.map(({ upload: item }) => ({ ...item, key: crypto.randomUUID(), failed: false })));
+        // Refused files can't be sent again, so their cards go.
+        letGo();
+        void send(retryable.map(({ upload: item }) => ({ ...item, key: crypto.randomUUID(), failed: false })));
       }
     };
     // Keep a keyboard path next to the file, independent of toast focus.
-    setPending((current) => current.map((item) => failedKeys.has(item.key) ? { ...item, retry } : item));
+    setPending((current) => current.map((item) => retryKeys.has(item.key) ? { ...item, retry } : item));
     toast.update(toastId, {
       tone: "error",
       emphasis: "tinted",
-      title: failures.length === 1 ? `${failures[0].upload.file.name} didn’t upload` : `${plural(failures.length, "file")} didn’t upload`,
+      title: `${failedNames} didn’t upload`,
       description: `${describeUploadError(failures[0].error)}${uploaded > 0 ? ` The other ${plural(uploaded, "file")} ${uploaded === 1 ? "is" : "are"} uploaded.` : ""}`,
-      actions: [retry],
+      actions: retryable.length ? [retry] : undefined,
       onClose: letGo
     });
   }
@@ -254,6 +279,11 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
   function replace(asset: Asset, file: File, usedIn: number) {
     if (!isAcceptedAssetFile(file)) {
       toast.push({ tone: "warning", emphasis: "tinted", title: "That file type isn’t accepted here.", description: `${file.name} wasn’t uploaded. Use ${ACCEPTED_ASSET_SUMMARY}.`, duration: 8000 });
+      return;
+    }
+    const problem = assetFileProblem(file);
+    if (problem) {
+      toast.push({ tone: "warning", emphasis: "tinted", title: "That file wasn’t uploaded.", description: problem, duration: 8000 });
       return;
     }
     void edits.save(asset.record, {}, {
@@ -299,6 +329,7 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
     }
     const deleted = new Set(targets.filter((_, index) => results[index].status === "fulfilled").map(({ id }) => id));
     edits.forget(deleted);
+    for (const id of deleted) arrived.current.delete(id);
     setRecords((current) => current?.filter(({ id }) => !deleted.has(id)) ?? current);
     setOpenId((current) => current && deleted.has(current) ? null : current);
     const failed = targets.filter(({ id }) => !deleted.has(id));
@@ -374,7 +405,7 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
         <ul aria-label={title} className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 p-4">
           {selected ? null : shownPending.map((item) => <PendingCard item={item} key={item.key} />)}
           {shown.map((asset) => (
-            <li className="group/asset relative" key={asset.id}>
+            <li className="group/asset relative" data-asset-id={asset.id} key={asset.id}>
               <AssetCard
                 asset={asset}
                 current={!selected && asset.id === openId}
@@ -480,7 +511,11 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
           asset={open}
           edit={changes.get(open.id)}
           key={open.id}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            const tile = document.querySelector<HTMLElement>(`[data-asset-id="${CSS.escape(open.id)}"] button`);
+            setOpenId(null);
+            requestAnimationFrame(() => tile?.focus());
+          }}
           onDelete={() => setDeleting([open])}
           onDiscard={() => void discard(open.id)}
           onOpenRecord={onOpenRecord}
@@ -655,8 +690,10 @@ function AssetDetails({ asset, onOpenRecord, edit, removing, onClose, onDelete, 
               <BareIconButton
                 aria-label="Copy link"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(new URL(asset.url, window.location.href).toString())
-                    .then(() => toast.push({ tone: "success", title: "Link copied", duration: 2500 }));
+                  const link = new URL(asset.url, window.location.href).toString();
+                  void copyText(link).then((copied) => toast.push(copied
+                    ? { tone: "success", title: "Link copied", duration: 2500 }
+                    : { tone: "error", title: "Couldn’t copy the link", description: "Open the file in a new tab and copy its address." }));
                 }}
               >
                 <CopyIcon aria-hidden="true" size={13} />

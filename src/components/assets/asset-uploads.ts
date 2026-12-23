@@ -1,5 +1,5 @@
 import type { CmsBackend, CmsRecord } from "../../cms/types";
-import { getImageDimensions } from "../../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../../lib/image-dimensions";
 import { mediaTypeOf } from "./asset-files";
 
 // Keep retries within the API's 24-hour hold, allowing time to commit.
@@ -12,6 +12,7 @@ export function prepareLibraryFile({ data, storage }: Pick<CmsBackend, "data" | 
   async function prepare() {
     if (receipt && Date.now() - started < RETRY_WINDOW_MS) return receipt;
     started = Date.now();
+    if (file.type.startsWith("image/")) await assertShowableImage(file);
     const [result, dimensions] = await Promise.all([
       storage.uploadAsset(collection, "file", file), getImageDimensions(file)
     ]);

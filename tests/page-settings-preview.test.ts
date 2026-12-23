@@ -25,7 +25,7 @@ test("the search preview follows Web's head even with distinct internal search a
   };
   assert.deepEqual(pagePreview(values, template, route), {
     title: "The studio", renderedTitle: "The studio · Studio", description: "Our work.",
-    socialTitle: "For sharing", socialDescription: "Shared story."
+    socialTitle: "For sharing", socialDescription: "Shared story.", image: ""
   });
   assert.equal(values.searchTitle, "Unused override");
 });
@@ -34,10 +34,21 @@ test("empty meta fields use route defaults, share the raw title and never substi
   const values = { pageName: "Internal", metaTitle: "", metaDescription: "" };
   assert.deepEqual(pagePreview(values, template, route), {
     title: "About", renderedTitle: "About · Studio", description: "Meet our team.",
-    socialTitle: "About", socialDescription: "Meet our team."
+    socialTitle: "About", socialDescription: "Meet our team.", image: ""
   });
   assert.equal(pagePreview(values, template).renderedTitle, "");
   assert.equal(pagePreview(values, "", route).renderedTitle, "About");
   const settings = readSiteDefaults({ values: { titleTemplate: template } } as CmsRecord);
   assert.equal(settings.titleTemplate, template);
+});
+
+test("values an earlier version saved are previewed with the website’s fallback order", () => {
+  const image = (src: string) => JSON.stringify({ src, alt: "" });
+  const old = { searchTitle: "Old title", searchDescription: "Old words.", searchImage: image("https://x.test/old.jpg") };
+  assert.deepEqual(pagePreview(old, template, route), {
+    title: "Old title", renderedTitle: "Old title · Studio", description: "Old words.",
+    socialTitle: "Old title", socialDescription: "Old words.", image: "https://x.test/old.jpg"
+  });
+  const newer = pagePreview({ ...old, metaTitle: "New", metaDescription: "New words.", ogImage: image("https://x.test/new.jpg") }, template, route);
+  assert.deepEqual([newer.title, newer.description, newer.image], ["New", "New words.", "https://x.test/new.jpg"]);
 });

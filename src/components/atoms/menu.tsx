@@ -24,11 +24,12 @@ type MenuPopupProps = Omit<ComponentPropsWithoutRef<typeof Menu.Popup>, "classNa
  * The menu surface (Figma Menu): portal, positioner and a popup with 4px padding.
  * Fill it with `MenuItem`, `MenuSeparator`, radio items or `MenuItems`.
  */
-export function MenuPopup({ align = "end", anchor, children, className, collisionPadding, sideOffset = 4, ...props }: MenuPopupProps) {
+export function MenuPopup({ align = "end", anchor, children, className, collisionPadding = 8, sideOffset = 4, ...props }: MenuPopupProps) {
   return (
     <Menu.Portal>
       <Menu.Positioner align={align} anchor={anchor} className="z-60 outline-none" collisionPadding={collisionPadding} sideOffset={sideOffset}>
-        <Menu.Popup className={cn(popupClass, "p-1 text-ui", className)} {...props}>
+        {/* No taller than the room beside the trigger: a long menu scrolls inside. */}
+        <Menu.Popup className={cn(popupClass, "max-h-(--available-height) overflow-y-auto overscroll-contain p-1 text-ui", className)} {...props}>
           {children}
         </Menu.Popup>
       </Menu.Positioner>

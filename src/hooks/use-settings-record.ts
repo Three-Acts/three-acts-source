@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useCmsBackend } from "../cms/backend-context";
-import { describeCmsError } from "../cms/errors";
+import { describeCmsError, describeUploadError } from "../cms/errors";
 import type {
   AssetField,
   CmsCollectionSummary,
@@ -16,9 +16,10 @@ import type {
 } from "../cms/types";
 import { isCmsError, parseImageGallery, parseImageValue, parseLinkValue, replaceGalleryItem, serializeFileValue, serializeImageGallery, serializeImageValue, serializeLinkValue, serializeVideoValue } from "../cms/types";
 import { rememberAssetMeta, useToast } from "../components/atoms";
-import { getImageDimensions } from "../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../lib/image-dimensions";
 import { mergeRecordResponse } from "../lib/merge-record-response";
 import { isUnsaved, valuesToCreate } from "../lib/unsaved-record";
+import { useReportSaving } from "../workspace/navigation";
 
 type UseSettingsRecordOptions = {
   collection: CmsCollectionSummary;
@@ -64,6 +65,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   const [draft, setDraft] = useState<CmsRecord | null>(null);
   const [lastSaved, setLastSaved] = useState<CmsRecord | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  useReportSaving(isSaving);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   /** The last save lost an optimistic-concurrency race; `discard` recovers. */
   const [hasConflict, setHasConflict] = useState(false);
@@ -154,10 +156,10 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   });
 
   const reportError = useCallback(
-    (error: unknown, title = "Something went wrong") => {
+    (error: unknown, title = "Something went wrong", describe = describeCmsError) => {
       // Base UI's toast `add` flushes synchronously; defer it so it never runs
       // inside a React render/effect phase.
-      const description = describeCmsError(error);
+      const description = describe(error);
       // Failures stay until dismissed: tinted, like every error toast.
       window.setTimeout(() => toast.push({ tone: "error", emphasis: "tinted", title, description }), 0);
     },
@@ -180,7 +182,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   useEffect(() => () => onDirtyChangeRef.current(false), []);
 
   useEffect(() => {
-    if (!isDirty) {
+    if (!isDirty && uploadingField === null) {
       return;
     }
 
@@ -191,7 +193,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty]);
+  }, [isDirty, uploadingField]);
 
   /** Replaces both the draft and the saved snapshot (fresh load, create, or reload). */
   const load = useCallback((record: CmsRecord | null) => {
@@ -315,6 +317,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
     const request = beginUpload(field.key, draft.id);
 
     try {
+      if (field.type === "image") await assertShowableImage(file);
       const [result, dimensions] = await Promise.all([
         storage.uploadAsset(collection.id, field.key, file),
         field.type === "image" ? getImageDimensions(file) : Promise.resolve(null)
@@ -347,13 +350,14 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
         return { ...current, values: { ...current.values, [field.key]: nextValue } };
       });
     } catch (error) {
-      if (isCurrentUpload(request)) reportError(error, "Upload failed");
+      if (isCurrentUpload(request)) reportError(error, "Upload failed", describeUploadError);
     } finally {
       finishUpload(request);
     }
   }
 
   async function uploadImage(field: ImageGalleryField, file: File): Promise<ImageValue> {
+    await assertShowableImage(file);
     const [result, dimensions] = await Promise.all([storage.uploadAsset(collection.id, field.key, file), getImageDimensions(file)]);
     rememberAssetMeta(result.url, { fileName: result.fileName, size: result.size });
     return {
@@ -419,7 +423,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
         return next ? { ...record, values: { ...record.values, [field.key]: serializeImageGallery(next) } } : record;
       });
     } catch (error) {
-      if (isCurrentUpload(request)) reportError(error, "Upload failed");
+      if (isCurrentUpload(request)) reportError(error, "Upload failed", describeUploadError);
     } finally {
       finishUpload(request);
     }

@@ -5,6 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { normalizeDomainName } from "@three-acts/authoring/cms";
 import { useCmsConnection } from "../../cms/backend-context";
+import { describeServiceError } from "../../cms/errors";
 import type { CmsPublishingAdapter, PublishingEnvironment, PublishTarget, SiteDomain, SitePublishing } from "../../cms/types";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
 import { cn } from "../../lib/class-names";
@@ -15,7 +16,6 @@ import { Button, ConfirmDialog, eyebrowClass, IconButton, Input, ScrollArea, Sel
 import { SettingsHeader } from "../editor/settings-header";
 
 const labels = { staging: "Staging", production: "Production" };
-const message = (error: unknown) => error instanceof Error ? error.message : "Refresh and try again.";
 type Change = { kind: "branch" | "primary" | "remove" | "retire"; value: string; version: string };
 type Update = (target: PublishTarget, save: () => Promise<SitePublishing>, title: string) => Promise<boolean>;
 
@@ -27,6 +27,8 @@ export function PublishingSettings() {
   const [reload, setReload] = useState(0);
   const disabled = Boolean(busy || running);
   const mock = name === "mock";
+  // The last refusal stays on screen until a later change goes through.
+  const refusal = useRef<string | null>(null);
 
   // A site can stay open while its projects are changed in Vercel.
   useEffect(() => {
@@ -68,9 +70,11 @@ export function PublishingSettings() {
       } else {
         toast.push({ tone: "success", title, duration: 4000 });
       }
+      if (refusal.current) toast.dismiss(refusal.current);
+      refusal.current = null;
       return true;
     } catch (error) {
-      toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: message(error) });
+      refusal.current = toast.push({ tone: "error", emphasis: "tinted", title: "Couldn’t confirm the change", description: describeServiceError(error) });
       // A provider may have completed part of a redirect change. Re-read without replaying it.
       await refresh();
       return false;
@@ -169,7 +173,7 @@ function EnvironmentSection({ busy, disabled, info, mock, publishing, reload, ta
     try {
       name = normalizeDomainName(input);
     } catch (error) {
-      setError(input.toLowerCase().includes(".vercel.app") ? "Vercel provides that address. Enter a domain you own." : message(error));
+      setError(input.toLowerCase().includes(".vercel.app") ? "Vercel provides that address. Enter a domain you own." : describeServiceError(error));
       return;
     }
     if (await update(target, () => publishing.addDomain(name, scope), `Added ${name} to ${label}`)) {
@@ -330,7 +334,7 @@ function EnvironmentSection({ busy, disabled, info, mock, publishing, reload, ta
                   {domain.status === "valid" && <p className="m-0 mt-0.5 truncate text-cms-muted">{domainNote(domain)}</p>}
                 </div>
                 {domain.status === "valid" ? (
-                  <a className="inline-flex items-center gap-1.5 text-cms-success hover:underline" href={`https://${domain.name}`} rel="noopener noreferrer" target="_blank" aria-label={`Open ${domain.name} in a new tab`}>
+                  <a className="inline-flex items-center gap-1.5 text-cms-success hover:underline" href={`https://${domain.name}`} rel="noopener noreferrer" target="_blank" aria-label={`Verified: open ${domain.name} in a new tab`}>
                     <CheckCircleIcon aria-hidden="true" size={13} />Verified<ArrowSquareOutIcon aria-hidden="true" size={13} />
                   </a>
                 ) : <>
@@ -392,7 +396,7 @@ function BranchPicker({ disabled, onSelect, project, publishing, target }: {
     let live = true;
     publishing.branches(target).then(
       (names) => { if (live) setBranches(names); },
-      (error) => { if (live) setError(message(error)); }
+      (error) => { if (live) setError(describeServiceError(error)); }
     );
     return () => { live = false; };
   }, [publishing, target]);

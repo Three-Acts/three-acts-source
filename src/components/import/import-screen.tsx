@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, FileTextIcon, ProhibitIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { CmsCollectionSummary, CmsField, CmsRecord, CmsRecordValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
-import { readCsvRecords, tableFromRecords, type CsvRecords } from "../../lib/csv";
+import { decodeCsv, readCsvRecords, tableFromRecords, UNREADABLE, unsplitHeader, withoutFormulaGuards, type CsvRecords } from "../../lib/csv";
 import { readSubmissionBackup } from "../../lib/submission-backup";
 import { supportsTransfer, transferLabel, type ReferenceTransfer } from "../../lib/reference-transfer";
 import { ReferenceTransferPanel } from "./reference-transfer";
@@ -117,7 +117,7 @@ function displayValue(value: CmsRecordValue): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
-type ToastKey = "file" | "format" | "extra-cells" | "untitled" | "problems" | "failed";
+type ToastKey = "file" | "format" | "extra-cells" | "unreadable" | "untitled" | "problems" | "failed";
 
 /**
  * Toasts the screen owns, one per kind of message: pushing a kind again
@@ -211,6 +211,16 @@ export function ImportScreen({
   const [rowIndex, setRowIndex] = useState(0);
   const [isImporting, setIsImporting] = useState(false);
   const fileRead = useRef(0);
+  // The control that opened this screen is gone, and on closing it comes back.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-toolbar-action="import"]')?.focus();
+      });
+    };
+  }, []);
   const importInFlight = useRef(false);
   const fields = useMemo(() => importableFields(collection), [collection]);
   const publishable = hasPublishWorkflow(collection);
@@ -356,7 +366,7 @@ export function ImportScreen({
     };
     reader.onload = () => {
       if (fileRead.current !== readId) return;
-      const text = String(reader.result ?? "");
+      const text = decodeCsv(reader.result as ArrayBuffer);
       const parsed = readCsvRecords(text);
       let decoded: CsvRecords | null = null;
       try {
@@ -369,19 +379,27 @@ export function ImportScreen({
         toasts.notify("file", { tone: "error", emphasis: "tinted", title: "That file has no columns", description: `“${file.name}” is empty. Choose a CSV with a row of values.` });
         return;
       }
-      toasts.clear("file", "problems", "failed", "untitled", "extra-cells");
+      if (unsplitHeader(parsed)) {
+        toasts.notify("file", { tone: "error", emphasis: "tinted", title: "The columns couldn’t be told apart", description: `Save “${file.name}” as CSV, with commas between the columns, then choose it again.` });
+        return;
+      }
+      toasts.clear("file", "problems", "failed", "untitled", "extra-cells", "unreadable");
+      if (text.includes(UNREADABLE)) {
+        toasts.notify("unreadable", { tone: "warning", title: "Some letters couldn’t be read", description: `They show as ${UNREADABLE} in the preview. Correct them in the file, or after importing.` });
+      }
       originalFile.current = restoring ? text : "";
       setBackup(Boolean(decoded));
       setTransfer(undefined);
-      setRecords(decoded ?? parsed);
+      const read = decoded ?? withoutFormulaGuards(parsed);
+      setRecords(read);
       // Start from the likelier answer; the editor confirms it on the next step.
-      setHeaderChoice(decoded || guessHeaderRow(parsed.records, collection).isHeader ? "yes" : "no");
+      setHeaderChoice(decoded || guessHeaderRow(read.records, collection).isHeader ? "yes" : "no");
       setMapping(decoded ? autoMapColumns(decoded.records[0], source) : {});
       setSkipped(new Set());
       setRowIndex(0);
       setStep(decoded ? "map" : "header");
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
   }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -457,7 +475,7 @@ export function ImportScreen({
         </div>
       }
       render={<header />}
-      start={<h2 className="m-0 min-w-0 truncate text-ui-lg font-semibold text-cms-text">{title}</h2>}
+      start={<h1 className="m-0 min-w-0 truncate rounded-cms-sm text-ui-lg font-semibold text-cms-text outline-none focus-visible:ring-2 focus-visible:ring-cms-accent" ref={heading} tabIndex={-1}>{title}</h1>}
     />
   );
 
@@ -626,7 +644,7 @@ export function ImportScreen({
           <Bar
             end={backup ? replaceFile : <Button disabled={isImporting || mappedCount === 0} onClick={() => setMapping(clearMapping(collection))} variant="ghost">Clear all</Button>}
             render={<header />}
-            start={<h3 className="m-0 text-ui font-semibold" id={`${id}-mapping`}>{backup ? "Backup fields" : "Field mapping"}</h3>}
+            start={<h2 className="m-0 text-ui font-semibold" id={`${id}-mapping`}>{backup ? "Backup fields" : "Field mapping"}</h2>}
           />
           <ScrollArea className="flex min-h-0 flex-1 flex-col" viewportClassName="min-h-0 flex-1">
             {supportsTransfer(fields) ? (
@@ -705,7 +723,7 @@ export function ImportScreen({
               </div>
             }
             render={<header />}
-            start={<h3 className="m-0 text-ui font-semibold" id={`${id}-row`}>Row preview</h3>}
+            start={<h2 className="m-0 text-ui font-semibold" id={`${id}-row`}>Row preview</h2>}
           />
           <ScrollArea className="flex min-h-0 flex-1 flex-col" viewportClassName="min-h-0 flex-1">
             <dl className={cn("m-0", isSkipped && "opacity-50")}>

@@ -15,8 +15,9 @@ const TABLE_LABELS = { Discounts: "Discount codes", Categories: "Product categor
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * @param {{ cms: string }} env `cms` is the site's address in the CMS, e.g.
- *   http://localhost:5194/workspaces/default/main.
+ * @param {{ cms: string, mock: string }} env `cms` is the site's address in the CMS, e.g.
+ *   http://localhost:5194/workspaces/default/main. `mock` is a second Source
+ *   running on its sample data.
  */
 export function cmsHelpers(env) {
   const siteNav = (page) => page.getByRole("navigation", { name: "Site", exact: true });
@@ -38,6 +39,21 @@ export function cmsHelpers(env) {
     await siteNav(page).waitFor({ timeout: 60000 });
     const token = await page.evaluate(() => JSON.parse(localStorage.getItem("three-acts:cms-session:v1")).session.token);
     return { token, headers: { Authorization: `Bearer ${token}` } };
+  }
+
+  /**
+   * The in-memory sample agency (`VITE_CMS_BACKEND` unset), for the dashboard
+   * and builder workflows the single-site stack can't reach. Each browser
+   * context starts from the sample again. Any password signs in.
+   */
+  async function signInMock(page, path = "/workspaces", email = "cameron@studio.example") {
+    await page.goto(new URL(path, env.mock).toString());
+    const emailBox = page.getByRole("textbox", { name: "Email", exact: true });
+    await emailBox.waitFor({ timeout: 60000 });
+    await emailBox.fill(email);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill("audit-local");
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await emailBox.waitFor({ state: "detached", timeout: 60000 });
   }
 
   /** Opens one of the site's sections: "CMS", "Pages", "Assets", "Forms", "Ecommerce", "People" or "Settings". */
@@ -92,5 +108,5 @@ export function cmsHelpers(env) {
     }));
   }
 
-  return { signIn, openSection, openCollection, toast, toastButton, stubPublishing };
+  return { signIn, signInMock, openSection, openCollection, toast, toastButton, stubPublishing };
 }

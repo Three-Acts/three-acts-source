@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
 import type { SiteFeature } from "@three-acts/sdk";
 import type { AuthUser } from "@three-acts/sdk/auth";
@@ -54,9 +54,10 @@ import { TeamTab } from "./team-tab";
 import { WorkspaceMembersTab } from "./workspace-members-tab";
 import { WorkspaceSettingsTab } from "./workspace-settings-tab";
 import { plural } from "../lib/plural";
+import { LazyArea, retryLazy } from "../components/atoms/lazy-area";
 
 // Settings uses the editor's field controls, so it loads with them rather than with the first screen.
-const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
+const AgencySettingsTab = retryLazy(() => import("./agency-settings-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
 export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true; manageCollections?: boolean } };
@@ -189,15 +190,17 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     }
     if (shownNotice.current === notice) return;
     shownNotice.current = notice;
+    // Whoever runs the agency has nobody above them to ask.
+    const ask = canCreateWorkspace ? "" : " Ask your agency admin if you need it.";
     toast.push(typeof notice === "object"
       ? { tone: "success", title: `You’ve joined ${notice.joined}` }
       : notice === "workspace-unavailable"
-        ? { tone: "warning", emphasis: "tinted", title: "That workspace isn’t available", description: "It may have been deleted, or you no longer have access. Ask your agency admin if you need it." }
+        ? { tone: "warning", emphasis: "tinted", title: "That workspace isn’t available", description: `It may have been deleted, or you no longer have access.${ask}` }
         : notice === "site-unavailable"
-          ? { tone: "warning", emphasis: "tinted", title: "That site isn’t available", description: "It may have been removed, or you no longer have access. Ask your agency admin if you need it." }
+          ? { tone: "warning", emphasis: "tinted", title: "That site isn’t available", description: `It may have been removed, or you no longer have access.${ask}` }
           : { tone: "warning", emphasis: "tinted", title: "That page isn’t available", description: "Only your agency’s team can open it. Ask your agency admin if you need it." });
     onNoticeShown();
-  }, [notice, onNoticeShown, toast]);
+  }, [canCreateWorkspace, notice, onNoticeShown, toast]);
 
   function chooseView(next: DirectoryView) {
     setView(next);
@@ -344,9 +347,9 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     content = me && tab === "team" ? (
       <TeamTab agency={agency} me={me} workspaces={workspaces.map(({ key, logoUrl, name, sites }) => ({ key, logoUrl, name, siteCount: sites.length }))} />
     ) : me ? (
-      <Suspense fallback={<><PageHeader description={me.agency.name} kind="tab" title={title} /><SettingsSkeleton /></>}>
+      <LazyArea fallback={<><PageHeader description={me.agency.name} kind="tab" title={title} /><SettingsSkeleton /></>}>
         <AgencySettingsTab agency={agency} me={me} onLeaveGuard={onLeaveGuard} />
-      </Suspense>
+      </LazyArea>
     ) : failed ? (
       <>
         <PageHeader kind="tab" title={title} />
@@ -533,7 +536,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   return (
     <div className="flex h-dvh flex-col bg-cms-bg text-cms-text">
       {topBar}
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto outline-none" tabIndex={-1}>
         {/* Content-box sizing: the 1030px cap excludes the padding, and auto width keeps it inside narrow screens. */}
         <div className="mx-auto flex max-w-directory flex-col gap-6 px-6 py-12 box-content">
           {refreshFailed ? (

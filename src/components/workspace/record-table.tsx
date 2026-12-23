@@ -1,10 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { shopConfig } from "@three-acts/authoring/commerce";
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, ImageIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { articlePageSize, type ArticlePage } from "../../workspace/article-pages";
 import { cn } from "../../lib/class-names";
 import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, parseFileValue, parseImageValue, parseVideoValue, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
-import { formatDateTime } from "../../lib/format";
+import { formatDateTime, inSentence, recordNoun } from "../../lib/format";
 import { isTestPayment } from "../../lib/order-editor";
 import { getRecordTitle, sourceDescription } from "../../lib/records";
 import { formatCellMoney, formatCellNumber, linkLabel, selectOptionLabel, sitePath, tableColumns } from "../../lib/table-values";
@@ -47,6 +47,9 @@ type RecordTableProps = {
   /** Whether `records` is already filtered by a search query — changes the empty-state copy. */
   hasSearch?: boolean;
   isLoading: boolean;
+  /** Why the records couldn't be read, shown instead of an empty table. */
+  loadError?: string | null;
+  onRetry?: () => void;
   /** Offered in the no-results state when a search or filter is hiding records. */
   onResetView?: () => void;
   onSelectLeading?: (id: string) => void;
@@ -105,10 +108,7 @@ function ArticleTable(props: RecordTableProps & { page: NonNullable<RecordTableP
     <>
       <div className="flex min-h-0 flex-1 flex-col outline-none" ref={table} tabIndex={-1}>
         {error ? (
-          <div className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center text-ui text-cms-muted">
-            <p className="m-0" role="alert">Couldn’t load articles. {error}</p>
-            <Button onClick={() => move(offset, "first")}>Retry</Button>
-          </div>
+          <LoadFailure error={error} noun="articles" onRetry={() => move(offset, "first")} />
         ) : <RecordGrid {...props} move={move} focusRecordId={returnRow} />}
       </div>
       <footer data-toast-footer="" className="flex min-h-9 shrink-0 items-center gap-2 border-t border-cms-line px-3 text-ui tabular-nums text-cms-subtle">
@@ -131,6 +131,30 @@ function ArticleTable(props: RecordTableProps & { page: NonNullable<RecordTableP
   );
 }
 
+/** A list that couldn't be read. Never shown as empty: the records may well be there. */
+export function LoadFailure({ className, error, noun, onRetry }: { className?: string; error: string; noun: string; onRetry: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  // Back after a Retry that failed too: focus returns to the button that was pressed.
+  useEffect(() => {
+    if (document.activeElement?.matches("[data-list-region]")) button.current?.focus();
+  }, []);
+  return (
+    <div className={cn("grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center text-ui text-cms-muted", className)}>
+      <p className="m-0" role="alert">Couldn’t load {noun}. {error}</p>
+      <Button
+        onClick={(event) => {
+          // The button leaves while the list is read: keep focus on the list.
+          event.currentTarget.closest<HTMLElement>("[data-list-region]")?.focus();
+          onRetry();
+        }}
+        ref={button}
+      >
+        Retry
+      </Button>
+    </div>
+  );
+}
+
 function RecordGrid({
   collection,
   empty,
@@ -138,17 +162,27 @@ function RecordGrid({
   hasSearch,
   isLoading,
   leading = NO_ROWS,
+  loadError,
   onResetView,
+  onRetry,
   onSelectLeading,
   onSelectRecord,
   onToggleSelectAll,
   onToggleSelected,
   move,
   page,
-  records,
+  records: latest,
   selectedIds,
   selectionMode
 }: RecordTableProps & { move?: Move }) {
+  // Rendering many rows mustn't hold up typing in the search box. Rows from before
+  // a load are never held over, and neither is an empty side: a list mustn't look
+  // empty while it catches up. Whoever renders the table keys it by collection and
+  // form, so another list's rows are never held over either.
+  const view = useMemo(() => ({ isLoading, records: latest }), [isLoading, latest]);
+  const deferred = useDeferredValue(view);
+  const current = !page && !deferred.isLoading && deferred.records.length && latest.length;
+  const records = current ? deferred.records : latest;
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const appliedFocusIdRef = useRef<string | null>(null);
@@ -184,29 +218,31 @@ function RecordGrid({
     }
   }, [focusRecordId, isEmpty, isLoading, page, records]);
 
-  function onRowKeyDown(event: KeyboardEvent<HTMLElement>, activate: () => void) {
-    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      event.preventDefault();
-      const rows = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[data-record-id]") ?? []);
-      const index = rows.indexOf(event.currentTarget);
-      if (page && move) {
-        const last = Math.floor((page.total - 1) / articlePageSize) * articlePageSize;
-        if (event.key === "Home" && page.offset > 0) return move(0, "first");
-        if (event.key === "End" && page.offset < last) return move(last, "last");
-        if (event.key === "ArrowDown" && index === rows.length - 1 && page.offset < last) return move(page.offset + articlePageSize, "first");
-        if (event.key === "ArrowUp" && index === 0 && page.offset > 0) return move(page.offset - articlePageSize, "last");
-      }
-      const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
-      rows[next]?.focus();
+  // Rows that arrive after a Retry take the focus it left on the list.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!isLoading && !loadError && grid && document.activeElement === grid.closest("[data-list-region]")) {
+      grid.querySelector<HTMLElement>('[data-record-id][tabindex="0"]')?.focus();
     }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      activate();
-    }
-  }
+  }, [isLoading, loadError]);
+
+  // Read through a ref, so that a row which hasn't changed isn't rendered again.
+  const handlers = useRef<RowHandlers>(null!);
+  useLayoutEffect(() => {
+    handlers.current = { move, page, onSelectRecord, onToggleSelected, selectionMode };
+  });
+  const activate = useCallback((recordId: string) => {
+    const current = handlers.current;
+    if (current.selectionMode) current.onToggleSelected(recordId);
+    else current.onSelectRecord(recordId);
+  }, []);
 
   if (isLoading) {
     return <div className="flex-1 p-4 text-ui text-cms-subtle" role={page ? "status" : undefined}>Loading records…</div>;
+  }
+
+  if (loadError && onRetry) {
+    return <LoadFailure error={loadError} noun={recordNoun(collection, 2)} onRetry={onRetry} />;
   }
 
   if (isEmpty) {
@@ -214,7 +250,7 @@ function RecordGrid({
       <div className="grid flex-1 place-items-center p-8 text-center">
         {hasSearch ? (
           <div className="grid justify-items-center gap-2">
-            <p className="m-0 text-ui text-cms-muted">No {collection.label.toLowerCase()} match this view.</p>
+            <p className="m-0 text-ui text-cms-muted">No {inSentence(collection.label)} match this view.</p>
             <p className="m-0 text-micro text-cms-subtle">Try a different search or status.</p>
             {onResetView ? <Button onClick={onResetView}>Clear search and filters</Button> : null}
           </div>
@@ -272,7 +308,7 @@ function RecordGrid({
               "data-record-id": row.id,
               onClick: () => onSelectLeading?.(row.id),
               onFocus: () => setFocusedId(row.id),
-              onKeyDown: (event: KeyboardEvent<HTMLElement>) => onRowKeyDown(event, () => onSelectLeading?.(row.id)),
+              onKeyDown: (event: KeyboardEvent<HTMLElement>) => onRowKeyDown(event, () => onSelectLeading?.(row.id), page, move),
               tabIndex: row.id === tabStopId ? 0 : -1
             })}
           >
@@ -280,58 +316,113 @@ function RecordGrid({
             {columns.map((column) => <Cell column={column} key={column.key}>{row.cells[column.key]}</Cell>)}
           </div>
         ))}
-        {records.map((record, index) => {
-          const selected = selectedIds.has(record.id);
-
-          function activate() {
-            if (selectionMode) {
-              onToggleSelected(record.id);
-            } else {
-              onSelectRecord(record.id);
-            }
-          }
-
-          return (
-            <div
-              aria-selected={selectionMode ? selected : undefined}
-              aria-rowindex={page ? page.offset + index + 2 : undefined}
-              className={cn(rowClass, openableRowClass, selected && "bg-cms-raised text-cms-text")}
-              key={record.id}
-              data-record-id={record.id}
-              onFocus={() => setFocusedId(record.id)}
-              onClick={activate}
-              onKeyDown={(event) => onRowKeyDown(event, activate)}
-              role="row"
-              style={{ gridTemplateColumns }}
-              tabIndex={record.id === tabStopId ? 0 : -1}
-            >
-              {selectionMode ? (
-                <span className="flex items-center justify-center" role="gridcell">
-                  {/* Presentational mirror of the Checkbox atom — a real checkbox
-                      cannot nest inside the focusable row. */}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "grid size-4 place-items-center rounded-cms-sm border",
-                      selected ? "border-cms-accent bg-cms-accent text-cms-accent-ink" : "border-cms-track text-transparent"
-                    )}
-                  >
-                    <CheckIcon aria-hidden="true" size={11} weight="bold" />
-                  </span>
-                </span>
-              ) : null}
-              {columns.map((column) => (
-                <Cell column={column} key={column.key}>
-                  {renderColumnValue(collection, record, column, fieldsByKey.get(column.key), references)}
-                </Cell>
-              ))}
-            </div>
-          );
-        })}
+        {records.map((record, index) => (
+          <RecordRow
+            activate={activate}
+            collection={collection}
+            columns={columns}
+            fieldsByKey={fieldsByKey}
+            gridTemplateColumns={gridTemplateColumns}
+            handlers={handlers}
+            key={record.id}
+            onFocus={setFocusedId}
+            record={record}
+            references={references}
+            rowIndex={page ? page.offset + index + 2 : undefined}
+            selected={selectedIds.has(record.id)}
+            selectionMode={selectionMode}
+            tabStop={record.id === tabStopId}
+          />
+        ))}
       </div>
     </ScrollArea>
   );
 }
+
+type RowHandlers = {
+  move?: Move;
+  page: RecordTableProps["page"];
+  onSelectRecord: (recordId: string) => void;
+  onToggleSelected: (recordId: string) => void;
+  selectionMode: boolean;
+};
+
+function onRowKeyDown(event: KeyboardEvent<HTMLElement>, activate: () => void, page: RecordTableProps["page"], move?: Move) {
+  if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    event.preventDefault();
+    const rows = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[data-record-id]") ?? []);
+    const index = rows.indexOf(event.currentTarget);
+    if (page && move) {
+      const last = Math.floor((page.total - 1) / articlePageSize) * articlePageSize;
+      if (event.key === "Home" && page.offset > 0) return move(0, "first");
+      if (event.key === "End" && page.offset < last) return move(last, "last");
+      if (event.key === "ArrowDown" && index === rows.length - 1 && page.offset < last) return move(page.offset + articlePageSize, "first");
+      if (event.key === "ArrowUp" && index === 0 && page.offset > 0) return move(page.offset - articlePageSize, "last");
+    }
+    const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    rows[next]?.focus();
+  }
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    activate();
+  }
+}
+
+type RecordRowProps = {
+  activate: (recordId: string) => void;
+  collection: CmsCollectionSummary;
+  columns: ListColumn[];
+  fieldsByKey: ReadonlyMap<string, CmsField>;
+  gridTemplateColumns: string;
+  handlers: { readonly current: RowHandlers };
+  onFocus: (recordId: string) => void;
+  record: CmsRecord;
+  references: ReferenceLabels;
+  rowIndex?: number;
+  selected: boolean;
+  selectionMode: boolean;
+  tabStop: boolean;
+};
+
+const RecordRow = memo(function RecordRow({
+  activate, collection, columns, fieldsByKey, gridTemplateColumns, handlers, onFocus, record, references, rowIndex, selected, selectionMode, tabStop
+}: RecordRowProps) {
+  return (
+    <div
+      aria-selected={selectionMode ? selected : undefined}
+      aria-rowindex={rowIndex}
+      className={cn(rowClass, openableRowClass, selected && "bg-cms-raised text-cms-text")}
+      data-record-id={record.id}
+      onFocus={() => onFocus(record.id)}
+      onClick={() => activate(record.id)}
+      onKeyDown={(event) => onRowKeyDown(event, () => activate(record.id), handlers.current.page, handlers.current.move)}
+      role="row"
+      style={{ gridTemplateColumns }}
+      tabIndex={tabStop ? 0 : -1}
+    >
+      {selectionMode ? (
+        <span className="flex items-center justify-center" role="gridcell">
+          {/* Presentational mirror of the Checkbox atom — a real checkbox
+              cannot nest inside the focusable row. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid size-4 place-items-center rounded-cms-sm border",
+              selected ? "border-cms-accent bg-cms-accent text-cms-accent-ink" : "border-cms-track text-transparent"
+            )}
+          >
+            <CheckIcon aria-hidden="true" size={11} weight="bold" />
+          </span>
+        </span>
+      ) : null}
+      {columns.map((column) => (
+        <Cell column={column} key={column.key}>
+          {renderColumnValue(collection, record, column, fieldsByKey.get(column.key), references)}
+        </Cell>
+      ))}
+    </div>
+  );
+});
 
 function Cell({ children, column }: { children: ReactNode; column: ListColumn }) {
   return (

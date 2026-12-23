@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { useToast } from "../components/atoms";
 import { useCmsConnection } from "../cms/backend-context";
+import { useScheduleFailures } from "./use-schedule-failures";
 import { checkDeployment, deploymentChecks, expiredCheck, type DeploymentCheck } from "../cms/deployment-checks";
 import { publishTargets } from "../cms/publish-targets";
 import type { PublishTarget, ReviewedRecord, SitePublishing } from "../cms/types";
@@ -49,6 +50,8 @@ type ProviderProps = {
   /** Runs before the queue is published (e.g. save the open record's pending edits). */
   beforePublish?: () => Promise<unknown>;
   onPublished?: () => void;
+  /** Who is signed in, so that what one person has seen isn't hidden from the next. */
+  person: string;
 };
 
 /**
@@ -57,7 +60,7 @@ type ProviderProps = {
  * one toast, moved from "Publishing…" through "Rebuilding…" to its result, so
  * the progress sits over the page instead of in it.
  */
-export function SitePublishingProvider({ beforePublish, children, onPublished }: ProviderProps) {
+export function SitePublishingProvider({ beforePublish, children, onPublished, person }: ProviderProps) {
   const { backend, workspace, site } = useCmsConnection();
   const scope = `${backend.name}:${workspace?.key ?? "default"}/${site?.slug ?? "main"}`;
   const checks = useMemo(() => {
@@ -175,11 +178,26 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     return () => window.removeEventListener("beforeunload", protect);
   }, [running]);
 
+  // One message however often someone asks, gone by itself or when the run ends.
+  // Several would push the run's own toast, and its Try again, past the toast limit.
+  const busyNotice = useRef("");
+  const clearBusyNotice = useCallback(() => {
+    if (busyNotice.current) toast.dismiss(busyNotice.current);
+    busyNotice.current = "";
+  }, [toast]);
+
   const openReview = useCallback((mode: ReviewMode, initialTargets?: PublishTarget[], items?: PublishChange[]) => {
+    // A second run can't start, so don't offer one that would be dropped.
+    if (runningRef.current) {
+      clearBusyNotice();
+      busyNotice.current = toast.push({ tone: "warning", title: runningRef.current === "preview" ? "Still building the preview" : "Still publishing", description: "Wait for it to finish, then publish again.", duration: 5000 });
+      return;
+    }
     setReview({ mode, open: true, initialTargets, items });
     void refresh();
-  }, [refresh]);
+  }, [clearBusyNotice, refresh, toast]);
   const closeReview = useCallback(() => setReview((current) => ({ ...current, open: false })), []);
+  useScheduleFailures(person, () => openReview("publish"));
 
   const run = useCallback(
     async (targets: PublishTarget[], changes?: PublishChange[], scope?: "selected") => {
@@ -230,7 +248,8 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
           const actions = retry ? [{
             label: retry === "deployment" ? "Retry rebuild" : "Try again",
             onClick: () => {
-              toast.dismiss(id);
+              // While another run is on, the panel can't open: keep this failure to retry from.
+              if (!runningRef.current) toast.dismiss(id);
               openReview(retry, [target], retry === "publish" && scope ? changes : undefined);
             }
           }] : [{ label: "Check status", onClick: () => { toast.dismiss(id); void checkStatus(target); } }];
@@ -238,12 +257,13 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
         }
       } finally {
         void refresh();
+        clearBusyNotice();
         runningRef.current = null;
         setActiveTarget(null);
         setRunning(null);
       }
     },
-    [backend, checkStatus, checks, openReview, prepare, refresh, toast, workspace?.slug]
+    [backend, checkStatus, checks, clearBusyNotice, openReview, prepare, refresh, toast, workspace?.slug]
   );
 
   const previewOnStaging = useCallback(async ({ path, record }: StagingPreview) => {
@@ -277,11 +297,12 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       }
     } finally {
       void refresh();
+      clearBusyNotice();
       runningRef.current = null;
       setActiveTarget(null);
       setRunning(null);
     }
-  }, [backend, checkStatus, checks, refresh, toast]);
+  }, [backend, checkStatus, checks, clearBusyNotice, refresh, toast]);
 
   const value = useMemo<SitePublishingValue>(
     () => ({

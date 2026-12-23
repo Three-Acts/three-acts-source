@@ -35,6 +35,8 @@ export type RecordListState = {
   articlePage?: ArticlePage;
   records: CmsRecord[];
   isLoading: boolean;
+  /** Why the records couldn't be read. Without them the list is unknown, not empty. */
+  loadError: string | null;
   search: string;
   status: RecordStatusFilter;
   sort: RecordSort;
@@ -147,6 +149,7 @@ export function createInitialState(): WorkspaceState {
     list: {
       records: [],
       isLoading: false,
+      loadError: null,
       search: "",
       status: "all",
       fieldFilter: null,

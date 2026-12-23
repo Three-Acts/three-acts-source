@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { collectionRegistry, type CmsCollection } from "@three-acts/authoring/cms";
-import { parseCsv, toCsv } from "../src/lib/csv.ts";
+import { parseCsv, readCsvRecords, toCsv, withoutFormulaGuards } from "../src/lib/csv.ts";
 import { autoMapColumns, previewImport, unmappedTitleField } from "../src/lib/import-preview.ts";
 
 const collection: CmsCollection = {
@@ -34,6 +34,13 @@ describe("CSV import preview", () => {
     assert.equal(mapping.total, undefined);
   });
 
+  it("takes off only the apostrophe the export added against formulas", () => {
+    const values = ["=1+1", "-30% sale", "@name", "+27", "'=typed", "'quoted'", "plain"];
+    const csv = toCsv(["title"], values.map((value) => [value]));
+    assert.ok(csv.includes("\n'=1+1") && csv.includes("\n''=typed"), "formula characters stay guarded");
+    assert.deepEqual(withoutFormulaGuards(readCsvRecords(csv)).records.slice(1).map(([cell]) => cell), values);
+  });
+
   it("reports exact row and field for typed errors, preserving skipped blank record numbers", () => {
     const table = parseCsv("title,slug,featured,count,date,kind\nValid,valid,true,5,,guide\n\nBad,bad,treu,NaN,not-a-date,missing");
     const preview = previewImport(table, collection, autoMapColumns(table.headers, collection));
@@ -41,6 +48,13 @@ describe("CSV import preview", () => {
     assert.deepEqual(preview.issues.map(({ row, field }) => ({ row, field })), [
       { row: 4, field: "Featured" }, { row: 4, field: "Count" }, { row: 4, field: "Date" }, { row: 4, field: "Kind" }
     ]);
+  });
+
+  it("reads a number as a spreadsheet shows it, and refuses one it would have to guess at", () => {
+    const table = parseCsv('title,count\nA,"1,299.50"\nB,"$1,299"\nC,"12,5"\nD,1.10\nE,12 apples\nF,12 MIL\nG,"1\n299"\n');
+    const preview = previewImport(table, collection, autoMapColumns(table.headers, collection));
+    assert.deepEqual(preview.issues.map(({ row, field }) => ({ row, field })), [6, 7, 8].map((row) => ({ row, field: "Count" })));
+    assert.deepEqual(preview.rows.slice(0, 4).map((row) => Number(row.count)), [1299.5, 1299, 12.5, 1.1]);
   });
 
   it("allows incomplete unpublished drafts but reports which rows need content", () => {

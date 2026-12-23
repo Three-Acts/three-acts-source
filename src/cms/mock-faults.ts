@@ -7,6 +7,9 @@ import { ApiRequestError } from "@three-acts/sdk";
  */
 export const MOCK_FAIL_KEY = "three-acts:mock-fail";
 
+/** Client methods, listed the same way, that wait until they're taken off the list: a save caught on its way. */
+export const MOCK_HOLD_KEY = "three-acts:mock-hold";
+
 /** How the mock's next site rebuild ends: `error`, `unconfigured` (no deploy hook) or `stalled` (stops reporting). Anything else succeeds. */
 export const MOCK_DEPLOY_KEY = "three-acts:mock-deploy";
 
@@ -21,8 +24,10 @@ export function mockSetting(key: string): string {
   }
 }
 
+const listed = (key: string) => new Set(mockSetting(key).split(",").map((name) => name.trim()).filter(Boolean));
+
 export function failingMethods(): Set<string> {
-  return new Set(mockSetting(MOCK_FAIL_KEY).split(",").map((name) => name.trim()).filter(Boolean));
+  return listed(MOCK_FAIL_KEY);
 }
 
 /** Wraps each method so it fails when listed under `prefix + name` (e.g. "publishing.get"). */
@@ -32,6 +37,7 @@ export function withMockFailures<TAdapter extends object>(adapter: TAdapter, pre
     const method = adapter[name];
     if (typeof method !== "function") continue;
     (wrapped as Record<string, unknown>)[name as string] = async (...args: unknown[]) => {
+      while (listed(MOCK_HOLD_KEY).has(`${prefix}${String(name)}`)) await new Promise((resolve) => setTimeout(resolve, 50));
       if (failingMethods().has(`${prefix}${String(name)}`)) {
         await new Promise((resolve) => setTimeout(resolve, latencyMs));
         throw new ApiRequestError("network", "network_error", "The CMS couldn't be reached.");

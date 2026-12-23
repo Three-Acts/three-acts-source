@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 import { ArrowSquareOutIcon, CalculatorIcon, ClockIcon, LockIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { cn } from "../../lib/class-names";
@@ -19,6 +19,7 @@ import { FormField, Input, inputVariants, ReadOnlyHint, Select, Textarea } from 
 import { choosePrompt } from "../atoms/file-utils";
 import { AssetControl, FileControl, ImageControl, ImageGalleryControl, NumberInput, TagInput, Toggle, VideoControl } from "../atoms/editor";
 import { formatDateTime, fromDateTimeLocal, toDateTimeLocal } from "../../lib/format";
+import { formatCellMoney } from "../../lib/table-values";
 import { LinkControl } from "../atoms/link-control";
 import { useClientSiteOrigin, useCmsBackend, useOptionalCmsBackend } from "../../cms/backend-context";
 import { mediaFileLoader, type ReusableMediaField } from "../../lib/media-files";
@@ -27,7 +28,10 @@ import { RichTextSkeleton } from "../rich-text/rich-text-skeleton";
 import { ReferenceControl } from "./reference-control";
 import { StructuredControl } from "./structured-control";
 import { MultiReferenceControl } from "./multi-reference-control";
+import { Button } from "../atoms";
 import { SlugRedirect } from "./slug-redirect";
+import { cleanSlug, slugProblem } from "../../workspace/slug";
+import { LazyArea, retryLazy } from "../atoms/lazy-area";
 
 const READ_ONLY_FIELD_HINT = "Set by the site";
 
@@ -53,9 +57,9 @@ function SlugPreview({ prefix, slug }: { prefix: string; slug: string }) {
     </div>
   );
 }
-const CodeEditor = lazy(() => import("../atoms/code-editor").then((module) => ({ default: module.CodeEditor })));
+const CodeEditor = retryLazy(() => import("../atoms/code-editor").then((module) => ({ default: module.CodeEditor })));
 // TipTap is its own chunk: only records with a rich-text field load it.
-const RichTextEditor = lazy(() => import("../rich-text/rich-text-editor"));
+const RichTextEditor = retryLazy(() => import("../rich-text/rich-text-editor"));
 
 /** The link control with the Media Library's files for its File picker. */
 function LinkFieldControl(props: Omit<ComponentProps<typeof LinkControl>, "loadFiles">) {
@@ -75,6 +79,8 @@ export type FieldControlProps = {
   onAssetUpload: (field: AssetField | ImageField | VideoField | FileField | LinkField, file: File) => void;
   onGalleryUpload: (field: ImageGalleryField, files: File[]) => void;
   onGalleryItemUpload: (field: ImageGalleryField, index: number, file: File) => void;
+  /** Lists and groups upload for themselves; this keeps the record session informed. */
+  onTrackUpload?: (fieldKey: string, fileLabel: string, work: () => Promise<boolean>) => Promise<void>;
   onUpdateValue: (fieldKey: string, value: CmsRecordValue) => void;
   /** Render the value as a plain display instead of an editable control. */
   readOnly?: boolean;
@@ -96,6 +102,8 @@ export type FieldControlProps = {
   references?: readonly ReferenceUse[];
   /** Only shows what the control looks like, such as in a preview of a new collection: no way to pick from Assets. */
   sample?: boolean;
+  /** Set for a read-only amount of money, so it is written as one. */
+  currency?: CmsRecordValue;
 };
 
 function readOnlyDisplay(field: CmsField, value: CmsRecordValue): string {
@@ -164,15 +172,6 @@ function formatJsonDisplay(value: CmsRecordValue): string {
   } catch {
     return text;
   }
-}
-
-function toNumberValue(value: CmsRecordValue): number | null {
-  if (value === "" || value === null || value === undefined) {
-    return null;
-  }
-
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? null : parsed;
 }
 
 export function FieldControl(props: FieldControlProps) {
@@ -349,7 +348,9 @@ export function FieldControl(props: FieldControlProps) {
         labelId={labelId}
         required={fieldReadOnly ? undefined : field.required}
       >
-        <Suspense fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
+        <div className="relative">
+        {fieldReadOnly ? <ReadOnlyHint className="absolute right-2.5 top-2.5 z-10" hint={readOnlyHint(field, fields)} icon={LockIcon} /> : null}
+        <LazyArea keepsDraft fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
           <CodeEditor
             describedBy={field.helpText ? descriptionId : undefined}
             id={uploadId}
@@ -360,7 +361,8 @@ export function FieldControl(props: FieldControlProps) {
             required={field.required}
             value={fieldReadOnly ? formatJsonDisplay(value) : String(value)}
           />
-        </Suspense>
+        </LazyArea>
+        </div>
       </FormField>
     );
   }
@@ -370,11 +372,12 @@ export function FieldControl(props: FieldControlProps) {
     const descriptionId = `${uploadId}-description`;
     const compact = fieldSize(field) !== "long";
     return (
-      <FormField error={error} description={field.helpText} descriptionId={descriptionId} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
-        <Suspense fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
+      <FormField error={error} description={field.helpText} descriptionId={descriptionId} errorId={`${uploadId}-error`} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
+        <LazyArea keepsDraft fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
           <RichTextEditor
             compact={compact}
             describedBy={field.helpText ? descriptionId : undefined}
+            errorId={error ? `${uploadId}-error` : undefined}
             id={uploadId}
             key={uploadId}
             labelledBy={labelId}
@@ -383,7 +386,7 @@ export function FieldControl(props: FieldControlProps) {
             required={field.required}
             value={String(value ?? "")}
           />
-        </Suspense>
+        </LazyArea>
       </FormField>
     );
   }
@@ -430,7 +433,7 @@ export function FieldControl(props: FieldControlProps) {
               shown === recordId && "font-mono tabular-nums"
             )}
           >
-            {readOnlyDisplay(field, shown)}
+            {props.currency && shown !== "" ? formatCellMoney(shown, props.currency) : readOnlyDisplay(field, shown)}
           </div>
           {/* Inset in the control's trailing slot, centred on its first line. */}
           <ReadOnlyHint className={cn("absolute right-2.5", field.type === "textarea" ? "top-2.5" : "top-1/2 -translate-y-1/2")} hint={hint} icon={HintIcon} />
@@ -466,7 +469,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (field.type === "number") {
     let problem = error;
-    if (field.commerce && !problem) {
+    if (!problem) {
       try {
         validateFieldValue(field, storedValue, false);
       } catch (reason) {
@@ -475,7 +478,7 @@ export function FieldControl(props: FieldControlProps) {
     }
     return (
       <FormField error={problem} description={props.inventoryHelp ?? field.helpText} label={label} required={field.required}>
-        <NumberInput onValueChange={(next) => onUpdateValue(field.key, next)} required={field.required} value={toNumberValue(value)} />
+        <NumberInput onValueChange={(next) => onUpdateValue(field.key, next)} required={field.required} value={typeof value === "number" ? value : String(value)} />
       </FormField>
     );
   }
@@ -507,15 +510,25 @@ export function FieldControl(props: FieldControlProps) {
     const referenceUsesId = `${uploadId}-reference-uses`;
     const slugLabel = lockedByReferences ? <>{label}<LockIcon aria-hidden="true" className="text-cms-subtle" size={12} /></> : label;
 
+    // Only a page's own slug is one address segment; slug-typed paths (a redirect's source) keep their slashes.
+    const locked = fieldReadOnly || lockedByReferences;
+    const problem = field.key === "slug" && !locked ? slugProblem(String(value), liveValue) : null;
+    const suggestion = problem ? cleanSlug(String(value)) : "";
+
     return (
-      <FormField descriptionId={field.helpText ? helpId : undefined} error={error} description={field.helpText} label={slugLabel} required={field.required}>
+      <FormField descriptionId={field.helpText ? helpId : undefined} error={error ?? problem ?? undefined} description={field.helpText} label={slugLabel} required={field.required}>
         <Input
           aria-describedby={[field.helpText ? helpId : null, lockedByReferences ? referenceUsesId : null].filter(Boolean).join(" ") || undefined}
           onChange={(event) => onUpdateValue(field.key, event.target.value)}
-          readOnly={fieldReadOnly || lockedByReferences}
+          readOnly={locked}
           required={field.required}
           value={String(value)}
         />
+        {suggestion ? <Button className="max-w-full justify-self-start break-all" onClick={(event) => {
+          // The button goes away with the problem: keep focus on the field.
+          event.currentTarget.parentElement?.querySelector("input")?.focus();
+          onUpdateValue(field.key, suggestion);
+        }} variant="ghost">Use “{suggestion}”</Button> : null}
         {slugFromTitle && String(value) !== "" ? <p className="m-0 text-ui text-cms-subtle">Generated from the title — edit to override.</p> : null}
         {lockedByReferences ? <p className="m-0 text-ui text-cms-subtle" id={referenceUsesId}>This slug is in use. Manage its references in Relations below.</p> : null}
         {liveSlugChanged && !articleAliases && props.collectionId && field.key === "slug" && slugField.urlPrefix && !lockedByReferences ? (

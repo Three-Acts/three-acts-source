@@ -37,7 +37,8 @@ type AvatarProps = {
 export function Avatar({ className, decorative = true, initials: shown, name, shape, size, src }: AvatarProps) {
   return (
     <span aria-hidden={decorative || undefined} aria-label={decorative ? undefined : name} className={cn(avatarVariants({ shape, size }), className)} role={decorative ? undefined : "img"}>
-      {src ? <img alt="" className="size-full object-cover" src={src} /> : shown ?? initials(name)}
+      {/* Initials are a picture, not words: drawn by CSS, they stay out of the text of a button's label. */}
+      {src ? <img alt="" className="size-full object-cover" src={src} /> : <span aria-hidden="true" className="before:content-[attr(data-initials)]" data-initials={shown ?? initials(name)} />}
     </span>
   );
 }

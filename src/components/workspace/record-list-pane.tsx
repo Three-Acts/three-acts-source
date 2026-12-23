@@ -3,15 +3,18 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
 import { sitePath } from "../../lib/table-values";
-import { singularize } from "../../lib/format";
+import { recordNoun, singularize } from "../../lib/format";
 import { canCreate, getRecordTitle, hasPublishWorkflow } from "../../lib/records";
 import { BareIconButton, columnHeaderClass, currentRowBarClass, insetFocusRing, Bar, ScrollArea, StatusBadge, statusSummary, Tooltip } from "../atoms";
-import type { LeadingRow } from "./record-table";
+import { LoadFailure, type LeadingRow } from "./record-table";
 
 type RecordListPaneProps = {
   collection: CmsCollectionSummary;
   /** Rows above the records that aren't records themselves. */
   leading?: LeadingRow[];
+  /** Why the records couldn't be read. */
+  loadError?: string | null;
+  onRetry?: () => void;
   onCreate: () => void;
   onSelectLeading?: (id: string) => void;
   onSelectRecord: (recordId: string) => void;
@@ -36,7 +39,7 @@ const rowClass = (selected: boolean) => cn(
 // list does: the compact StatusBadge (shape + colour, plus the Live marker)
 // at the row's end, the full status in a tooltip on hover or focus, and an
 // accessible description, so the button's name stays the title.
-export function RecordListPane({ collection, leading, onCreate, onSelectLeading, onSelectRecord, records, selectedRecordId, title = collection.label }: RecordListPaneProps) {
+export function RecordListPane({ collection, leading, loadError, onRetry, onCreate, onSelectLeading, onSelectRecord, records, selectedRecordId, title = collection.label }: RecordListPaneProps) {
   const redirects = collection.id === "redirect-rules";
   const columnLabel = collection.listColumns[0]?.label ?? "Name";
   const newLabel = `New ${singularize(collection.label)}`;
@@ -48,7 +51,7 @@ export function RecordListPane({ collection, leading, onCreate, onSelectLeading,
   }, [selectedRecordId]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col outline-none" data-list-region="" tabIndex={-1}>
       <Bar
         end={
           canCreate(collection) ? (
@@ -66,7 +69,7 @@ export function RecordListPane({ collection, leading, onCreate, onSelectLeading,
         <span>{redirects ? "Source → Target" : columnLabel}</span>
         {publishable ? <span>Status</span> : null}
       </div>
-      <ScrollArea className="min-h-0 flex-1">
+      {loadError ? <LoadFailure className="p-4" error={loadError} noun={recordNoun(collection, 2)} onRetry={onRetry!} /> : <ScrollArea className="min-h-0 flex-1">
         <ul aria-label={`${collection.label} records`} className="m-0 list-none p-0">
           {leading?.map(({ badge, id, summary, title: rowTitle }) => {
             const selected = id === selectedRecordId;
@@ -133,7 +136,7 @@ export function RecordListPane({ collection, leading, onCreate, onSelectLeading,
             );
           })}
         </ul>
-      </ScrollArea>
+      </ScrollArea>}
     </div>
   );
 }

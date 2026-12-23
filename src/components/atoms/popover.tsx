@@ -33,7 +33,7 @@ export function PopoverPopup({ align = "end", alignOffset, anchor, children, cla
         side={side}
         sideOffset={sideOffset}
       >
-        <Popover.Popup className={cn(popupClass, "flex w-80 max-w-[calc(100vw-1rem)] flex-col overflow-hidden text-ui", className)} {...props}>
+        <Popover.Popup className={cn(popupClass, "flex max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-ui", className)} {...props}>
           {children}
         </Popover.Popup>
       </Popover.Positioner>

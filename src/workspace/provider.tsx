@@ -51,15 +51,16 @@ export function WorkspaceProvider({ children, controller: injected }: { children
 
   // Discourage navigating away (closing the tab, reloading) with unsaved edits.
   const isDirty = useStoreSelector(store, selectIsDirty);
+  const isUploading = useStoreSelector(store, selectIsUploading);
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty && !isUploading) return;
     function handleBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = "";
     }
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty]);
+  }, [isDirty, isUploading]);
 
   // Autosave flushes whenever the page may be going away: tab hidden,
   // pagehide, and the workspace unmounting (sign-out, hot reload).
@@ -83,5 +84,6 @@ export function WorkspaceProvider({ children, controller: injected }: { children
 
 const selectActiveId = (state: { collections: { activeId: string } }) => state.collections.activeId;
 const selectSelectedId = (state: { session: { selectedId: string | null } }) => state.session.selectedId;
+const selectIsUploading = (state: { session: { uploadingField: string | null } }) => state.session.uploadingField !== null;
 const selectDraftId = (state: { session: { draft: { id: string } | null } }) => state.session.draft?.id ?? null;
 const selectLoadAttempt = (state: { session: { loadAttempt: number } }) => state.session.loadAttempt;

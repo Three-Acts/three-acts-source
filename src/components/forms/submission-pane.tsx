@@ -161,7 +161,7 @@ export function SubmissionPane() {
             <DetailRow label="Submission ID"><code className="font-mono text-ui">{String(values.submissionId || record.id)}</code></DetailRow>
             {values.score !== undefined && values.score !== null && values.score !== "" ? (
               <DetailRow label="Lead score">
-                <span className="inline-flex items-center gap-1.5 text-cms-accent tabular-nums">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <GaugeIcon aria-hidden="true" size={13} />
                   {String(values.score)}
                 </span>

@@ -6,7 +6,7 @@ import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
 import { useAddressReach } from "../../hooks/use-address-reach";
 import { useSiteContent } from "../../hooks/use-site-content";
 import { canBecome, type FieldDraft } from "../../lib/field-drafts";
-import { useNavigationGuard } from "../../workspace/navigation";
+import { useNavigationGuard, useReportSaving } from "../../workspace/navigation";
 import { eyebrowClass, FormField, Input, Select, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { TypeIcon } from "../editor/field-type-icon";
@@ -45,6 +45,7 @@ export default function FormEditor({ administration, collection, id, messages, o
   const [edited, setEdited] = useState<FormDraft>();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  useReportSaving(busy);
   const answers = useMemo(() => answersByQuestion(messages), [messages]);
   const asked = useMemo(() => askedQuestions(collection, messages), [collection, messages]);
 
@@ -149,8 +150,8 @@ export default function FormEditor({ administration, collection, id, messages, o
         ) : <WebsiteQuestions questions={asked} />}
       </fieldset>
       {canRoute(draft.id) ? (
-        <section aria-label="Notifications" className="mb-4">
-          <h4 className={`${eyebrowClass} m-0 mb-2`}>Notifications</h4>
+        <section aria-label="Email notifications" className="mb-4">
+          <h3 className={`${eyebrowClass} m-0 mb-2`}>Notifications</h3>
           {settings?.environmentInbox ? (
             // One form's addresses would replace the developer's for every form, leaving the others with none.
             <p className="m-0 text-ui text-cms-muted">Your developer chose who gets an email, outside Source. Add default email recipients first if you want to choose for this form.</p>

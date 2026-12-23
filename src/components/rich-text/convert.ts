@@ -136,9 +136,44 @@ export function docToBlocks(doc: JSONContent): ArticleBodyBlock[] {
   });
 }
 
+/**
+ * The format renumbers every list from 1, so a numbered run that starts at
+ * another number ("2024. The year…") would lose it on the next save. Such a
+ * run is read as text instead, unless it carries on from an earlier list
+ * (steps with details between them), which stays a list.
+ */
+function keepNumbers(body: string): string {
+  let run: { list: boolean; last: number } | null = null;
+  let gap = false;
+  /** The numbers earlier lists in this body have reached. */
+  const reached = new Set<number>();
+  const lines: string[] = [];
+  for (const line of body.split("\n")) {
+    const match = /^\s*(\d{1,9})\. /.exec(line);
+    if (!match) {
+      if (line.trim()) run = null;
+      else gap = true;
+      lines.push(line);
+      continue;
+    }
+    const number = Number(match[1]);
+    // A blank line ends a list; a number that carries straight on belongs to the same run.
+    if (!run || (gap && number !== run.last + 1)) run = { list: number === 1 || reached.has(number - 1), last: number };
+    else {
+      // Spaced-out items are one list, or each would be numbered 1 again.
+      if (gap && run.list) while (!lines[lines.length - 1].trim()) lines.pop();
+      run.last = number;
+    }
+    gap = false;
+    if (run.list) reached.add(number);
+    lines.push(run.list ? line : line.replace(". ", "\\. "));
+  }
+  return lines.join("\n");
+}
+
 /** Editor JSON for a stored body. */
 export function bodyToDoc(body: string): JSONContent {
-  return blocksToDoc(parseArticleBody(body));
+  return blocksToDoc(parseArticleBody(keepNumbers(body)));
 }
 
 /** Canonical stored body for editor JSON. */
@@ -146,7 +181,26 @@ export function docToBody(doc: JSONContent): string {
   return serializeArticleBody(docToBlocks(doc));
 }
 
+type DocNode = { forEach: (each: (block: { toJSON: () => JSONContent }) => void) => void };
+
+const writtenBlocks = new WeakMap<object, string>();
+
+/**
+ * `docToBody` for a live editor document, run on every keystroke. Blocks are
+ * written independently and ProseMirror keeps an unchanged one as the same
+ * object, so only the block being typed in is serialised again.
+ */
+export function nodeToBody(doc: DocNode): string {
+  const parts: string[] = [];
+  doc.forEach((block) => {
+    let part = writtenBlocks.get(block);
+    if (part === undefined) writtenBlocks.set(block, (part = docToBody({ content: [block.toJSON()] })));
+    if (part) parts.push(part);
+  });
+  return parts.join("\n\n");
+}
+
 /** The stored text a body would have after an untouched editor round trip. */
 export function canonicalBody(body: string): string {
-  return serializeArticleBody(parseArticleBody(body));
+  return serializeArticleBody(parseArticleBody(keepNumbers(body)));
 }

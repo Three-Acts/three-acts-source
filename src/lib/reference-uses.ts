@@ -173,15 +173,17 @@ function singular(label: string): string {
  * The delete-confirmation line for a record others point at:
  * "Used by 3 articles — their author will show as unavailable." `null` when unused.
  */
-export function describeDeleteImpact(targetCollectionId: string, uses: readonly ReferenceUse[]): string | null {
+export function describeDeleteImpact(targetCollectionId: string, uses: ReadonlyArray<ReferenceUse & { fieldLabel?: string }>): string | null {
   if (uses.length === 0) return null;
   const labels = [
-    ...new Set(
-      referencingFields(targetCollectionId)
-        .filter((reference) => uses.some((use) => use.collectionId === reference.collection.id))
-        .map((reference) => reference.field.label.toLowerCase())
-    )
+    ...new Set([
+      ...referencingFields(targetCollectionId)
+        .filter((reference) => uses.some((use) => !use.fieldLabel && use.collectionId === reference.collection.id))
+        .map((reference) => reference.field.label.toLowerCase()),
+      // A typed link names its own fields.
+      ...uses.flatMap((use) => use.fieldLabel?.toLowerCase().split(", ") ?? [])
+    ])
   ];
-  const what = labels.length === 1 ? `their ${labels[0]}` : "those references";
+  const what = labels.length === 1 ? `their ${labels[0]}` : labels.length === 2 ? `their ${labels.join(" and ")}` : "those references";
   return `Used by ${describeReferenceCount([...uses])} — ${what} will show as unavailable.`;
 }

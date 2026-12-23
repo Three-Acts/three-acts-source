@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftIcon, CheckCircleIcon, ClipboardTextIcon, EnvelopeIcon, KeyIcon, PaperPlaneTiltIcon, ProhibitIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { useCmsConnection } from "../../cms/backend-context";
@@ -17,6 +17,7 @@ import { RecordListPane } from "../workspace/record-list-pane";
 import { RecordTable } from "../workspace/record-table";
 import * as Toolbar from "../workspace/toolbar";
 import { RecordResultCount, ViewOptions, type ViewOption } from "../workspace/record-filters";
+import { LazyArea, retryLazy } from "../atoms/lazy-area";
 import {
   countPeople,
   deletePeopleCopy,
@@ -34,7 +35,7 @@ import {
   type PeopleSort
 } from "./people";
 
-const ImportScreen = lazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
+const ImportScreen = retryLazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
 
 const sortOptions: Array<ViewOption<PeopleSort>> = [
   { value: "signed-in-desc", label: "Last signed in" },
@@ -308,7 +309,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
         empty={{
           icon: "users-three",
           title: filter === "all" ? "No people yet" : `No ${title.toLowerCase()} people`,
-          description: filter === "all" ? "People appear here when they sign up on the site, or when you invite or import them." : "Nobody has this status right now."
+          description: filter === "all" ? "People appear here when they sign up on the site, or when you import them." : "Nobody has this status right now."
         }}
         focusRecordId={focusId}
         hasSearch={query.trim().length > 0}
@@ -365,7 +366,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
       </SitePanel.Root>
 
       {isImportOpen ? (
-        <Suspense fallback={<div className="flex-1" />}>
+        <LazyArea fallback={<div className="flex-1" />} onClose={() => setIsImportOpen(false)}>
           <ImportScreen
             checkExisting={peopleImport.checkExisting}
             checkRow={peopleImport.checkRow}
@@ -380,7 +381,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
             title={peopleImport.title}
             transforms={peopleImport.transforms}
           />
-        </Suspense>
+        </LazyArea>
       ) : (
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <section
@@ -489,7 +490,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
 function PeopleCount({ shown, total }: { shown: number; total: number }) {
   return (
     <span className="text-ui tabular-nums text-cms-subtle">
-      <RecordResultCount className="sr-only" count={shown} noun="person" total={total} />
+      <RecordResultCount className="sr-only" count={shown} noun="person" nouns="people" total={total} />
       <span aria-hidden="true">{shown === total ? `${total} ${total === 1 ? "person" : "people"}` : `${shown} of ${total} people`}</span>
     </span>
   );

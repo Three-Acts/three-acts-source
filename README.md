@@ -123,7 +123,7 @@ The schedule action is available on configured dedicated databases. Shared CMS s
 
 ### Restore the site
 
-**Settings → Published versions** lists every publish with its date, how it was made and who made it. Open an older row's **•••** menu and choose **Restore this version…** to put the whole live site back to it. The restore becomes the newest version, so the one it replaced stays in the list, and production rebuilds as it does after a publish. Restoring a staging version puts that content on the live site. Only content changes: products, orders, customers and form messages stay as they are, and items added since are unpublished, not deleted. Client and agency administrators can restore.
+**Settings → Published versions** lists every publish with its date, how it was made and who made it. Open an older row's **•••** menu and choose **Restore this version…** to put the whole live site back to it. The restore becomes the newest version, so the one it replaced stays in the list, and production rebuilds as it does after a publish. Restoring a staging version puts that content on the live site. Only content changes: products, orders, customers and form messages stay as they are, and items added since are unpublished, not deleted. Redirects go back too (ones added since are deleted), and items deleted since come back. Client and agency administrators can restore.
 
 ### Analytics and discovery
 
@@ -162,6 +162,13 @@ VITE_CMS_BACKEND=rest API_ORIGIN=http://localhost:5195 \
   npm run dev -- --port 5194 --strictPort
 ```
 
+The dashboard and builder scripts also need Source on its sample data, in a third terminal.
+
+```sh
+npx vite build --outDir output/mock-site
+npx vite preview --outDir output/mock-site --port 5193 --strictPort
+```
+
 With Chrome installed, run the browser suite from the Source root.
 
 ```sh
@@ -169,7 +176,7 @@ npm run test:browser
 npm run test:browser -- article-workflow
 ```
 
-The second command runs one matching script. The runner uses `CMS_URL` at `http://localhost:5194` and `API_URL` at `http://localhost:5195` by default. Screenshots and failure frames go to `output/browser-suite/`.
+The second command runs one matching script. The runner uses `CMS_URL` at `http://localhost:5194`, `API_URL` at `http://localhost:5195` and `MOCK_URL` at `http://localhost:5193` by default. Screenshots and failure frames go to `output/browser-suite/`.
 
 With the Web renderer connected to the disposable API, `npm run test:browser -- draft-preview` also checks the editor-to-website workflow, sandbox, toolbar layout and public isolation.
 

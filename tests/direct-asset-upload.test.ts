@@ -37,3 +37,8 @@ test("the CMS returns the public media reference only after Cloudflare accepts t
   assert.deepEqual(await backend.storage.uploadAsset("articles", "coverImage", file), target.asset);
   assert.equal(put.mock.callCount(), 2);
 });
+
+test("an empty file is refused in plain words before anything is requested", async () => {
+  const backend = createRestCmsBackend({ apiFetch: async () => assert.fail("nothing should be requested") });
+  await assert.rejects(backend.storage.uploadAsset("articles", "coverImage", new File([], "blank.png")), /“blank\.png” is empty\. Choose another file\./);
+});

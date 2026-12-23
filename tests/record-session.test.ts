@@ -630,6 +630,15 @@ test("an item that was never published has nothing to reset to", async () => {
   assert.equal(session.resetField("title"), null);
 });
 
+test("a status change on a deleted record says it is gone, not that the content is saved", async () => {
+  const { controller, control, session } = await openRecord();
+  control.missing = true;
+  assert.equal(await session.changeStatus("queued_to_publish"), false);
+  const view = controller.views.session(controller.store.get());
+  assert.equal(view.saveIssueKind, "missing");
+  assert.equal(view.statusIssue, null);
+});
+
 test("a deleted record keeps typing and saves as a new record after delayed create and list", async () => {
   const { controller, control, session } = await openRecord();
   control.missing = true;
@@ -776,4 +785,22 @@ test("the field is found from the message when a transport drops validation deta
   // Longest label wins ("Published at" over "Published").
   assert.equal(fieldOfError(collection, new CmsError("validation", "Published at is required.")), "publishedAt");
   assert.equal(fieldOfError(collection, new CmsError("conflict", "Published at is required.")), null);
+});
+
+test("an upload inside a list or group is busy, waited for, and reported if its item is left", async () => {
+  const { controller, session } = await openRecord();
+  const hold = deferred();
+  const upload = session.trackUpload("gallery", '"a.png"', async () => {
+    await hold.promise;
+    return false;
+  });
+  assert.equal(controller.views.session(controller.store.get()).uploadingField, "gallery");
+  let settled = false;
+  const settling = session.settleUploads().then(() => { settled = true; });
+  await flushMicrotasks();
+  assert.equal(settled, false, "leaving the item waits for the upload");
+  session.select(null);
+  hold.resolve();
+  await Promise.all([upload, settling]);
+  assert.match(controller.store.get().error ?? "", /a\.png.*was not added/);
 });

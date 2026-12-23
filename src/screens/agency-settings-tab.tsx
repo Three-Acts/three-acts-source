@@ -27,6 +27,7 @@ import {
 import { fieldRefusal } from "../components/dashboard/dialog-errors";
 import { DialogFooter, DialogForm } from "../components/dashboard/dialog-form";
 import { useDialogForm } from "../components/dashboard/use-dialog-form";
+import { useAfterSave } from "../hooks/use-after-save";
 
 type SettingsState = { status: "loading" } | { status: "error" } | { status: "ready"; saved: AgencySettingsView; draft: SettingsDraft };
 
@@ -73,11 +74,17 @@ export default function AgencySettingsTab({ agency, me, onLeaveGuard }: AgencySe
   const changed = ready ? changedFields(ready.draft, ready.saved) : [];
   const dirty = changed.length > 0;
 
-  // Leaving with unsaved changes asks first: another tab here, or closing the page.
+  // A save on its way can't be discarded: leaving waits for it, then asks only if something is still unsaved.
+  const askToLeave = useAfterSave(saving, (proceed) => {
+    if (dirty) setLeaving(() => proceed);
+    else proceed();
+  });
+
+  // Leaving with unsaved changes asks first: another tab here, signing out, or closing the page.
   useEffect(() => {
     if (!dirty) return;
     onLeaveGuard((proceed) => {
-      setLeaving(() => proceed);
+      askToLeave(proceed);
       return true;
     });
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -86,7 +93,7 @@ export default function AgencySettingsTab({ agency, me, onLeaveGuard }: AgencySe
       onLeaveGuard(null);
       window.removeEventListener("beforeunload", onBeforeUnload);
     };
-  }, [dirty, onLeaveGuard]);
+  }, [dirty, onLeaveGuard, askToLeave]);
 
   function edit(patch: Partial<SettingsDraft>, clears?: keyof SettingsErrors) {
     setState((current) => current.status === "ready" ? { ...current, draft: { ...current.draft, ...patch } } : current);

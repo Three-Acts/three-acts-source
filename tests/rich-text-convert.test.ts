@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { seedCollections } from "@three-acts/authoring/cms/seed";
 import { parseArticleBody, serializeArticleBody } from "@three-acts/sdk/content";
-import { blocksToDoc, bodyToDoc, canonicalBody, docToBlocks, docToBody } from "../src/components/rich-text/convert";
+import { blocksToDoc, bodyToDoc, canonicalBody, docToBlocks, docToBody, nodeToBody } from "../src/components/rich-text/convert";
 import { bodyExtensions } from "../src/components/rich-text/extensions";
 
 const schema = getSchema(bodyExtensions());
@@ -153,5 +153,80 @@ describe("Markdown saved before the markdown field type was removed", () => {
     const saved = docToBody(throughSchema(bodyToDoc(legacy)));
     const words = (value: string) => value.replace(/[\\*#|~[\]-]/g, " ").split(/\s+/).filter(Boolean);
     assert.deepEqual(words(saved), words(legacy));
+  });
+});
+
+describe("numbered lists that don't start at 1", () => {
+  it("keeps the number as text, since the format renumbers every list from 1", () => {
+    for (const body of ["2024. The year we moved.", "5. fifth\n6. sixth", "Intro\n2024. text"]) {
+      const doc = bodyToDoc(body);
+      assert.ok(!JSON.stringify(doc).includes("orderedList"), body);
+      assert.deepEqual(bodyToDoc(docToBody(doc)), doc);
+      assert.match(docToBody(doc), /\\\. /);
+    }
+  });
+
+  it("still reads lists from 1, including ones spaced out with blank lines", () => {
+    assert.equal(canonicalBody("1. a\n1. b"), "1. a\n2. b");
+    assert.equal(canonicalBody("1. a\n\n2. b\n\n3. c"), "1. a\n2. b\n3. c");
+    assert.equal(canonicalBody("1. a\n\ntext\n\n1. b"), "1. a\n\ntext\n\n1. b");
+  });
+});
+
+describe("stored numbered steps", () => {
+  const lists = (body: string) => bodyToDoc(body).content?.map((node) => node.type);
+
+  it("stay lists when details sit between them and the numbers carry on", () => {
+    const steps = "1. Mix\n   Use a clean bucket.\n2. Apply\n   - Two coats\n3. Dry\n\nWait.\n\n4. Done";
+    assert.deepEqual(lists(steps), ["orderedList", "paragraph", "orderedList", "bulletList", "orderedList", "paragraph", "orderedList"]);
+  });
+
+  it("become text only when the numbers never had a 1", () => {
+    assert.deepEqual(lists("1. a\n\nx\n\n5. five\n6. six"), ["orderedList", "paragraph", "paragraph"]);
+  });
+});
+
+describe("serialising while typing (SUQ-15)", () => {
+  const body = "## Title\n\nOne **bold**\nline.\n\n- a\n- b\n\n1. c\n\n> quote\n>\n> more\n\n\\- not a list";
+
+  it("writes the same body as a whole-document serialisation, empty blocks included", () => {
+    const schema = getSchema(bodyExtensions());
+    const json = bodyToDoc(body);
+    json.content!.splice(1, 0, { type: "paragraph" });
+    json.content!.push({ type: "paragraph" });
+    const doc = schema.nodeFromJSON(json);
+    assert.equal(nodeToBody(doc), docToBody(doc.toJSON()));
+    assert.equal(nodeToBody(schema.nodeFromJSON(bodyToDoc(""))), "");
+  });
+
+  it("serialises only the block that changed", () => {
+    const schema = getSchema(bodyExtensions());
+    const doc = schema.nodeFromJSON(bodyToDoc(body));
+    nodeToBody(doc);
+    let read = 0;
+    const blocks = doc.content.content.map((block) => {
+      const toJSON = block.toJSON.bind(block);
+      block.toJSON = () => { read++; return toJSON(); };
+      return block;
+    });
+    const edited = schema.node("doc", null, [...blocks.slice(1), schema.node("paragraph", null, [schema.text("new")])]);
+    assert.equal(nodeToBody(edited), docToBody(edited.toJSON()));
+    // Each unchanged block is read once, by the whole-document comparison only.
+    assert.equal(read, blocks.length - 1);
+  });
+});
+
+describe("the two serialisers", () => {
+  it("agree on every mix of blocks, numbered steps included", () => {
+    const pieces = ["1. Mix\n   Use a clean bucket.", "2. Apply\n   - Two coats", "5. five\n6. six", "3\\. Text", "- a\n- b", "Wait.", "> 4. quoted", "## 2. Heading", "2024. The year", "```\n1. code\n```", "1. c\n2. d"];
+    let seed = 7;
+    const next = (limit: number) => (seed = (seed * 16807) % 2147483647) % limit;
+    for (let round = 0; round < Number(process.env.ROUNDS ?? 400); round += 1) {
+      const body = Array.from({ length: 1 + next(7) }, () => pieces[next(pieces.length)] + (next(4) ? "\n" : "")).join("\n");
+      const doc = schema.nodeFromJSON(bodyToDoc(body));
+      const written = nodeToBody(doc);
+      assert.equal(written, docToBody(doc.toJSON()), JSON.stringify(body));
+      assert.equal(nodeToBody(schema.nodeFromJSON(bodyToDoc(written))), written, `a second save changed ${JSON.stringify(body)}`);
+    }
   });
 });

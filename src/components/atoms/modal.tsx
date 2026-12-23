@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "../../lib/class-names";
@@ -21,6 +21,21 @@ type ModalProps = {
 };
 
 export function Modal({ bodyClassName, children, className, finalFocus, footer, onClose, open, title }: ModalProps) {
+  // Base UI can't know the opener of a dialog that mounts already open, so note it here.
+  const [opener, setOpener] = useState(() => (open ? document.activeElement : null));
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpener(document.activeElement);
+  }
+  // An opener that went away with the old page leaves the new page's heading. A menu item
+  // is different: it is always gone, and the default goes back to its menu's button.
+  const returnToOpener = () => {
+    if (!(opener instanceof HTMLElement) || opener === document.body) return true;
+    if (opener.isConnected) return opener;
+    return opener.getAttribute("role")?.startsWith("menuitem") ? true : document.querySelector<HTMLElement>("main h1") ?? true;
+  };
+
   return (
     <Dialog.Root
       open={open}
@@ -33,7 +48,7 @@ export function Modal({ bodyClassName, children, className, finalFocus, footer, 
       <Dialog.Portal>
         <Dialog.Backdrop className="cms-backdrop-motion fixed inset-0 z-50 bg-cms-scrim/70" />
         <Dialog.Popup
-          finalFocus={finalFocus}
+          finalFocus={finalFocus ?? returnToOpener}
           className={cn(
             popupClass,
             "fixed left-1/2 top-1/2 z-50 flex max-h-modal-max-h w-140 max-w-viewport -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden bg-cms-bg",

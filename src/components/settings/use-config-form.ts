@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useReportSaving } from "../../workspace/navigation";
 import type { SiteConfig, SiteConfigPatch } from "../../cms/site-config";
 import { KEPT_COPY, useActionToasts } from "../dashboard/action-toasts";
 import { useSaveShortcut } from "../editor/use-save-shortcut";
@@ -32,6 +33,7 @@ export function useConfigForm<Draft>({ changes, fields, name, onDirtyChange, onR
   const [draft, setDraft] = useState(saved);
   const [errors, setErrors] = useState<ConfigErrors>({});
   const [saving, setSaving] = useState(false);
+  useReportSaving(saving);
   const inFlight = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const dirty = !same(draft, saved);

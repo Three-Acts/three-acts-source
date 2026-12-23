@@ -8,12 +8,15 @@
 //   npm run test:browser -- autosave status    # scripts whose name matches
 //
 // Env: CMS_URL (default http://localhost:5194), CMS_WORKSPACE (default "default"), CMS_SITE (default "main"),
-// API_URL (http://localhost:5195),
+// API_URL (http://localhost:5195), MOCK_URL (http://localhost:5193, a second Source on sample data,
+// which the dashboard and builder scripts use),
 // CHROME_CHANNEL (default "chrome"), CMS_AUDIT_OUT (default output/browser-suite, git-ignored:
 // screenshots, and the last page of a failed script under failures/),
 // CMS_SCRIPT_TIMEOUT_MS (default 300000 per script). Start the stack first, e.g. the API with
 // CMS_DATA_BACKEND=file CMS_STORAGE_BACKEND=file CMS_AUTH_MODE=open and a
 // disposable CMS_DATA_DIR, and the CMS with VITE_CMS_BACKEND=rest API_ORIGIN=….
+// The mock is `npm run build -- --outDir output/mock-site` then
+// `npx vite preview --outDir output/mock-site --port 5193 --strictPort`.
 // CI does exactly this (.github/workflows/ci.yml, "Browser suite").
 // The scripts create and delete their own fixtures; never point this at
 // production data.
@@ -35,6 +38,8 @@ const defaultSuite = [
   "autosave.js",
   "status-validation.js",
   "publish-actions.js",
+  "publish-busy.js",
+  "schedule-failures.js",
   "version-history.js",
   "editor-layout.js",
   "editor-parts.js",
@@ -43,18 +48,40 @@ const defaultSuite = [
   "reference-replace.js",
   "focus.js",
   "minimum-width.js",
+  "load-failures.js",
+  "quality-guards.js",
+  "stale-rows.js",
+  "missing-code.js",
+  "accessibility.js",
   "settings-publish.js",
   "bulk-refusal.js",
   "compact-editing.js",
   "reference-slug.js",
   "keyboard-flows.js",
+  "long-menus.js",
+  "order-fields.js",
   "render-counts.js",
   "async-races.js",
+  "axe-screens.js",
   "settings-races.js",
   "unpublish.js",
   "field-reset.js",
+  "editing-paste-slug-csv.js",
+  "editing-paste-property.js",
+  "editing-guards.js",
+  "number-fields.js",
   "queue-navigation.js",
   "publication.js",
+  "library-uploads.js",
+  "upload-site-switch.js",
+  "redirects.js",
+  "plain-failures.js",
+  "service-words.js",
+  "dashboard-members.js",
+  "dashboard-focus.js",
+  "settings-leave.js",
+  "save-waits.js",
+  "builders.js",
   "article-workflow.js"
 ];
 
@@ -68,7 +95,8 @@ const cms = new URL(`/workspaces/${workspace}/${site}`, process.env.CMS_URL ?? "
 // Always set, so no script falls back to an output folder of its own.
 const out = process.env.CMS_AUDIT_OUT ? resolve(process.env.CMS_AUDIT_OUT) : new URL("../output/browser-suite/", import.meta.url).pathname;
 await mkdir(out, { recursive: true });
-const env = { cms, api: process.env.API_URL ?? "http://localhost:5195", tag: "suite", out, ...cmsHelpers({ cms }) };
+const mock = process.env.MOCK_URL ?? "http://localhost:5193";
+const env = { cms, mock, api: process.env.API_URL ?? "http://localhost:5195", tag: "suite", out, ...cmsHelpers({ cms, mock }) };
 // A script stuck on a wait without its own timeout fails here instead of stalling the suite.
 const scriptTimeout = Number(process.env.CMS_SCRIPT_TIMEOUT_MS ?? 300000);
 

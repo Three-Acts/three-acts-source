@@ -15,8 +15,9 @@ import {
   type LinkField,
   type VideoField
 } from "../../cms/types";
-import { getImageDimensions } from "../../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../../lib/image-dimensions";
 import { useCmsBackend } from "../../cms/backend-context";
+import { describeUploadError } from "../../cms/errors";
 import { FormField, ListField, ListFieldCell, ListFieldEmpty, ListFieldFooter, ListFieldRow, rememberAssetMeta, useToast, type ListColumn } from "../atoms";
 import { useSortable } from "../atoms/use-sortable";
 import { FieldControl, type FieldControlProps } from "./field-control";
@@ -122,6 +123,7 @@ export function StructuredControl(props: FieldControlProps) {
 
   async function upload(uploadField: UploadField, file: File, path: string, previousValue: CmsRecordValue): Promise<CmsRecordValue> {
     if (!collectionId) throw new Error("Collection unavailable for upload.");
+    if (uploadField.type === "image") await assertShowableImage(file);
     const [result, dimensions] = await Promise.all([
       storage.uploadAsset(collectionId, path, file),
       uploadField.type === "image" ? getImageDimensions(file) : Promise.resolve(null)
@@ -142,7 +144,14 @@ export function StructuredControl(props: FieldControlProps) {
       : { src: result.url, ...metadata });
   }
 
-  async function runUpload(target: string, task: () => Promise<CmsRecordValue>, commit: (next: CmsRecordValue) => void) {
+  async function runUpload(target: string, files: File[], task: () => Promise<CmsRecordValue>, commit: (next: CmsRecordValue) => void) {
+    const label = files.length === 1 ? `"${files[0].name}"` : `${files.length} images`;
+    if (props.onTrackUpload) await props.onTrackUpload(field.key, label, () => addUpload(target, task, commit));
+    else await addUpload(target, task, commit);
+  }
+
+  /** Uploads and puts the result in its cell; false when it could not be put there. */
+  async function addUpload(target: string, task: () => Promise<CmsRecordValue>, commit: (next: CmsRecordValue) => void): Promise<boolean> {
     const scope = scopeRef.current;
     const source = latestRef.current;
     setUploading({ recordId: source.recordId, target });
@@ -152,11 +161,14 @@ export function StructuredControl(props: FieldControlProps) {
       // value means the item and its position are still the ones uploaded to.
       if (scope.active && scopeRef.current === scope && latestRef.current.recordId === source.recordId && latestRef.current.value === source.value) {
         commit(next);
+        return true;
       }
+      return false;
     } catch (cause) {
-      if (scope.active && scopeRef.current === scope) {
-        toast.push({ tone: "error", title: "Couldn’t upload the file.", description: cause instanceof Error ? cause.message : String(cause) });
-      }
+      // Once this control is gone, the session is the one left to report it.
+      if (!scope.active || scopeRef.current !== scope) throw cause;
+      toast.push({ tone: "error", title: "Couldn’t upload the file.", description: describeUploadError(cause) });
+      return true;
     } finally {
       if (scope.active && scopeRef.current === scope) setUploading((current) => current?.recordId === source.recordId ? null : current);
     }
@@ -255,7 +267,7 @@ export function StructuredControl(props: FieldControlProps) {
                   }
                 };
                 const uploadCurrent = (uploadField: UploadField, file: File) => {
-                  void runUpload(target, () => upload(uploadField, file, path, itemValue), commit);
+                  void runUpload(target, [file], () => upload(uploadField, file, path, itemValue), commit);
                 };
                 const cellLabel = isObject ? `${child.label}, row ${index + 1}` : `${field.label} ${index + 1}`;
                 const childProps: FieldControlProps = {
@@ -278,7 +290,7 @@ export function StructuredControl(props: FieldControlProps) {
                   value: itemValue,
                   onAssetUpload: (uploadField, file) => uploadCurrent(uploadField, file),
                   onGalleryUpload: (_galleryField: ImageGalleryField, files) => {
-                    void runUpload(target, async () => {
+                    void runUpload(target, files, async () => {
                       const additions = await Promise.all(files.map(async (file) =>
                         JSON.parse(String(await upload({ ...child, type: "image" } as ImageField, file, path, itemValue)))
                       ));
@@ -286,7 +298,7 @@ export function StructuredControl(props: FieldControlProps) {
                     }, commit);
                   },
                   onGalleryItemUpload: (_galleryField: ImageGalleryField, itemIndex, file) => {
-                    void runUpload(target, async () => {
+                    void runUpload(target, [file], async () => {
                       const gallery = parseImageGallery(itemValue);
                       gallery[itemIndex] = JSON.parse(String(await upload({ ...child, type: "image" } as ImageField, file, path, itemValue)));
                       return serializeImageGallery(gallery);

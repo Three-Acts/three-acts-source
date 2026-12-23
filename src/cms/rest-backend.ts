@@ -73,11 +73,13 @@ function toCmsError(error: unknown): CmsError {
     if (error.kind === "api") {
       // Keep the envelope's `details` (e.g. `{ field }` on a validation error).
       const { details } = error;
-      return new CmsError(toCmsErrorCode(error.code), error.message, details === undefined ? { status: error.status } : { status: error.status, details });
+      const mapped = new CmsError(toCmsErrorCode(error.code), error.message, details === undefined ? { status: error.status } : { status: error.status, details });
+      // The wording is chosen from how the request failed (describeCmsError).
+      return Object.assign(mapped, { cause: error });
     }
 
     // network / timeout / unreadable: the API never gave us a usable answer.
-    return new CmsError("unavailable", error.message, { status: error.status });
+    return Object.assign(new CmsError("unavailable", error.message, { status: error.status }), { cause: error });
   }
 
   return new CmsError("unknown", error instanceof Error ? error.message : "API request failed.");
@@ -199,6 +201,9 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
 
     storage: {
       async uploadAsset(collectionId: string, fieldKey: string, file: File): Promise<AssetUploadResult> {
+        if (file.size === 0) {
+          throw new CmsError("validation", `“${file.name}” is empty. Choose another file.`);
+        }
         if (file.size > MAX_DIRECT_ASSET_UPLOAD_BYTES) {
           throw new CmsError("validation", `${file.name} exceeds the 100 MiB upload limit.`);
         }

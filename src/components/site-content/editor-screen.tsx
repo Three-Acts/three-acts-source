@@ -48,17 +48,17 @@ export function EditorScreen({ busy, canSubmit, children, onCancel, onSubmit, pr
           <Button disabled={busy || !canSubmit} form={id} type="submit" variant="primary">{busy ? "Saving…" : submitLabel}</Button>
         </>}
         render={<header />}
-        start={<h2 className="m-0 min-w-0 truncate text-ui-lg font-semibold text-cms-text outline-none" ref={heading} tabIndex={-1}>{title}</h2>}
+        start={<h1 className="m-0 min-w-0 truncate text-ui-lg font-semibold text-cms-text outline-none" ref={heading} tabIndex={-1}>{title}</h1>}
       />
       {status ? <div className="p-3">{status}</div> : <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
         <div className="flex min-h-0 min-w-0 flex-col border-r border-cms-line-strong">
-          <Bar start={<h3 className={paneTitle}>Details</h3>} />
+          <Bar start={<h2 className={paneTitle}>Details</h2>} />
           <ScrollArea className="flex min-h-0 flex-1 flex-col" viewportClassName="min-h-0 flex-1">
             <form aria-busy={busy || undefined} className="p-3" id={id} noValidate onSubmit={submit} ref={form}>{children}</form>
           </ScrollArea>
         </div>
         <div className="flex min-h-0 min-w-0 flex-col">
-          <Bar start={<h3 className={paneTitle}>Preview</h3>} />
+          <Bar start={<h2 className={paneTitle}>Preview</h2>} />
           <ScrollArea className="flex min-h-0 flex-1 flex-col" viewportClassName="min-h-0 flex-1">
             {/* Shown, not used: nothing in it takes focus or a click. */}
             <div inert>{preview}</div>

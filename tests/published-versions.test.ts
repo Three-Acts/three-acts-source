@@ -9,8 +9,8 @@ test("each version says how it was made", () => {
   assert.deepEqual(events.map((event) => versionEvent({ event, restoredFrom: null })), [
     "Published to production", "Published to staging", "Scheduled publish", "Automatic publish"
   ]);
-  assert.equal(versionDay(day), "Dec 13, 2026");
-  assert.equal(versionEvent({ event: "restored", restoredFrom: day }), "Restored from Dec 13, 2026");
+  assert.match(versionDay(day), /^Dec 13, 2026, \d{1,2}:00\s?[AP]M$/);
+  assert.equal(versionEvent({ event: "restored", restoredFrom: day }), `Restored from ${versionDay(day)}`);
   assert.equal(versionEvent({ event: "restored", restoredFrom: null }), "Restored");
 });
 

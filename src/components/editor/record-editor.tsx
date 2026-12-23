@@ -3,6 +3,7 @@ import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRe
 import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CopyIcon, LockIcon, TrashIcon } from "@phosphor-icons/react";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
+import { useClientSiteOrigin } from "../../cms/backend-context";
 import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
 import { isReadOnlyField } from "../../cms/types";
 import { hasVersionHistory } from "../../cms/version-history";
@@ -36,6 +37,7 @@ import { useSaveShortcut } from "./use-save-shortcut";
 import { describeSaveIssue, planPublishActions, saveStateOf, statusIssueParts, type PublishActionKind } from "./save-state";
 import { isSlugLinked } from "../../workspace/slug";
 import { describeDeleteImpact, referencedValueFields } from "../../lib/reference-uses";
+import { useUnpublishImpact } from "./use-unpublish-impact";
 import { RecordRelations } from "./record-relations";
 
 /** Whether other records point at the saved value of `key` (unknown counts as yes once a value is saved). */
@@ -77,6 +79,8 @@ export type EditorActions = {
   uploadAsset: (field: UploadableField, file: File) => void;
   uploadGallery: (field: ImageGalleryField, files: File[]) => void;
   uploadGalleryItem: (field: ImageGalleryField, index: number, file: File) => void;
+  /** Keeps an upload made inside a list or group known to the session until it is added. */
+  trackUpload?: (fieldKey: string, fileLabel: string, work: () => Promise<boolean>) => Promise<void>;
   save: () => void;
   saveAsNew?: () => void;
   flush?: () => void;
@@ -130,6 +134,7 @@ function useWorkspaceSource(): EditorSource | null {
         uploadAsset: (field, file) => void session.uploadAsset(field, file),
         uploadGallery: (field, files) => void session.uploadGallery(field, files),
         uploadGalleryItem: (field, index, file) => void session.uploadGalleryItem(field, index, file),
+        trackUpload: session.trackUpload,
         save: () => void session.save(),
         saveAsNew: () => void session.saveAsNew(),
         flush: () => void session.flush(),
@@ -281,7 +286,8 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   ]
     .filter(Boolean)
     .join(" ");
-  const unpublishImpact = collectionId && referenceUses ? describeDeleteImpact(collectionId, referenceUses) : null;
+  // Unpublishing also leaves typed links pointing at nothing, which deleting refuses to do.
+  const unpublishImpact = useUnpublishImpact(collectionId ?? "", confirmation.open && confirmation.kind === "unpublish" && recordId ? [recordId] : [], referenceUses);
   const details: Record<ConfirmKind, { title: string; description: string; label: string; action?: () => void }> = {
     delete: { title: `Delete ${title}?`, description: deleteDescription, label: "Delete", action: actions.delete },
     discard: { title: "Discard unsaved changes?", description: "Your unsaved changes will be replaced with the last saved version.", label: "Discard changes", action: actions.discard },
@@ -568,7 +574,9 @@ export function Status() {
   const publishable = useEditor(selectPublishable);
   const status = useEditor(selectPublishStatus);
   const hasLive = useEditor(selectHasLive);
-  if (!publishable || !status) return null;
+  // A site with no website yet has nowhere to be published to, whatever the stored status says.
+  const noWebsite = useClientSiteOrigin() === "";
+  if (!publishable || !status || (noWebsite && status === "published")) return null;
   // Wide headers drop the live-site line. Screen readers get it beside the badge; sighted
   // users get it as the badge's tooltip, unless the live marker already explains (its own tooltip).
   if (!live) return <StatusPill live={hasLive} status={status} />;
@@ -837,7 +845,7 @@ function StatusIssueToast() {
       tone: "error",
       emphasis: "tinted",
       title,
-      description: `${reason} The content is saved.`,
+      description: `${reason.replace(/[.!?]?$/, (end) => end || ".")} The content is saved.`,
       actions: issue.fields.length > 0 ? [{ label: "Show field", onClick: showErrorField }] : undefined,
       onClose: () => {
         actions.dismissStatusIssue?.();
@@ -849,6 +857,8 @@ function StatusIssueToast() {
   usePersistentToast(options, issue ? JSON.stringify(issue) : null, { newAfterClear: true });
   return null;
 }
+
+const ORDER_MONEY = new Set(["subtotal", "discountTotal", "taxTotal", "shippingTotal", "total", "refundedTotal"]);
 
 // Re-renders only when its own props change; each slot below hands it a
 // per-field record view, so a keystroke re-renders the edited field alone.
@@ -952,6 +962,8 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const collectionId = useEditor(selectCollectionId);
   const value = useEditor(useCallback((view: RecordSessionView) => view.record?.values[key], [key]));
   const liveValue = useEditor(useCallback((view: RecordSessionView) => view.record?.liveValues?.[key], [key]));
+  const currency = useEditor(useCallback((view: RecordSessionView) =>
+    view.collection?.id === "orders" && ORDER_MONEY.has(key) ? view.record?.values.currency : undefined, [key]));
   const inventoryHelp = useEditor(useCallback((view: RecordSessionView) =>
     key === "inventory" && view.collection?.id === "products" && view.record ? inventoryGuidance(view.record, view.lastSaved) : undefined, [key]));
   const slugSaved = useEditor(useCallback((view: RecordSessionView) => key === "slug" && !view.hasConflict &&
@@ -979,6 +991,7 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
   const control = (
     <MemoFieldControl
       collectionId={collectionId ?? undefined}
+      currency={currency}
       error={error}
       field={field}
       fields={fields}
@@ -986,6 +999,7 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
       onAssetUpload={actions.uploadAsset}
       onGalleryItemUpload={actions.uploadGalleryItem}
       onGalleryUpload={actions.uploadGallery}
+      onTrackUpload={actions.trackUpload}
       onUpdateValue={actions.updateValue}
       liveValue={liveValue}
       inventoryHelp={inventoryHelp}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCmsBackend } from "../cms/backend-context";
-import type { CmsBackend, CmsRecordValue } from "../cms/types";
+import type { CmsBackend, CmsCollection, CmsRecordValue } from "../cms/types";
+import { useHeldCollections } from "../workspace";
 import { buildReferenceLabelIndex, referenceColumns, resolveReferenceLabel, type ReferenceLabelIndex, type ResolvedReference } from "../lib/reference-labels";
 
 type Entry = {
@@ -34,13 +35,17 @@ function entryFor(backend: CmsBackend, key: string): Entry {
   return entry;
 }
 
-/** Loads (or refreshes, when stale) the labels of one target collection and value field. */
-export function loadReferenceLabels(backend: CmsBackend, collectionId: string, valueField: string) {
+/**
+ * Loads (or refreshes, when stale) the labels of one target collection and value
+ * field. `known` is the collections the workspace holds, so they aren't fetched again.
+ */
+export function loadReferenceLabels(backend: CmsBackend, collectionId: string, valueField: string, known: readonly CmsCollection[] = []) {
   const entry = entryFor(backend, `${collectionId}:${valueField}`);
   if (entry.pending || (entry.index && Date.now() - entry.loadedAt < FRESH_MS)) return;
 
   entry.stale = false;
-  entry.pending = Promise.all([backend.data.listCollections(), backend.data.listRecords(collectionId)])
+  const held = known.find((collection) => collection.id === collectionId);
+  entry.pending = Promise.all([held ? [held] : backend.data.listCollections(), backend.data.listRecords(collectionId)])
     .then(([collections, { records }]) => {
       const target = collections.find((collection) => collection.id === collectionId);
       if (!target) throw new Error("unavailable");
@@ -53,7 +58,7 @@ export function loadReferenceLabels(backend: CmsBackend, collectionId: string, v
     .catch(() => { entry.failed = true; })
     .finally(() => {
       entry.pending = null;
-      if (entry.stale) loadReferenceLabels(backend, collectionId, valueField);
+      if (entry.stale) loadReferenceLabels(backend, collectionId, valueField, known);
       listeners.forEach((listener) => listener());
     });
 }
@@ -121,15 +126,16 @@ export type ReferenceLabels = {
  */
 export function useReferenceLabels(collection: Parameters<typeof referenceColumns>[0]): ReferenceLabels {
   const backend = useCmsBackend();
+  const held = useHeldCollections();
   const [version, setVersion] = useState(0);
   const targets = useMemo(() => referenceColumns(collection), [collection]);
 
   useEffect(() => {
     const listener = () => setVersion((current) => current + 1);
     listeners.add(listener);
-    for (const target of targets.values()) loadReferenceLabels(backend, target.collectionId, target.valueField);
+    for (const target of targets.values()) loadReferenceLabels(backend, target.collectionId, target.valueField, held());
     return () => { listeners.delete(listener); };
-  }, [backend, targets]);
+  }, [backend, held, targets]);
 
   // `version` bumps whenever any load settles; cache entries are read fresh each time.
   return useMemo(() => {
@@ -152,15 +158,16 @@ export function useReferenceLabels(collection: Parameters<typeof referenceColumn
  */
 export function useReferenceLabel(collectionId: string | undefined, valueField: string, value: unknown): ResolvedReference {
   const backend = useCmsBackend();
+  const held = useHeldCollections();
   const [, setVersion] = useState(0);
 
   useEffect(() => {
     if (!collectionId) return;
     const listener = () => setVersion((current) => current + 1);
     listeners.add(listener);
-    loadReferenceLabels(backend, collectionId, valueField);
+    loadReferenceLabels(backend, collectionId, valueField, held());
     return () => { listeners.delete(listener); };
-  }, [backend, collectionId, valueField]);
+  }, [backend, held, collectionId, valueField]);
 
   const index = collectionId ? caches.get(backend)?.get(`${collectionId}:${valueField}`)?.index ?? undefined : undefined;
   return resolveReferenceLabel(index, value);

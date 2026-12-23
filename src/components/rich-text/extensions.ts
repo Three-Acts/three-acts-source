@@ -174,6 +174,31 @@ const Blockquote = Node.create({
   }
 });
 
+type StarterExtension = typeof StarterKit;
+
+/**
+ * Only "1. " starts a numbered list: the format always numbers from 1, so
+ * "2024. " typed or pasted as text stays text rather than losing its number.
+ */
+const StarterKitKeepingNumbers: StarterExtension = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => extension.name !== "orderedList" ? extension : (extension as Node).extend({
+      addInputRules() {
+        return [wrappingInputRule({ find: /^1\.\s$/, type: this.type, joinPredicate: () => false })];
+      },
+      addProseMirrorPlugins() {
+        return (this.parent?.() ?? []).map((plugin) => new Plugin({
+          props: {
+            // TipTap turns pasted plain text into a list from any number or letter.
+            handlePaste: (view, event, slice) => /^\s*1[.)]\s/.test(event.clipboardData?.getData("text/plain") ?? "") &&
+              Boolean(plugin.props.handlePaste?.call(plugin, view, event, slice))
+          }
+        }));
+      }
+    }));
+  }
+});
+
 /** Headings and list items are single lines in the format: a soft break there starts a new block instead. */
 const SingleLineBlocks = Extension.create({
   name: "singleLineBlocks",
@@ -237,7 +262,7 @@ type BodyExtensionOptions = {
 /** The extension set; also used by the converter tests to validate JSON against the real schema. */
 export function bodyExtensions({ placeholder, linkShortcut }: BodyExtensionOptions = {}): AnyExtension[] {
   return [
-    StarterKit.configure({
+    StarterKitKeepingNumbers.configure({
       blockquote: false,
       bold: false,
       italic: false,

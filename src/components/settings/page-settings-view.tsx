@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowSquareOutIcon, PlusIcon, UploadIcon } from "@phosphor-icons/react";
 import { useClientSiteOrigin } from "../../cms/backend-context";
-import type { CmsField, ImageField, PublishStatus } from "../../cms/types";
+import type { CmsField, CmsRecord, ImageField, PublishStatus } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { canCreate, isEditable } from "../../lib/records";
 import { cn } from "../../lib/class-names";
 import { discardPageCopy } from "../../lib/discard-copy";
+import { useAfterSave } from "../../hooks/use-after-save";
 import { Button, ConfirmDialog, focusRing, FormField, ScrollArea, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { EditorSection, FieldControl } from "../editor";
@@ -16,7 +17,6 @@ import { SearchResultPreview, SocialCardPreview } from "./page-settings/previews
 import {
   canonicalFor,
   DESCRIPTION_LIMIT,
-  imageSrc,
   pagePreview,
   previewUrl,
   text,
@@ -28,8 +28,9 @@ import type { PageRoute, SiteDefaults } from "./page-settings/seo";
 import { usePageSettings } from "./page-settings/use-page-settings";
 import type { SettingsViewProps } from "./index";
 import { pageSettingsImport } from "../import/area-imports";
+import { LazyArea, retryLazy } from "../atoms/lazy-area";
 
-const ImportScreen = lazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
+const ImportScreen = retryLazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
 
 
 const noop = () => {};
@@ -63,13 +64,13 @@ export function PageSettingsView({
     window.setTimeout(() => toast.push({ tone: "success", ...notice, duration: 6000 }), 0);
   }
 
-  function guard(action: () => void) {
+  const guard = useAfterSave(isSaving, (action) => {
     if (isDirty) {
       setPendingAction(() => action);
     } else {
       action();
     }
-  }
+  });
 
   function selectPage(pageId: string | null, path?: string) {
     if (pageId === selectedId && (path ?? null) === settings.selectedPath) {
@@ -156,7 +157,7 @@ export function PageSettingsView({
       <PageList disabled={isImportOpen} onSelect={selectPage} settings={settings} />
 
       {isImportOpen ? (
-        <Suspense fallback={<div className="flex-1" />}>
+        <LazyArea fallback={<div className="flex-1" />} onClose={() => setIsImportOpen(false)}>
           <ImportScreen
             collection={collection}
             existing={pages}
@@ -170,7 +171,7 @@ export function PageSettingsView({
             title={pageSettingsImport.title}
             verb={pageSettingsImport.verb}
           />
-        </Suspense>
+        </LazyArea>
       ) : draft ? (
         <section
           aria-label={`${pageName || "Untitled page"} settings`}
@@ -205,6 +206,7 @@ export function PageSettingsView({
                   onUpload={settings.uploadAsset}
                   pathError={pathError}
                   record={draft}
+                  saved={settings.lastSaved}
                   route={route}
                   retired={Boolean(settings.manifest && !route)}
                   stale={settings.routeStatus === "failed"}
@@ -305,6 +307,7 @@ type PageSettingsFormProps = {
   record: NonNullable<ReturnType<typeof usePageSettings>["draft"]>;
   retired: boolean;
   route?: PageRoute;
+  saved: CmsRecord | null;
   stale: boolean;
   site: SiteDefaults;
   uploadingField: string | null;
@@ -321,6 +324,7 @@ function PageSettingsForm({
   record,
   retired,
   route,
+  saved,
   stale,
   site,
   uploadingField
@@ -328,9 +332,11 @@ function PageSettingsForm({
   const siteUrl = useClientSiteOrigin();
   const values = record.values;
   const pagePath = text(values, "pagePath");
-  const { title: titleFallback, description: descriptionFallback, renderedTitle, socialTitle, socialDescription } = pagePreview(values, site.titleTemplate, route);
+  const { title: titleFallback, description: descriptionFallback, renderedTitle, socialTitle, socialDescription, image } = pagePreview(values, site.titleTemplate, route);
   const pageUrl = previewUrl(text(values, "canonicalUrl") || pagePath || "/", siteUrl, site.canonicalOrigin);
-  const socialImage = imageSrc(text(values, "ogImage")) || site.defaultOgImage;
+  const socialImage = image || site.defaultOgImage;
+  // Values an earlier version of Source saved. Offered only while there's one to clear or change.
+  const held = (key: string) => Boolean(text(values, key) || (saved?.id === record.id && text(saved.values, key)));
 
   // Labels and help come from the registry when it defines the field; the
   // fallbacks keep the form usable against an older registry.
@@ -369,20 +375,20 @@ function PageSettingsForm({
 
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" disabled={!editable}>
-      <EditorSection level={3} title="Page">
+      <EditorSection title="Page">
         {retired ? <p className="mt-0 mb-4 text-ui leading-5 text-cms-muted">This route was missing from the last checked build. Its settings are preserved here. Publishing them won’t create a website page.</p> : null}
         <SeoTextField {...bind("pageName")} error={nameError} hint="Only shown in the CMS." label={label("pageName", "Page name")} required />
         <PageUrlField error={pathError} path={pagePath} siteUrl={retired ? "" : siteUrl} />
       </EditorSection>
 
-      <EditorSection level={3} title="SEO">
+      <EditorSection title="SEO">
         <SeoTextField
           {...bind("metaTitle")}
           countValue={renderedTitle}
           hint={site.titleTemplate.includes("%s") ? "The character count includes the site title template." : "The title tag for browser tabs and search results."}
           label={label("metaTitle", "Title tag")}
           limit={TITLE_LIMIT}
-          placeholder={route?.title}
+          placeholder={text(values, "searchTitle") || route?.title}
         />
         <SeoTextField
           {...bind("metaDescription")}
@@ -391,8 +397,18 @@ function PageSettingsForm({
           label={label("metaDescription", "Meta description")}
           limit={DESCRIPTION_LIMIT}
           multiline
-          placeholder={route?.description}
+          placeholder={text(values, "searchDescription") || route?.description}
         />
+        {held("searchTitle") ? (
+          <SeoTextField {...bind("searchTitle")} hint="Saved by an earlier version. The website uses it while Title tag is empty." label="Older search title" />
+        ) : null}
+        {held("searchDescription") ? (
+          <SeoTextField {...bind("searchDescription")} hint="Saved by an earlier version. The website uses it while Meta description is empty." label="Older search description" multiline />
+        ) : null}
+        {held("searchImage") ? renderImage({
+          ...imageField("searchImage", "Older search image", "Saved by an earlier version. The website uses it while Open Graph image is empty."),
+          label: "Older search image"
+        }) : null}
         <SeoTextField
           {...bind("canonicalUrl")}
           error={canonicalError}
@@ -417,7 +433,7 @@ function PageSettingsForm({
         ) : null}
       </EditorSection>
 
-      <EditorSection level={3} title="Open Graph">
+      <EditorSection title="Open Graph">
         <p className="-mt-1 mb-3 text-ui leading-5 text-cms-subtle">How this page looks when it’s shared on social platforms and in messages.</p>
         <SeoTextField
           {...bind("ogTitle")}
@@ -440,7 +456,7 @@ function PageSettingsForm({
         <SocialCardPreview description={socialDescription} imageSrc={socialImage} title={socialTitle} url={pageUrl} />
       </EditorSection>
 
-      <EditorSection level={3} title="Schema markup">
+      <EditorSection title="Schema markup">
         <SchemaMarkupField key={record.id} readOnly={!editable} {...bind("schemaMarkup")} />
       </EditorSection>
     </fieldset>

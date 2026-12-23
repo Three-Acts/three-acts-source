@@ -12,7 +12,8 @@ import { cn } from "../../lib/class-names";
 import { isMac } from "../../lib/platform";
 import { isSafeHref } from "@three-acts/sdk/content";
 import { Button, Tooltip, focusRing, inputVariants, PopoverPopup } from "../atoms";
-import { bodyToDoc, canonicalBody, docToBody } from "./convert";
+import { bodyToDoc, canonicalBody, nodeToBody } from "./convert";
+import { normalizePastedHtml, pasteNotice } from "./paste";
 import { LINK_SHORTCUT_EVENT, bodyExtensions } from "./extensions";
 import "./prose.css";
 
@@ -76,6 +77,8 @@ export type RichTextEditorProps = {
   id: string;
   labelledBy: string;
   describedBy?: string;
+  /** The message saying what is wrong with the value, while there is one. */
+  errorId?: string;
   value: string;
   onChange: (next: string) => void;
   readOnly?: boolean;
@@ -482,7 +485,7 @@ const RichTextToolbar = memo(function RichTextToolbar({ editor, editorId, linkOp
 /** Space kept between the caret and the sticky chrome above it when the editor scrolls it into view. */
 const CARET_CLEARANCE = 8;
 
-export default function RichTextEditor({ id, labelledBy, describedBy, value, onChange, readOnly, required, placeholder, compact }: RichTextEditorProps) {
+export default function RichTextEditor({ id, labelledBy, describedBy, value, onChange, readOnly, required, placeholder, compact, errorId }: RichTextEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   // How far the sticky formatting toolbar (and, on compact layouts, the pinned
@@ -503,6 +506,7 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
   const onChangeRef = useRef(onChange);
   const showNoticeRef = useRef<(message: string) => void>(() => undefined);
   const imagesInPasteRef = useRef(false);
+  const pasteNoticeRef = useRef("");
   // Parsed once: re-parsing the body on every render (every keystroke) costs
   // milliseconds on long articles. Later outside changes go through the sync effect below.
   const [initial] = useState(() => ({ body: canonicalBody(value), doc: bodyToDoc(value) }));
@@ -539,11 +543,13 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
       scrollMargin: scrollEdges.margin,
       transformPastedHTML: (html) => {
         imagesInPasteRef.current = /<img[\s>/]/i.test(html);
+        pasteNoticeRef.current = pasteNotice(html);
         // Reduce to the supported subset: no images; h1 → h2 and h4–h6 → h3.
-        return html.replace(/<img\b[^>]*>/gi, "").replace(/<(\/?)h1\b/gi, "<$1h2").replace(/<(\/?)h[4-6]\b/gi, "<$1h3");
+        return normalizePastedHtml(html).replace(/<img\b[^>]*>/gi, "").replace(/<(\/?)h1\b/gi, "<$1h2").replace(/<(\/?)h[4-6]\b/gi, "<$1h3");
       },
       transformPastedText: (text) => {
         imagesInPasteRef.current = false;
+        pasteNoticeRef.current = "";
         return text;
       },
       handlePaste: (_view, event, slice) => {
@@ -551,7 +557,9 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
         const hasText = Boolean(event.clipboardData?.getData("text/plain") || event.clipboardData?.getData("text/html"));
         const images = imagesInPasteRef.current || files.some((file) => file.type.startsWith("image/"));
         imagesInPasteRef.current = false;
-        if (images) showNoticeRef.current(IMAGE_REFUSED_MESSAGE);
+        const lost = [images && IMAGE_REFUSED_MESSAGE, pasteNoticeRef.current].filter(Boolean).join(" ");
+        pasteNoticeRef.current = "";
+        if (lost) showNoticeRef.current(lost);
         else if (files.length && !hasText) showNoticeRef.current(FILE_REFUSED_MESSAGE);
         // Nothing left to insert (an image on its own): refuse the paste entirely.
         return (files.length > 0 && !hasText) || (images && slice.content.size === 0);
@@ -569,7 +577,7 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
       }
     },
     onUpdate: ({ editor: current }) => {
-      const next = docToBody(current.getJSON());
+      const next = nodeToBody(current.state.doc);
       // Selection-only, empty-paragraph and other no-op edits never reach the record.
       if (next === docBodyRef.current) return;
       docBodyRef.current = next;
@@ -627,6 +635,15 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isEditable === Boolean(readOnly)) editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
+
+  // The editor's attributes are set once; an error comes and goes.
+  useEffect(() => {
+    const dom = editor && !editor.isDestroyed ? editor.view.dom : null;
+    if (!dom) return;
+    if (errorId) dom.setAttribute("aria-invalid", "true");
+    else dom.removeAttribute("aria-invalid");
+    dom.setAttribute("aria-describedby", [describedBy, errorId, noticeId].filter(Boolean).join(" "));
+  }, [describedBy, editor, errorId, noticeId]);
 
   useEffect(() => {
     if (!notice) return;

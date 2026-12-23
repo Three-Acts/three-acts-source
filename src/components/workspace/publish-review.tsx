@@ -59,12 +59,12 @@ function QueuedChanges({ changes, omitted, onOmit, onOpenRecord }: {
       <button
         aria-controls={expanded ? listId : undefined}
         aria-expanded={expanded}
-        aria-label={`Queued changes (${changes.length})`}
+        aria-label={omitted.size ? `Queued changes ${changes.length - omitted.size} of ${changes.length} selected` : `Queued changes ${changes.length}`}
         className={cn("flex h-bar w-full items-center gap-2 px-3 font-medium hover:bg-cms-raised", insetFocusRing)}
         onClick={() => setExpanded(!expanded)}
         type="button"
       >
-        Queued changes
+        Queued changes{" "}
         {omitted.size ? (
           <span className="text-cms-muted">{changes.length - omitted.size} of {changes.length} selected</span>
         ) : <Counter className="bg-cms-pending-surface text-cms-pending" value={changes.length} />}

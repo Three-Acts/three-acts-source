@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
 import { cn } from "../lib/class-names";
 import type { SiteFeature } from "@three-acts/sdk";
@@ -14,7 +14,10 @@ import { isCustomCollection } from "../lib/field-keys";
 import { canDeleteEditorRecord } from "../lib/order-editor";
 import { canCreate, hasPublishWorkflow } from "../lib/records";
 import { describeDeleteImpact, isReferencedCollection, loadReferenceUses, recordReferenceUses } from "../lib/reference-uses";
+import { useUnpublishImpact } from "../components/editor/use-unpublish-impact";
+import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { DeleteRecordsDialog } from "../components/editor/delete-records-dialog";
+import { onOpenSite } from "../components/assets/library-uploads";
 import { useCmsBackend, useCmsConnection, useSiteAdministration } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
 import { BareIconButton, Button, ConfirmDialog, CONTEXT_MENU_HINT, ContextMenu, focusRing, NavItem, ToastProvider, Tooltip, useToast, ViewportBarrier, type MenuItemOption } from "../components/atoms";
@@ -36,20 +39,20 @@ import * as SitePanel from "../components/site/site-panel";
 import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
 import { canExportRecords, countByForm, formFilter, formLabel, isDefinedForm, listedForms, recordCountLabel, type FormOption } from "../components/forms/submissions";
 // Not needed for the first paint: settings screens and the CSV import dialog load on demand.
-const SiteSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
-const PageSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
-const CollectionImport = lazy(() => import("../components/import/collection-import").then((module) => ({ default: module.CollectionImport })));
-const EditorPane = lazy(() => import("./editor-pane"));
-const AssetsView = lazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
-const SubmissionPane = lazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
-const CollectionEditor = lazy(() => import("../components/site-content/collection-editor"));
-const CollectionMenuDialog = lazy(() => import("../components/site-content/collection-menu-dialogs"));
-const FormEditor = lazy(() => import("../components/site-content/form-editor"));
-const FormMenuDialog = lazy(() => import("../components/site-content/form-menu-dialogs"));
-const DefaultRecipientsDialog = lazy(() => import("../components/site-content/default-recipients-dialog"));
-const FormBuilder = lazy(() => import("../components/forms/form-builder"));
-const PaymentPane = lazy(() => import("../components/finance/payment-pane").then((module) => ({ default: module.PaymentPane })));
-const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
+const SiteSettingsView = retryLazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
+const PageSettingsView = retryLazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
+const CollectionImport = retryLazy(() => import("../components/import/collection-import").then((module) => ({ default: module.CollectionImport })));
+const EditorPane = retryLazy(() => import("./editor-pane"));
+const AssetsView = retryLazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
+const SubmissionPane = retryLazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
+const CollectionEditor = retryLazy(() => import("../components/site-content/collection-editor"));
+const CollectionMenuDialog = retryLazy(() => import("../components/site-content/collection-menu-dialogs"));
+const FormEditor = retryLazy(() => import("../components/site-content/form-editor"));
+const FormMenuDialog = retryLazy(() => import("../components/site-content/form-menu-dialogs"));
+const DefaultRecipientsDialog = retryLazy(() => import("../components/site-content/default-recipients-dialog"));
+const FormBuilder = retryLazy(() => import("../components/forms/form-builder"));
+const PaymentPane = retryLazy(() => import("../components/finance/payment-pane").then((module) => ({ default: module.PaymentPane })));
+const PeopleView = retryLazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
 
 const editorFallback = (
   <div aria-busy="true" className="grid min-w-0 flex-1 place-items-center bg-cms-bg p-8 text-center">
@@ -62,6 +65,7 @@ import { NavigationGuardProvider, useNavigationGuard } from "../workspace/naviga
 import { SitePublishingProvider } from "../hooks/use-site-publishing";
 import type { WorkspaceNotice } from "../workspace/state";
 import { LoginLoadingScreen } from "./login-screen";
+import { LazyArea, retryLazy } from "../components/atoms/lazy-area";
 
 // Site options are confirmed before mounting the editor. The base areas keep
 // their usual positions while collection summaries load.
@@ -199,6 +203,12 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   // list then: opening anything else closes the editor.
   const [editor, setEditor] = useState<{ area: SiteArea; id?: string; beside: string | undefined } | null>(null);
   const [contentMenu, setContentMenu] = useState<ContentMenu | null>(null);
+  // A dialog belongs to the area it was opened in; a failed one mustn't follow to the next.
+  const [menuArea, setMenuArea] = useState(area);
+  if (menuArea !== area) {
+    setMenuArea(area);
+    setContentMenu(null);
+  }
   const managesCollections = administration?.manageCollections === true;
   const editCollection = (id?: string) => guard(() => {
     actions.session.select(null);
@@ -237,6 +247,12 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const [preparingPreview, setPreparingPreview] = useState(false);
   const previewRequest = useRef<AbortController | null>(null);
   const toast = useToast();
+  // A file that failed to upload on a site since left is said here, where it can be read.
+  const connection = useCmsConnection();
+  const siteKey = `${connection.workspace?.key}/${connection.site?.slug}`;
+  useEffect(() => onOpenSite(user.email, siteKey, (notice) => {
+    window.setTimeout(() => toast.push({ tone: "error", emphasis: "tinted", ...notice }), 0);
+  }), [siteKey, toast, user.email]);
   const activeId = useCollections(selectActiveId);
   useCollectionAccess(operations, revision, loadingCollections);
   // The API says who may settle payments. The mock has no such capability and answers for itself.
@@ -474,7 +490,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   }
 
   return (
-    <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished}>
+    <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished} person={user.email}>
     <div className="cms-workspace relative flex h-dvh flex-col overflow-clip bg-cms-bg text-ui text-cms-text">
       {(openPayment || (selectedRecordId && hasRecord)) && collectionView && !emptyArea && !preview ? (
         <a
@@ -548,14 +564,14 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         ) : area === "people" ? (
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <Suspense fallback={settingsFallback}>
+            <LazyArea fallback={settingsFallback} resetKey={area}>
               <PeopleView />
-            </Suspense>
+            </LazyArea>
           </main>
         ) : settingsCollection ? (
           // Pages and Settings bring their own panel (the page list, the settings sections).
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <Suspense fallback={settingsFallback}>
+            <LazyArea fallback={settingsFallback} resetKey={area}>
             {area === "assets" ? (
               <AssetsView
                 collection={settingsCollection}
@@ -587,11 +603,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
                 sells={features.includes("commerce")}
               />
             )}
-            </Suspense>
+            </LazyArea>
           </main>
         ) : editor && administration ? (
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <Suspense fallback={editorFallback}>
+            <LazyArea fallback={editorFallback} onClose={closeEditor} resetKey={editor.id ?? "new"}>
               {editor.area === "forms" ? <OpenFormEditor
                 administration={administration}
                 id={editor.id}
@@ -613,7 +629,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
                 onFieldsChanged={() => void actions.collections.refresh()}
                 taken={builtInNames}
               />}
-            </Suspense>
+            </LazyArea>
           </main>
         ) : !emptyArea && activeCollection && isCollectionArea(area) && collectionArea(activeCollection.id) !== area && collectionArea(activeCollection.id) !== null ? (
           // A moment while a link to an area lands on one of its own collections.
@@ -636,14 +652,14 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             </section>
 
             {openPayment ? (
-              <Suspense fallback={editorFallback}>
+              <LazyArea fallback={editorFallback} resetKey={openPayment.id}>
                 <PaymentPane attempt={openPayment} key={openPayment.id} onDecide={payments.decide} />
-              </Suspense>
+              </LazyArea>
             ) : null}
             {selectedRecordId ? (
-              <Suspense fallback={editorFallback}>
+              <LazyArea fallback={editorFallback} keepsDraft={activeCollection.id !== FORM_SUBMISSIONS_ID} resetKey={selectedRecordId}>
                 {activeCollection.id === FORM_SUBMISSIONS_ID ? <SubmissionPane /> : <EditorPane hasRecord={hasRecord} />}
-              </Suspense>
+              </LazyArea>
             ) : null}
           </main>
         ) : (
@@ -663,7 +679,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         )}
       </div>
       {contentMenu && administration ? (
-        <Suspense fallback={null}>
+        <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null} onClose={() => setContentMenu(null)} resetKey={contentMenu}>
           {contentMenu.kind === "recipients" ? <DefaultRecipientsDialog administration={administration} onClose={() => setContentMenu(null)} />
             : contentMenu.kind === "form" ? <FormMenuDialog
               action={contentMenu.action}
@@ -679,7 +695,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
               onClose={() => setContentMenu(null)}
               taken={builtInNames}
             />}
-        </Suspense>
+        </LazyArea>
       ) : null}
       {stagingPreview ? (
         <StagingPreviewDialog
@@ -921,10 +937,12 @@ function FormsSidebar({ manages, onOpen }: { manages?: ManagesForms; onOpen: () 
   const { guard } = useNavigationGuard();
   const { list, session } = useWorkspaceActions();
   const selectedRecordId = useRecordSession(selectSelectedId);
-  const { collection, fieldFilter, isLoading, records } = useRecordList(selectListView);
+  const { collection, fieldFilter, isLoading, loadError, records } = useRecordList(selectListView);
   const ready = collection?.id === FORM_SUBMISSIONS_ID && !isLoading;
+  // Without the messages a form's counts, and what editing it would touch, are unknown.
+  const counted = ready && !loadError;
   const counts = countByForm(records);
-  const unreadCounts = countByForm(ready ? records.filter((record) => record.values.unread === "yes") : []);
+  const unreadCounts = countByForm(counted ? records.filter((record) => record.values.unread === "yes") : []);
   const forms = listedForms(collection, counts);
   const defined = forms.filter(({ value }) => isDefinedForm(collection, value)).length;
   const current = fieldFilter?.value;
@@ -955,9 +973,9 @@ function FormsSidebar({ manages, onOpen }: { manages?: ManagesForms; onOpen: () 
       <SitePanel.List>
         {forms.map((form) => {
           const unread = unreadCounts.get(form.value);
-          const menu = manages?.menuFor(form, isDefinedForm(collection, form.value), counts.get(form.value) ?? 0);
+          const menu = counted ? manages?.menuFor(form, isDefinedForm(collection, form.value), counts.get(form.value) ?? 0) : undefined;
           const row = (
-            <NavItem active={current === form.value} count={ready ? counts.get(form.value) ?? 0 : undefined} description={menu && CONTEXT_MENU_HINT} onSelect={() => open(form.value)}>
+            <NavItem active={current === form.value} count={counted ? counts.get(form.value) ?? 0 : undefined} description={menu && CONTEXT_MENU_HINT} onSelect={() => open(form.value)}>
               {form.label}{unread ? <span className="ml-2 rounded-cms-sm bg-cms-raised px-1 font-medium tabular-nums text-cms-text">{unread} unread</span> : null}
             </NavItem>
           );
@@ -997,8 +1015,9 @@ function usePaymentRows({ attempts }: OrderPaymentsProps["payments"]): LeadingRo
 /** The narrow title list beside an open record. */
 function ListPane({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { guard } = useNavigationGuard();
-  const { session } = useWorkspaceActions();
+  const { list, session } = useWorkspaceActions();
   const records = useRecordList(selectFiltered);
+  const { articlePage, loadError } = useRecordList(selectListView);
   const fieldFilter = useRecordList(selectFieldFilter);
   const selectedId = useRecordSession(selectSelectedId);
   const paymentId = useWorkspaceState(selectOpenPayment);
@@ -1010,6 +1029,8 @@ function ListPane({ collection, payments }: { collection: CmsCollectionSummary }
       collection={collection}
       leading={leading}
       title={listTitle(collection, fieldFilter)}
+      loadError={articlePage?.error ?? loadError}
+      onRetry={() => (articlePage ? list.loadPage(articlePage.offset) : list.retryLoad())}
       onSelectLeading={(id) => {
         if (id !== selectedRecordId) guard(() => session.openPayment(id));
       }}
@@ -1027,14 +1048,14 @@ function ListPane({ collection, payments }: { collection: CmsCollectionSummary }
 function RecordsView({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { guard } = useNavigationGuard();
   const { collections, list, session } = useWorkspaceActions();
-  const { articlePage, bulkIssue, fieldFilter, filteredRecords, isLoading, records, search, selectedIds, selectedRecords, selectionMode, sort, status } = useRecordList(selectListView);
+  const { articlePage, bulkIssue, fieldFilter, filteredRecords, isLoading, loadError, records, search, selectedIds, selectedRecords, selectionMode, sort, status } = useRecordList(selectListView);
   // In Forms the panel narrows the table to one form: counts are out of that form's submissions.
   const scopedTotal = fieldFilter ? records.filter((record) => String(record.values[fieldFilter.key] ?? "") === fieldFilter.value).length : records.length;
   const leading = usePaymentRows(payments);
   const isForms = collection.id === FORM_SUBMISSIONS_ID;
   const canExport = canExportRecords(collection);
   const [backup, setBackup] = useState(false);
-  const [pendingUnpublish, setPendingUnpublish] = useState<{ ids: string[]; selected: number; impact: string | null; reviewed?: typeof selectedRecords } | null>(null);
+  const [pendingUnpublish, setPendingUnpublish] = useState<{ ids: string[]; selected: number; uses: ReferenceUse[]; reviewed?: typeof selectedRecords } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ ids: string[]; live: number; impact: string | null; reviewed?: typeof selectedRecords } | null>(null);
   const reviewed = articlePage ? selectedRecords : undefined;
   const review = (proceed: () => void) => list.reviewSelection(selectedRecords, proceed);
@@ -1043,6 +1064,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
   useEffect(() => {
     if (isReferencedCollection(collection.id)) void loadReferenceUses(data, collection.id);
   }, [collection.id, data]);
+  const unpublishImpact = useUnpublishImpact(collection.id, pendingUnpublish?.ids ?? [], pendingUnpublish?.uses ?? []);
   const publishable = hasPublishWorkflow(collection);
   const deleteCount = pendingDelete?.ids.length ?? 0;
 
@@ -1081,7 +1103,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
   }, [selectionMode, bulkIssue]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col transition-opacity duration-150 ease-out starting:opacity-0" ref={viewRef}>
+    <div className="flex min-h-0 flex-1 flex-col outline-none transition-opacity duration-150 ease-out starting:opacity-0" data-list-region="" ref={viewRef} tabIndex={-1}>
       <Toolbar.Root ref={toolbarRef} title={listTitle(collection, fieldFilter)}>
         {selectionMode ? (
           <>
@@ -1125,7 +1147,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
                               reviewed,
                               ids: liveRecords.map((record) => record.id),
                               selected: selectedRecords.length,
-                              impact: describeDeleteImpact(collection.id, distinct)
+                              uses: distinct
                             });
                           })
                         }
@@ -1149,11 +1171,11 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
             <Toolbar.BrowseActions
               // Importing creates new records, so it follows the same permission as New ….
               create={canCreate(collection) ? { label: singularize(collection.label), onClick: () => guard(() => void session.create()) } : null}
-              onExport={canExport ? () => list.exportRecords(filteredRecords) : undefined}
-              onBackup={isForms && canExport ? () => setBackup(true) : undefined}
-              onImport={canCreate(collection) || (collection.importable && isForms && canExport) ? () => list.setImportOpen(true) : null}
+              onExport={canExport && !loadError ? () => list.exportRecords(filteredRecords) : undefined}
+              onBackup={isForms && canExport && !loadError ? () => setBackup(true) : undefined}
+              onImport={!loadError && (canCreate(collection) || (collection.importable && isForms && canExport)) ? () => list.setImportOpen(true) : null}
               onSearch={list.setSearch}
-              onSelect={canExport ? () => {
+              onSelect={canExport && !loadError ? () => {
                 pendingFocus.current = "rows";
                 list.toggleSelectionMode();
               } : undefined}
@@ -1162,15 +1184,17 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
             >
               <RecordViewOptions onSortChange={list.setSort} onStatusChange={list.setStatus} publishable={publishable} sort={sort} status={status} />
               {isForms && collection.submissionAccess === "manage" && collection.formBuilder && fieldFilter?.value === collection.formBuilder ? (
-                <Suspense fallback={null}><FormBuilder id={collection.formBuilder} /></Suspense>
+                <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null} onClose={() => {}}><FormBuilder id={collection.formBuilder} /></LazyArea>
               ) : null}
             </Toolbar.BrowseActions>
           </>
         )}
       </Toolbar.Root>
       {/* The footer shows the count; this keeps search and filter results announced without repeating it on screen. */}
-      {!articlePage ? <RecordResultCount className="sr-only" count={filteredRecords.length} noun={isForms ? "submission" : undefined} total={scopedTotal} /> : null}
+      {!articlePage && !isLoading && !loadError ? <RecordResultCount className="sr-only" count={filteredRecords.length} noun={isForms ? "submission" : undefined} total={scopedTotal} /> : null}
+      {/* Another collection or form is another table: nothing it held is carried over. */}
       <RecordTable
+        key={`${collection.id}:${fieldFilter?.value ?? ""}`}
         collection={collection}
         page={articlePage && { ...articlePage, load: list.loadPage }}
         empty={
@@ -1182,7 +1206,9 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
         hasSearch={search.trim().length > 0 || status !== "all"}
         isLoading={isLoading}
         leading={leading}
+        loadError={loadError}
         onResetView={list.resetView}
+        onRetry={list.retryLoad}
         onSelectLeading={(id) => guard(() => session.openPayment(id))}
         onSelectRecord={(recordId) => guard(() => session.select(recordId))}
         onToggleSelectAll={list.toggleSelectAll}
@@ -1192,13 +1218,13 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
         selectionMode={selectionMode}
       />
       {!articlePage ? <footer className="flex h-7 shrink-0 items-center border-t border-cms-line px-3 text-ui tabular-nums text-cms-subtle">
-        {recordCountLabel(collection, filteredRecords.length, scopedTotal)}
+        {isLoading || loadError ? null : recordCountLabel(collection, filteredRecords.length, scopedTotal)}
         {payments.more ? ` · Showing the first ${payments.attempts.length} payments without an order` : null}
       </footer> : null}
 
       <ConfirmDialog
         confirmLabel="Unpublish"
-        description={unpublishDescription(pendingUnpublish)}
+        description={unpublishDescription(pendingUnpublish && { ...pendingUnpublish, impact: unpublishImpact })}
         onConfirm={() => {
           if (pendingUnpublish?.ids.length && pendingUnpublish.reviewed === reviewed) void list.updateStatus("not_published", pendingUnpublish.ids);
         }}
@@ -1246,9 +1272,9 @@ function CollectionView({ collection, payments }: { collection: CmsCollectionSum
   if (!importing) return <RecordsView collection={collection} payments={payments} />;
   const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: formLabel(collection, fieldFilter.value) } : undefined;
   return (
-    <Suspense fallback={<div className="flex-1" />}>
+    <LazyArea fallback={<div className="flex-1" />} onClose={() => list.setImportOpen(false)}>
       <CollectionImport collection={collection} form={form} importRecords={list.importRecords} key={collection.id} onClose={() => list.setImportOpen(false)} />
-    </Suspense>
+    </LazyArea>
   );
 }
 

@@ -27,7 +27,7 @@ export function Toggle({ ariaLabel, checked, disabled, label, labelFirst, onChan
         onCheckedChange={(value) => onChange(value)}
       >
         {/* Thumb carries the same ink token as buttons, keeping the on-state consistent with the accent action language. */}
-        <Switch.Thumb className="block size-3 rounded-full bg-cms-text transition-transform data-checked:translate-x-3.5 data-checked:bg-cms-accent-ink" />
+        <Switch.Thumb className="block size-3 rounded-full bg-cms-text transition-transform data-checked:translate-x-3.5 data-checked:bg-cms-accent-ink forced-colors:forced-color-adjust-none forced-colors:bg-[CanvasText] forced-colors:data-checked:bg-[Highlight]" />
       </Switch.Root>
       {labelFirst ? null : text}
     </label>

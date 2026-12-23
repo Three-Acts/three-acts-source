@@ -1,4 +1,4 @@
-import type { CmsRecord, CmsRecordValue } from "../../cms/types";
+import { MAX_DIRECT_ASSET_UPLOAD_BYTES, type CmsRecord, type CmsRecordValue } from "../../cms/types";
 
 /** The panel's kinds. Everything that isn't an image or a video is a document. */
 export type AssetKind = "image" | "video" | "document";
@@ -58,6 +58,13 @@ export function assetKindOf(mediaType: string): AssetKind {
 export function isAcceptedAssetFile(file: Pick<File, "name" | "type">): boolean {
   const type = mediaTypeOf(file.type, file.name);
   return type.startsWith("image/") || type.startsWith("video/") || type === "application/pdf" || type === "text/csv";
+}
+
+/** Why a file can't be uploaded however often it's tried, or `undefined`. Said before anything is sent. */
+export function assetFileProblem(file: Pick<File, "name" | "size">): string | undefined {
+  if (file.size === 0) return `${file.name} is empty. Choose another file.`;
+  if (file.size > MAX_DIRECT_ASSET_UPLOAD_BYTES) return `${file.name} is larger than ${MAX_DIRECT_ASSET_UPLOAD_BYTES / (1024 * 1024)} MiB. Choose a smaller file.`;
+  return undefined;
 }
 
 /** 182 kB, 18.4 MB, 2 kB: decimal units, one decimal place from a megabyte up. */

@@ -19,6 +19,7 @@ test("save state names what is true now", () => {
   assert.equal(describeSaveState({ ...base, autosaves: false, saveIssue: "offline" }).label, "Changes not saved");
   assert.equal(describeSaveState({ ...base, saveIssue: "deleted", saveIssueKind: "missing", autosave: { phase: "paused", failures: 1, retryInMs: null } }).kind, "missing");
   assert.match(describeSaveIssue("missing", "Unknown record", true), /save them as a new item/);
+  assert.equal(describeSaveIssue("session", "Your session ended.", true), "Your session ended before this draft was saved. Select Retry to save your changes.");
 });
 
 test("publish actions are contextual and never offer a no-op", () => {

@@ -39,6 +39,11 @@ async page => {
     check(md.includes('[good](https://example.com/ok)') && !/^# /m.test(md) && !/^#### /m.test(md), 'paste keeps the safe link and maps H1/H4 to supported levels');
     check(/^Start\.\n\n## Pasted H1/m.test(md), 'pasted content lands after the existing text');
     const before = md;
+    await body.evaluate(el => { const dt = new DataTransfer(); dt.setData('text/html', '<p><s>R500</s> <a href="tel:+27215550100">Call</a></p>'); dt.setData('text/plain', 'R500 Call'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+    await p.getByText(/Struck-through text is now ordinary text.*Phone links can’t go in the body/).first().waitFor({ timeout: 5000 });
+    pass('struck-through text and a phone link are pasted as text, and said so');
+    await body.press('ControlOrMeta+z');
+    await statusIs('Saved'); await p.waitForTimeout(1500);
     await body.evaluate(el => { const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'pasted.png', { type: 'image/png' })); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
     await p.waitForTimeout(800);
     const msg = await p.locator('[role=alert], [role=status]').filter({ hasText: /image/i }).allInnerTexts();

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import { Input as BaseInput } from "@base-ui/react/input";
 import { XIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
@@ -53,6 +54,35 @@ export function TagInput({ disabled, value, onChange, placeholder = "Add a tag",
     if (messages.length) setAnnouncement(messages.join(" "));
   };
 
+  // A typed tag isn't part of the value yet: add it before a save, and warn
+  // before the page is closed or reloaded with one still pending.
+  const addPending = useRef<() => void>(() => undefined);
+  useLayoutEffect(() => {
+    addPending.current = () => {
+      commit([draft]);
+      setDraft("");
+    };
+  });
+  const pending = Boolean(draft.trim()) && !readOnly;
+  useEffect(() => {
+    if (!pending) return;
+    const add = () => flushSync(() => addPending.current());
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") add();
+    };
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      add();
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [pending]);
+
   const remove = (index: number) => {
     const removed = tags[index];
     onChange(serializeTags(tags.filter((_, tagIndex) => tagIndex !== index)));
@@ -60,6 +90,8 @@ export function TagInput({ disabled, value, onChange, placeholder = "Add a tag",
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Enter and commas belong to the input method while it is composing.
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
       if (draft.trim()) commit([draft]);

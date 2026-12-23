@@ -9,7 +9,7 @@ async page => {
   const button = name => p.getByRole('button', { name, exact: true });
   const field = name => p.getByRole('textbox', { name, exact: true });
   const review = p.getByRole('dialog', { name: 'Publish site', exact: true });
-  const queue = review.getByRole('button', { name: 'Queued changes (4)', exact: true });
+  const queue = review.getByRole('button', { name: /^Queued changes .*4/ });
   const writes = [];
   try {
     await env.stubPublishing(p, { production: false, versionedStaging: true });

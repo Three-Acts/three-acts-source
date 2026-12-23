@@ -73,6 +73,9 @@ export function mockSchedules(backend: CmsBackend, site: string, onPublished?: (
         throw new Error("The publishing destination changed after scheduling.");
       }
       const reviewed = items.map(({ collectionId, id, modifiedAt }) => ({ collectionId, id, modifiedAt }));
+      await checkReview(backend, { target, version, reviewed, scheduledAt: schedule.scheduledAt }).catch(() => {
+        throw new Error("An item was edited after scheduling. Review it and schedule again.");
+      });
       scheduledReviews.add(reviewed);
       const result = await publishTargets({
         backend, targets: [target], scope: "selected", reviewed,
