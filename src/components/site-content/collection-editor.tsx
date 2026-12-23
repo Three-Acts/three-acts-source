@@ -4,7 +4,7 @@ import { MAX_FIELDS, type SchemaCollection } from "../../cms/site-schema";
 import type { CmsRecord } from "../../cms/types";
 import { useSiteContent } from "../../hooks/use-site-content";
 import { canBecome, fieldValues, type FieldDraft } from "../../lib/field-drafts";
-import { useNavigationGuard } from "../../workspace/navigation";
+import { useNavigationGuard, useReportSaving } from "../../workspace/navigation";
 import { ConfirmDialog, FormField, Input, Select, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { FieldBuilder } from "../field-builder/field-builder";
@@ -42,6 +42,7 @@ export default function CollectionEditor({ content, id, onClose, onFieldsChanged
   const [items, setItems] = useState<CmsRecord[]>();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  useReportSaving(busy);
   const [deleting, setDeleting] = useState<FieldDraft>();
 
   // What the items hold decides which changes are safe. Without them the API still checks.

@@ -17,6 +17,7 @@ import {
 } from "../../cms/types";
 import { assertShowableImage, getImageDimensions } from "../../lib/image-dimensions";
 import { useCmsBackend } from "../../cms/backend-context";
+import { describeUploadError } from "../../cms/errors";
 import { FormField, ListField, ListFieldCell, ListFieldEmpty, ListFieldFooter, ListFieldRow, rememberAssetMeta, useToast, type ListColumn } from "../atoms";
 import { useSortable } from "../atoms/use-sortable";
 import { FieldControl, type FieldControlProps } from "./field-control";
@@ -166,7 +167,7 @@ export function StructuredControl(props: FieldControlProps) {
     } catch (cause) {
       // Once this control is gone, the session is the one left to report it.
       if (!scope.active || scopeRef.current !== scope) throw cause;
-      toast.push({ tone: "error", title: "Couldn’t upload the file.", description: cause instanceof Error ? cause.message : String(cause) });
+      toast.push({ tone: "error", title: "Couldn’t upload the file.", description: describeUploadError(cause) });
       return true;
     } finally {
       if (scope.active && scopeRef.current === scope) setUploading((current) => current?.recordId === source.recordId ? null : current);

@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { ArrowSquareOutIcon, PlusIcon, UploadIcon } from "@phosphor-icons/react";
 import { useClientSiteOrigin } from "../../cms/backend-context";
-import type { CmsField, ImageField, PublishStatus } from "../../cms/types";
+import type { CmsField, CmsRecord, ImageField, PublishStatus } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { canCreate, isEditable } from "../../lib/records";
 import { cn } from "../../lib/class-names";
 import { discardPageCopy } from "../../lib/discard-copy";
+import { useAfterSave } from "../../hooks/use-after-save";
 import { Button, ConfirmDialog, focusRing, FormField, ScrollArea, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { EditorSection, FieldControl } from "../editor";
@@ -16,7 +17,6 @@ import { SearchResultPreview, SocialCardPreview } from "./page-settings/previews
 import {
   canonicalFor,
   DESCRIPTION_LIMIT,
-  imageSrc,
   pagePreview,
   previewUrl,
   text,
@@ -63,13 +63,13 @@ export function PageSettingsView({
     window.setTimeout(() => toast.push({ tone: "success", ...notice, duration: 6000 }), 0);
   }
 
-  function guard(action: () => void) {
+  const guard = useAfterSave(isSaving, (action) => {
     if (isDirty) {
       setPendingAction(() => action);
     } else {
       action();
     }
-  }
+  });
 
   function selectPage(pageId: string | null, path?: string) {
     if (pageId === selectedId && (path ?? null) === settings.selectedPath) {
@@ -205,6 +205,7 @@ export function PageSettingsView({
                   onUpload={settings.uploadAsset}
                   pathError={pathError}
                   record={draft}
+                  saved={settings.lastSaved}
                   route={route}
                   retired={Boolean(settings.manifest && !route)}
                   stale={settings.routeStatus === "failed"}
@@ -305,6 +306,7 @@ type PageSettingsFormProps = {
   record: NonNullable<ReturnType<typeof usePageSettings>["draft"]>;
   retired: boolean;
   route?: PageRoute;
+  saved: CmsRecord | null;
   stale: boolean;
   site: SiteDefaults;
   uploadingField: string | null;
@@ -321,6 +323,7 @@ function PageSettingsForm({
   record,
   retired,
   route,
+  saved,
   stale,
   site,
   uploadingField
@@ -328,9 +331,11 @@ function PageSettingsForm({
   const siteUrl = useClientSiteOrigin();
   const values = record.values;
   const pagePath = text(values, "pagePath");
-  const { title: titleFallback, description: descriptionFallback, renderedTitle, socialTitle, socialDescription } = pagePreview(values, site.titleTemplate, route);
+  const { title: titleFallback, description: descriptionFallback, renderedTitle, socialTitle, socialDescription, image } = pagePreview(values, site.titleTemplate, route);
   const pageUrl = previewUrl(text(values, "canonicalUrl") || pagePath || "/", siteUrl, site.canonicalOrigin);
-  const socialImage = imageSrc(text(values, "ogImage")) || site.defaultOgImage;
+  const socialImage = image || site.defaultOgImage;
+  // Values an earlier version of Source saved. Offered only while there's one to clear or change.
+  const held = (key: string) => Boolean(text(values, key) || (saved?.id === record.id && text(saved.values, key)));
 
   // Labels and help come from the registry when it defines the field; the
   // fallbacks keep the form usable against an older registry.
@@ -382,7 +387,7 @@ function PageSettingsForm({
           hint={site.titleTemplate.includes("%s") ? "The character count includes the site title template." : "The title tag for browser tabs and search results."}
           label={label("metaTitle", "Title tag")}
           limit={TITLE_LIMIT}
-          placeholder={route?.title}
+          placeholder={text(values, "searchTitle") || route?.title}
         />
         <SeoTextField
           {...bind("metaDescription")}
@@ -391,8 +396,18 @@ function PageSettingsForm({
           label={label("metaDescription", "Meta description")}
           limit={DESCRIPTION_LIMIT}
           multiline
-          placeholder={route?.description}
+          placeholder={text(values, "searchDescription") || route?.description}
         />
+        {held("searchTitle") ? (
+          <SeoTextField {...bind("searchTitle")} hint="Saved by an earlier version. The website uses it while Title tag is empty." label="Older search title" />
+        ) : null}
+        {held("searchDescription") ? (
+          <SeoTextField {...bind("searchDescription")} hint="Saved by an earlier version. The website uses it while Meta description is empty." label="Older search description" multiline />
+        ) : null}
+        {held("searchImage") ? renderImage({
+          ...imageField("searchImage", "Older search image", "Saved by an earlier version. The website uses it while Open Graph image is empty."),
+          label: "Older search image"
+        }) : null}
         <SeoTextField
           {...bind("canonicalUrl")}
           error={canonicalError}

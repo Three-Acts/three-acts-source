@@ -3,6 +3,8 @@ import type { AssetField, CmsCollectionSummary, CmsRecord, CmsRecordValue, FileF
 import { isCmsError, isReadOnlyField, parseLinkValue, serializeFileValue, serializeImageValue, serializeLinkValue, serializeVideoValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
 import { describeCmsError } from "../../cms/errors";
+import { useAfterSave } from "../../hooks/use-after-save";
+import { useReportSaving } from "../../workspace/navigation";
 import { discardPageCopy } from "../../lib/discard-copy";
 import { canCreate as canCreateRecords } from "../../lib/records";
 import { recordsToCsv } from "../../lib/export-records";
@@ -35,6 +37,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  useReportSaving(isSaving);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -145,10 +148,10 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
     setFieldErrors([]);
   }
 
-  function guardAction(action: () => void) {
+  const guardAction = useAfterSave(isSaving, (action) => {
     if (isDirty) setPendingAction(() => action);
     else action();
-  }
+  });
 
   // Opening a rule lands on the editor's heading, like a record in the workspace.
   const focusIntent = useRef<"heading" | "title" | null>(null);
@@ -374,9 +377,9 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
           <aside aria-label="Redirects" className="hidden w-72 shrink-0 flex-col border-r border-cms-line-strong xl:flex">
             <RecordListPane
               collection={collection}
-              onCreate={() => { if (!isSaving && !uploadingField) guardAction(() => void createRecord()); }}
+              onCreate={() => { if (!uploadingField) guardAction(() => void createRecord()); }}
               onSelectRecord={(id) => {
-                if (id !== draft.id && !isSaving && !uploadingField) guardAction(() => selectRecord(id));
+                if (id !== draft.id && !uploadingField) guardAction(() => selectRecord(id));
               }}
               records={filteredRecords.some(row => row.id === draft.id) ? filteredRecords : [saved ?? draft, ...filteredRecords]}
               selectedRecordId={draft.id}

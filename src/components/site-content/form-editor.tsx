@@ -6,7 +6,7 @@ import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
 import { useAddressReach } from "../../hooks/use-address-reach";
 import { useSiteContent } from "../../hooks/use-site-content";
 import { canBecome, type FieldDraft } from "../../lib/field-drafts";
-import { useNavigationGuard } from "../../workspace/navigation";
+import { useNavigationGuard, useReportSaving } from "../../workspace/navigation";
 import { eyebrowClass, FormField, Input, Select, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { TypeIcon } from "../editor/field-type-icon";
@@ -45,6 +45,7 @@ export default function FormEditor({ administration, collection, id, messages, o
   const [edited, setEdited] = useState<FormDraft>();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  useReportSaving(busy);
   const answers = useMemo(() => answersByQuestion(messages), [messages]);
   const asked = useMemo(() => askedQuestions(collection, messages), [collection, messages]);
 

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Form } from "@base-ui/react/form";
 import { authApiPaths, type SignInCredentials } from "@three-acts/sdk/auth";
 import { apiFetch } from "../lib/api-client";
+import { describeAccountError } from "../cms/errors";
 import wordmark from "../assets/sign-in-wordmark.svg";
 import { Button, FormField, Input, Logo } from "../components/atoms";
 
@@ -96,7 +97,7 @@ export function RecoveryRequest({ email, onBack, invitation = false }: { email: 
       await apiFetch(authApiPaths.requestEditorReset(), { method: "POST", body: JSON.stringify({ email: address }) });
       setSent(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn’t request a link. Try again.");
+      setError(describeAccountError(cause, "Password reset"));
     } finally {
       setBusy(false);
     }

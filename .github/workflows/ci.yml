@@ -45,6 +45,7 @@ jobs:
     timeout-minutes: 40
     env:
       CMS_URL: http://localhost:5194
+      MOCK_URL: http://localhost:5193
       API_URL: http://localhost:5195
       CMS_AUDIT_OUT: ${{ github.workspace }}/output/browser-suite
     steps:
@@ -83,6 +84,8 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: ${{ steps.api.outputs.dir }}
+      - name: Build Source on its sample data, for the dashboard and builder scripts
+        run: npx vite build --outDir output/mock-site
       - name: Start the platform API and Source
         env:
           PLATFORM_API_DIR: ${{ steps.api.outputs.dir }}
@@ -95,8 +98,9 @@ jobs:
               PUBLISH_TOKEN=local CMS_AUTH_MODE=open CMS_ADMINS=suite@example.test nohup npm run dev
           ) > "$CMS_AUDIT_OUT/api.log" 2>&1 &
           VITE_CMS_BACKEND=rest API_ORIGIN="$API_URL" nohup npm run dev -- --port 5194 --strictPort > "$CMS_AUDIT_OUT/source.log" 2>&1 &
+          nohup npx vite preview --outDir output/mock-site --port 5193 --strictPort > "$CMS_AUDIT_OUT/mock.log" 2>&1 &
           for ((attempt = 0; attempt < 60; attempt++)); do
-            curl -sf "$API_URL$PLATFORM_API_HEALTH" > /dev/null && curl -sf "$CMS_URL/" > /dev/null && exit 0
+            curl -sf "$API_URL$PLATFORM_API_HEALTH" > /dev/null && curl -sf "$CMS_URL/" > /dev/null && curl -sf "$MOCK_URL/" > /dev/null && exit 0
             sleep 2
           done
           echo "The platform API or Source did not start"

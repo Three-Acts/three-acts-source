@@ -9,6 +9,7 @@ import { createRestAgencyClient, type AgencyClient } from "./agency-client";
 import { lazyMockCmsBackend } from "./lazy-mock-backend";
 import { createMockAgencyClient } from "./mock-agency";
 import { createRestCmsBackend } from "./rest-backend";
+import { describeAccountError } from "./errors";
 import type { CmsBackend } from "./types";
 
 export type ClientSite = {
@@ -100,6 +101,14 @@ const toClientWorkspace = ({ key, slug, name, sites, projects, siteUrl, previewI
   sites: sites ?? [{ slug: "main", name: "Main website", siteUrl, previewImageUrl }]
 });
 
+/** The sign-in form shows a failure's message as it is, so it has to be plain before it gets there. */
+export function plainSignIn(client: AuthClient): AuthClient {
+  return {
+    ...client,
+    signIn: (credentials) => client.signIn(credentials).catch((error: unknown) => { throw new Error(describeAccountError(error)); })
+  };
+}
+
 /** Auth and workspace discovery share an unscoped client. Editing uses a new client for each site. */
 export function resolveCmsBackend(): ResolvedCmsBackend {
   const value = import.meta.env.VITE_CMS_BACKEND;
@@ -107,7 +116,7 @@ export function resolveCmsBackend(): ResolvedCmsBackend {
   if (value === "rest") {
     return {
       mode: "rest",
-      authClient: createAuthClient({ apiFetch, store: sessionStore, scope: "cms" }),
+      authClient: plainSignIn(createAuthClient({ apiFetch, store: sessionStore, scope: "cms" })),
       adoptSession: (session) => sessionStore.set(session),
       agency: createRestAgencyClient(apiFetch),
       async listWorkspaces(signal) {

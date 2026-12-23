@@ -26,3 +26,4 @@ output/browser-suite/
 
 # Verified SDK release assets, populated by scripts/install-platform.mjs.
 /.platform/releases/
+output/mock-site/
