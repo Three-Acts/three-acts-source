@@ -102,7 +102,6 @@ function siteDetail(site: ClientSite, retrying: boolean, stagingUrl?: string) {
 
 export function SiteGroups({ workspace, sections, view, listClass, canManage, refresh, retrying, loadSharing, onAdd, onResume, onRename, onDelete, onMove, onFeatures, onArchive, onDuplicate, onRenameSite, onCopy, triggerRef }: Props) {
   const projects = (workspace.projects ?? []).filter(project => !project.legacy).sort((a, b) => a.name.localeCompare(b.name));
-  const legacyProjects = new Map(workspace.projects?.filter(project => project.legacy).map(project => [project.key, project]));
   const [stagingPreview, setStagingPreview] = useState<string>();
   const [siteRefresh, setSiteRefresh] = useState<Record<string, number>>({});
   const [openMenu, setOpenMenu] = useState<string>();
@@ -212,7 +211,6 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                   const site = canHost || !entry.hosting ? entry : { ...entry, hosting: undefined };
                   const href = sitePath(workspace.slug, site.slug);
                   const thumbnail = siteThumbnail(site, stagingPreview === href, Math.max(refresh, siteRefresh[href] ?? 0));
-                  const legacyProject = legacyProjects.get(site.projectKey ?? site.slug);
                   const movable = canMove && destinations(site, projects).length > 0;
                   const drag = movable ? {
                     onDragStart(event: DragEvent<HTMLLIElement>) {
@@ -251,7 +249,6 @@ export function SiteGroups({ workspace, sections, view, listClass, canManage, re
                           ]),
                           ...(movable ? [{ label: "Move site…", icon: <FolderOpenIcon size={13} />, onSelect: () => dialog.show({ site }) }] : []),
                           ...(blocked ? [] : [{ label: "Site settings", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => window.location.assign(`${href}#site-settings`) }]),
-                          ...(canManage && legacyProject ? [{ label: "Rename project…", icon: <PencilLineIcon size={13} />, onSelect: () => onRename(legacyProject) }] : []),
                           ...(canManage ? [
                             { label: "Manage capabilities…", icon: <SlidersHorizontalIcon size={13} />, onSelect: () => onFeatures(site) },
                             ...(onRenameSite ? [{ label: "Rename site…", icon: <PencilLineIcon size={13} />, onSelect: () => onRenameSite(site) }] : []),

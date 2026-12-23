@@ -534,7 +534,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   return (
     <div className="flex h-dvh flex-col bg-cms-bg text-cms-text">
       {topBar}
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto outline-none" tabIndex={-1}>
         {/* Content-box sizing: the 1030px cap excludes the padding, and auto width keeps it inside narrow screens. */}
         <div className="mx-auto flex max-w-directory flex-col gap-6 px-6 py-12 box-content">
           {refreshFailed ? (

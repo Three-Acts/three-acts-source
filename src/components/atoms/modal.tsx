@@ -28,7 +28,8 @@ export function Modal({ bodyClassName, children, className, finalFocus, footer, 
     setWasOpen(open);
     if (open) setOpener(document.activeElement);
   }
-  const returnToOpener = () => (opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : true);
+  // An opener that went away with the old page leaves the new page's heading.
+  const returnToOpener = () => (opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : document.querySelector<HTMLElement>("main h1") ?? true);
 
   return (
     <Dialog.Root

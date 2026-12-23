@@ -46,7 +46,7 @@ export function LoginScreen({
           "Sign in with the email address and password provided by your workspace administrator."}
       </p>
       {/* Base UI validates required fields and focuses the first error on submit. */}
-      <Form className="grid" onFormSubmit={() => void onSignIn({ email, password })}>
+      <Form className="grid" onFormSubmit={() => { if (!isLoading) void onSignIn({ email, password }); }}>
         <FormField label="Email" messages={{ valueMissing: "Enter your email address.", typeMismatch: "Enter a full email address, like name@studio.com." }} required>
           <Input
             autoComplete="email"
@@ -71,7 +71,7 @@ export function LoginScreen({
         <Button className="-mt-2 mb-2 justify-self-end" disabled={isLoading} onClick={() => { setPassword(""); setRecover(true); }} variant="ghost">
           Forgot password?
         </Button>
-        <Button className="mt-2 w-full" disabled={isLoading} size="md" type="submit" variant="primary">
+        <Button className="mt-2 w-full" disabled={isLoading} focusableWhenDisabled size="md" type="submit" variant="primary">
           {isLoading ? "Signing in…" : "Log in"}
         </Button>
       </Form>
