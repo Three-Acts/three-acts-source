@@ -44,8 +44,9 @@ export function SiteSwitcher({ autoFocus, disabled, onAllWorkspaces, onChange, o
         <span className="truncate font-medium text-cms-text">{site.name}</span>
         <DashboardIcon className="text-cms-muted" name="caret-up-down" />
       </Menu.Trigger>
-      <MenuPopup align="start" className="w-75" sideOffset={6}>
-        <Menu.RadioGroup onValueChange={(slug: string) => { if (slug !== site.slug) onChange(slug); }} value={site.slug}>
+      <MenuPopup align="start" className="flex w-75 flex-col overflow-hidden" sideOffset={6}>
+        {/* Only the sites scroll, so the actions under them are always in view. */}
+        <Menu.RadioGroup className="min-h-0 overflow-y-auto overscroll-contain" onValueChange={(slug: string) => { if (slug !== site.slug) onChange(slug); }} value={site.slug}>
           {sites.map((option) => {
             const address = host(option.siteUrl);
             return (
@@ -62,14 +63,14 @@ export function SiteSwitcher({ autoFocus, disabled, onAllWorkspaces, onChange, o
             );
           })}
         </Menu.RadioGroup>
-        {onNewSite || onAllWorkspaces ? <MenuSeparator /> : null}
+        {onNewSite || onAllWorkspaces ? <MenuSeparator className="shrink-0" /> : null}
         {onNewSite ? (
-          <MenuItem icon={<PlusIcon aria-hidden="true" size={13} />} onClick={onNewSite}>
+          <MenuItem className="shrink-0" icon={<PlusIcon aria-hidden="true" size={13} />} onClick={onNewSite}>
             New site
           </MenuItem>
         ) : null}
         {onAllWorkspaces ? (
-          <MenuItem icon={<ArrowLeftIcon aria-hidden="true" size={13} />} onClick={onAllWorkspaces}>
+          <MenuItem className="shrink-0" icon={<ArrowLeftIcon aria-hidden="true" size={13} />} onClick={onAllWorkspaces}>
             All workspaces
           </MenuItem>
         ) : null}

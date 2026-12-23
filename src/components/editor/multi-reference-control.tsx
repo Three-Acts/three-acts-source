@@ -107,7 +107,7 @@ export function MultiReferenceControl({ error, field, label = field.label, onCha
       <Menu.Trigger disabled={full} ref={addRef} render={<Button variant="ghost" />}>
         <PlusIcon aria-hidden="true" size={13} /> {addLabel(loading || loadError ? undefined : collectionLabel, field.label)}
       </Menu.Trigger>
-      <MenuPopup align="start" className="max-h-72 w-72 overflow-y-auto">
+      <MenuPopup align="start" className="max-h-[min(18rem,var(--available-height))] w-72">
         <Menu.Group>
           <Menu.GroupLabel className={menuLabelClass}>{collectionLabel}</Menu.GroupLabel>
           {loading ? <MenuItem disabled>Loading choices…</MenuItem>
