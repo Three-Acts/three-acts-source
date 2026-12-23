@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftIcon, CheckCircleIcon, ClipboardTextIcon, EnvelopeIcon, KeyIcon, PaperPlaneTiltIcon, ProhibitIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { useCmsConnection } from "../../cms/backend-context";
@@ -17,7 +17,7 @@ import { RecordListPane } from "../workspace/record-list-pane";
 import { RecordTable } from "../workspace/record-table";
 import * as Toolbar from "../workspace/toolbar";
 import { RecordResultCount, ViewOptions, type ViewOption } from "../workspace/record-filters";
-import { LazyArea } from "../atoms/lazy-area";
+import { LazyArea, retryLazy } from "../atoms/lazy-area";
 import {
   countPeople,
   deletePeopleCopy,
@@ -35,7 +35,7 @@ import {
   type PeopleSort
 } from "./people";
 
-const ImportScreen = lazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
+const ImportScreen = retryLazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
 
 const sortOptions: Array<ViewOption<PeopleSort>> = [
   { value: "signed-in-desc", label: "Last signed in" },
@@ -366,7 +366,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
       </SitePanel.Root>
 
       {isImportOpen ? (
-        <LazyArea fallback={<div className="flex-1" />}>
+        <LazyArea fallback={<div className="flex-1" />} onClose={() => setIsImportOpen(false)}>
           <ImportScreen
             checkExisting={peopleImport.checkExisting}
             checkRow={peopleImport.checkRow}

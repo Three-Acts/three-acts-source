@@ -1,4 +1,4 @@
-import { lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
 import type { SiteFeature } from "@three-acts/sdk";
 import type { AuthUser } from "@three-acts/sdk/auth";
@@ -54,10 +54,10 @@ import { TeamTab } from "./team-tab";
 import { WorkspaceMembersTab } from "./workspace-members-tab";
 import { WorkspaceSettingsTab } from "./workspace-settings-tab";
 import { plural } from "../lib/plural";
-import { LazyArea } from "../components/atoms/lazy-area";
+import { LazyArea, retryLazy } from "../components/atoms/lazy-area";
 
 // Settings uses the editor's field controls, so it loads with them rather than with the first screen.
-const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
+const AgencySettingsTab = retryLazy(() => import("./agency-settings-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
 export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true; manageCollections?: boolean } };

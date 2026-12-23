@@ -1,4 +1,4 @@
-import { lazy, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowSquareOutIcon, PlusIcon, UploadIcon } from "@phosphor-icons/react";
 import { useClientSiteOrigin } from "../../cms/backend-context";
 import type { CmsField, CmsRecord, ImageField, PublishStatus } from "../../cms/types";
@@ -28,9 +28,9 @@ import type { PageRoute, SiteDefaults } from "./page-settings/seo";
 import { usePageSettings } from "./page-settings/use-page-settings";
 import type { SettingsViewProps } from "./index";
 import { pageSettingsImport } from "../import/area-imports";
-import { LazyArea } from "../atoms/lazy-area";
+import { LazyArea, retryLazy } from "../atoms/lazy-area";
 
-const ImportScreen = lazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
+const ImportScreen = retryLazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
 
 
 const noop = () => {};
@@ -157,7 +157,7 @@ export function PageSettingsView({
       <PageList disabled={isImportOpen} onSelect={selectPage} settings={settings} />
 
       {isImportOpen ? (
-        <LazyArea fallback={<div className="flex-1" />}>
+        <LazyArea fallback={<div className="flex-1" />} onClose={() => setIsImportOpen(false)}>
           <ImportScreen
             collection={collection}
             existing={pages}

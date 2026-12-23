@@ -1,4 +1,4 @@
-import { lazy, type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 import { ArrowSquareOutIcon, CalculatorIcon, ClockIcon, LockIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { cn } from "../../lib/class-names";
@@ -30,7 +30,7 @@ import { MultiReferenceControl } from "./multi-reference-control";
 import { Button } from "../atoms";
 import { SlugRedirect } from "./slug-redirect";
 import { cleanSlug, slugProblem } from "../../workspace/slug";
-import { LazyArea } from "../atoms/lazy-area";
+import { LazyArea, retryLazy } from "../atoms/lazy-area";
 
 const READ_ONLY_FIELD_HINT = "Set by the site";
 
@@ -56,9 +56,9 @@ function SlugPreview({ prefix, slug }: { prefix: string; slug: string }) {
     </div>
   );
 }
-const CodeEditor = lazy(() => import("../atoms/code-editor").then((module) => ({ default: module.CodeEditor })));
+const CodeEditor = retryLazy(() => import("../atoms/code-editor").then((module) => ({ default: module.CodeEditor })));
 // TipTap is its own chunk: only records with a rich-text field load it.
-const RichTextEditor = lazy(() => import("../rich-text/rich-text-editor"));
+const RichTextEditor = retryLazy(() => import("../rich-text/rich-text-editor"));
 
 /** The link control with the Media Library's files for its File picker. */
 function LinkFieldControl(props: Omit<ComponentProps<typeof LinkControl>, "loadFiles">) {
@@ -354,7 +354,7 @@ export function FieldControl(props: FieldControlProps) {
         labelId={labelId}
         required={fieldReadOnly ? undefined : field.required}
       >
-        <LazyArea fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
+        <LazyArea keepsDraft fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
           <CodeEditor
             describedBy={field.helpText ? descriptionId : undefined}
             id={uploadId}
@@ -376,7 +376,7 @@ export function FieldControl(props: FieldControlProps) {
     const compact = fieldSize(field) !== "long";
     return (
       <FormField error={error} description={field.helpText} descriptionId={descriptionId} errorId={`${uploadId}-error`} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
-        <LazyArea fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
+        <LazyArea keepsDraft fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
           <RichTextEditor
             compact={compact}
             describedBy={field.helpText ? descriptionId : undefined}

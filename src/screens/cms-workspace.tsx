@@ -1,4 +1,4 @@
-import { Fragment, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
 import { cn } from "../lib/class-names";
 import type { SiteFeature } from "@three-acts/sdk";
@@ -38,20 +38,20 @@ import * as SitePanel from "../components/site/site-panel";
 import { RecordResultCount, RecordViewOptions } from "../components/workspace/record-filters";
 import { canExportRecords, countByForm, formFilter, formLabel, isDefinedForm, listedForms, recordCountLabel, type FormOption } from "../components/forms/submissions";
 // Not needed for the first paint: settings screens and the CSV import dialog load on demand.
-const SiteSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
-const PageSettingsView = lazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
-const CollectionImport = lazy(() => import("../components/import/collection-import").then((module) => ({ default: module.CollectionImport })));
-const EditorPane = lazy(() => import("./editor-pane"));
-const AssetsView = lazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
-const SubmissionPane = lazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
-const CollectionEditor = lazy(() => import("../components/site-content/collection-editor"));
-const CollectionMenuDialog = lazy(() => import("../components/site-content/collection-menu-dialogs"));
-const FormEditor = lazy(() => import("../components/site-content/form-editor"));
-const FormMenuDialog = lazy(() => import("../components/site-content/form-menu-dialogs"));
-const DefaultRecipientsDialog = lazy(() => import("../components/site-content/default-recipients-dialog"));
-const FormBuilder = lazy(() => import("../components/forms/form-builder"));
-const PaymentPane = lazy(() => import("../components/finance/payment-pane").then((module) => ({ default: module.PaymentPane })));
-const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
+const SiteSettingsView = retryLazy(() => import("../components/settings").then((module) => ({ default: module.SiteSettingsView })));
+const PageSettingsView = retryLazy(() => import("../components/settings").then((module) => ({ default: module.PageSettingsView })));
+const CollectionImport = retryLazy(() => import("../components/import/collection-import").then((module) => ({ default: module.CollectionImport })));
+const EditorPane = retryLazy(() => import("./editor-pane"));
+const AssetsView = retryLazy(() => import("../components/assets/assets-view").then((module) => ({ default: module.AssetsView })));
+const SubmissionPane = retryLazy(() => import("../components/forms/submission-pane").then((module) => ({ default: module.SubmissionPane })));
+const CollectionEditor = retryLazy(() => import("../components/site-content/collection-editor"));
+const CollectionMenuDialog = retryLazy(() => import("../components/site-content/collection-menu-dialogs"));
+const FormEditor = retryLazy(() => import("../components/site-content/form-editor"));
+const FormMenuDialog = retryLazy(() => import("../components/site-content/form-menu-dialogs"));
+const DefaultRecipientsDialog = retryLazy(() => import("../components/site-content/default-recipients-dialog"));
+const FormBuilder = retryLazy(() => import("../components/forms/form-builder"));
+const PaymentPane = retryLazy(() => import("../components/finance/payment-pane").then((module) => ({ default: module.PaymentPane })));
+const PeopleView = retryLazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
 
 const editorFallback = (
   <div aria-busy="true" className="grid min-w-0 flex-1 place-items-center bg-cms-bg p-8 text-center">
@@ -64,7 +64,7 @@ import { NavigationGuardProvider, useNavigationGuard } from "../workspace/naviga
 import { SitePublishingProvider } from "../hooks/use-site-publishing";
 import type { WorkspaceNotice } from "../workspace/state";
 import { LoginLoadingScreen } from "./login-screen";
-import { LazyArea } from "../components/atoms/lazy-area";
+import { LazyArea, retryLazy } from "../components/atoms/lazy-area";
 
 // Site options are confirmed before mounting the editor. The base areas keep
 // their usual positions while collection summaries load.
@@ -202,6 +202,12 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   // list then: opening anything else closes the editor.
   const [editor, setEditor] = useState<{ area: SiteArea; id?: string; beside: string | undefined } | null>(null);
   const [contentMenu, setContentMenu] = useState<ContentMenu | null>(null);
+  // A dialog belongs to the area it was opened in; a failed one mustn't follow to the next.
+  const [menuArea, setMenuArea] = useState(area);
+  if (menuArea !== area) {
+    setMenuArea(area);
+    setContentMenu(null);
+  }
   const managesCollections = administration?.manageCollections === true;
   const editCollection = (id?: string) => guard(() => {
     actions.session.select(null);
@@ -594,7 +600,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         ) : editor && administration ? (
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <LazyArea fallback={editorFallback}>
+            <LazyArea fallback={editorFallback} onClose={closeEditor} resetKey={editor.id ?? "new"}>
               {editor.area === "forms" ? <OpenFormEditor
                 administration={administration}
                 id={editor.id}
@@ -644,7 +650,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
               </LazyArea>
             ) : null}
             {selectedRecordId ? (
-              <LazyArea fallback={editorFallback} resetKey={selectedRecordId}>
+              <LazyArea fallback={editorFallback} keepsDraft={activeCollection.id !== FORM_SUBMISSIONS_ID} resetKey={selectedRecordId}>
                 {activeCollection.id === FORM_SUBMISSIONS_ID ? <SubmissionPane /> : <EditorPane hasRecord={hasRecord} />}
               </LazyArea>
             ) : null}
@@ -666,7 +672,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         )}
       </div>
       {contentMenu && administration ? (
-        <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null}>
+        <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null} onClose={() => setContentMenu(null)} resetKey={contentMenu}>
           {contentMenu.kind === "recipients" ? <DefaultRecipientsDialog administration={administration} onClose={() => setContentMenu(null)} />
             : contentMenu.kind === "form" ? <FormMenuDialog
               action={contentMenu.action}
@@ -1171,7 +1177,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
             >
               <RecordViewOptions onSortChange={list.setSort} onStatusChange={list.setStatus} publishable={publishable} sort={sort} status={status} />
               {isForms && collection.submissionAccess === "manage" && collection.formBuilder && fieldFilter?.value === collection.formBuilder ? (
-                <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null}><FormBuilder id={collection.formBuilder} /></LazyArea>
+                <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null} onClose={() => {}}><FormBuilder id={collection.formBuilder} /></LazyArea>
               ) : null}
             </Toolbar.BrowseActions>
           </>
@@ -1259,7 +1265,7 @@ function CollectionView({ collection, payments }: { collection: CmsCollectionSum
   if (!importing) return <RecordsView collection={collection} payments={payments} />;
   const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: formLabel(collection, fieldFilter.value) } : undefined;
   return (
-    <LazyArea fallback={<div className="flex-1" />}>
+    <LazyArea fallback={<div className="flex-1" />} onClose={() => list.setImportOpen(false)}>
       <CollectionImport collection={collection} form={form} importRecords={list.importRecords} key={collection.id} onClose={() => list.setImportOpen(false)} />
     </LazyArea>
   );
