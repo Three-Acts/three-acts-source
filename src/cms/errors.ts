@@ -120,8 +120,10 @@ export function describeAccountError(error: unknown, subject = "Sign-in"): strin
   if (!request) return error instanceof Error ? error.message : "Something went wrong.";
   const silent = unanswered(request);
   if (silent) return silent;
-  // A 503 that says what to set up, or who to ask when reset links can't be sent, is the API's own refusal too.
-  return request.kind === "api" && request.status !== undefined && (request.status < 500 || /_unconfigured$|^recovery_unavailable$/.test(request.code ?? ""))
+  // Who to ask when reset links can't be sent, and what a new install needs before its first sign-in, are kept.
+  // Other setup messages aren't for a screen anyone can open.
+  const meant = request.code === "recovery_unavailable" || (request.code === "agency_unconfigured" && /before the first sign-in\.$/.test(request.message));
+  return request.kind === "api" && request.status !== undefined && (request.status < 500 || meant)
     ? request.message
     : `${subject} isn’t working right now. Try again shortly.`;
 }

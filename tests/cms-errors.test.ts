@@ -108,4 +108,10 @@ test("hosting and private file refusals keep the API’s words, and crashes don�
   assert.equal(describeAccountError(api("recovery_unavailable", administrator, 503), "Password reset"), administrator);
   const setup = "Add the owner's email and password to CMS_EDITORS before the first sign-in.";
   assert.equal(describeAccountError(api("agency_unconfigured", setup, 503)), setup);
+  // Other setup text is for whoever runs the server, not for anyone at the sign-in screen.
+  for (const [code, message] of [
+    ["auth_unconfigured", "Set AUTH_SECRET to a random secret of at least 32 characters."],
+    ["agency_unconfigured", "Set both AGENCY_SUPABASE_URL and AGENCY_SUPABASE_SERVICE_ROLE_KEY."],
+    ["collections_unconfigured", "Check the website's editorial collection configuration."]
+  ]) assert.equal(describeAccountError(api(code, message, 503)), "Sign-in isn’t working right now. Try again shortly.");
 });
