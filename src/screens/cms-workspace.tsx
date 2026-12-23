@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react";
 import { cn } from "../lib/class-names";
 import type { SiteFeature } from "@three-acts/sdk";
@@ -62,6 +62,7 @@ import { NavigationGuardProvider, useNavigationGuard } from "../workspace/naviga
 import { SitePublishingProvider } from "../hooks/use-site-publishing";
 import type { WorkspaceNotice } from "../workspace/state";
 import { LoginLoadingScreen } from "./login-screen";
+import { LazyArea } from "../components/atoms/lazy-area";
 
 // Site options are confirmed before mounting the editor. The base areas keep
 // their usual positions while collection summaries load.
@@ -548,14 +549,14 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           </main>
         ) : area === "people" ? (
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <Suspense fallback={settingsFallback}>
+            <LazyArea fallback={settingsFallback} resetKey={area}>
               <PeopleView />
-            </Suspense>
+            </LazyArea>
           </main>
         ) : settingsCollection ? (
           // Pages and Settings bring their own panel (the page list, the settings sections).
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <Suspense fallback={settingsFallback}>
+            <LazyArea fallback={settingsFallback} resetKey={area}>
             {area === "assets" ? (
               <AssetsView
                 collection={settingsCollection}
@@ -587,11 +588,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
                 sells={features.includes("commerce")}
               />
             )}
-            </Suspense>
+            </LazyArea>
           </main>
         ) : editor && administration ? (
           <main className="relative flex min-h-0 min-w-0 flex-1">
-            <Suspense fallback={editorFallback}>
+            <LazyArea fallback={editorFallback}>
               {editor.area === "forms" ? <OpenFormEditor
                 administration={administration}
                 id={editor.id}
@@ -613,7 +614,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
                 onFieldsChanged={() => void actions.collections.refresh()}
                 taken={builtInNames}
               />}
-            </Suspense>
+            </LazyArea>
           </main>
         ) : !emptyArea && activeCollection && isCollectionArea(area) && collectionArea(activeCollection.id) !== area && collectionArea(activeCollection.id) !== null ? (
           // A moment while a link to an area lands on one of its own collections.
@@ -636,14 +637,14 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
             </section>
 
             {openPayment ? (
-              <Suspense fallback={editorFallback}>
+              <LazyArea fallback={editorFallback} resetKey={openPayment.id}>
                 <PaymentPane attempt={openPayment} key={openPayment.id} onDecide={payments.decide} />
-              </Suspense>
+              </LazyArea>
             ) : null}
             {selectedRecordId ? (
-              <Suspense fallback={editorFallback}>
+              <LazyArea fallback={editorFallback} resetKey={selectedRecordId}>
                 {activeCollection.id === FORM_SUBMISSIONS_ID ? <SubmissionPane /> : <EditorPane hasRecord={hasRecord} />}
-              </Suspense>
+              </LazyArea>
             ) : null}
           </main>
         ) : (
@@ -663,7 +664,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         )}
       </div>
       {contentMenu && administration ? (
-        <Suspense fallback={null}>
+        <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null}>
           {contentMenu.kind === "recipients" ? <DefaultRecipientsDialog administration={administration} onClose={() => setContentMenu(null)} />
             : contentMenu.kind === "form" ? <FormMenuDialog
               action={contentMenu.action}
@@ -679,7 +680,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
               onClose={() => setContentMenu(null)}
               taken={builtInNames}
             />}
-        </Suspense>
+        </LazyArea>
       ) : null}
       {stagingPreview ? (
         <StagingPreviewDialog
@@ -1167,7 +1168,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
             >
               <RecordViewOptions onSortChange={list.setSort} onStatusChange={list.setStatus} publishable={publishable} sort={sort} status={status} />
               {isForms && collection.submissionAccess === "manage" && collection.formBuilder && fieldFilter?.value === collection.formBuilder ? (
-                <Suspense fallback={null}><FormBuilder id={collection.formBuilder} /></Suspense>
+                <LazyArea className="fixed inset-x-4 bottom-4 z-60 mx-auto max-w-md rounded-cms border border-cms-line-strong bg-cms-surface p-4" fallback={null}><FormBuilder id={collection.formBuilder} /></LazyArea>
               ) : null}
             </Toolbar.BrowseActions>
           </>
@@ -1253,9 +1254,9 @@ function CollectionView({ collection, payments }: { collection: CmsCollectionSum
   if (!importing) return <RecordsView collection={collection} payments={payments} />;
   const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: formLabel(collection, fieldFilter.value) } : undefined;
   return (
-    <Suspense fallback={<div className="flex-1" />}>
+    <LazyArea fallback={<div className="flex-1" />}>
       <CollectionImport collection={collection} form={form} importRecords={list.importRecords} key={collection.id} onClose={() => list.setImportOpen(false)} />
-    </Suspense>
+    </LazyArea>
   );
 }
 

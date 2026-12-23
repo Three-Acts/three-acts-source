@@ -1,9 +1,10 @@
-import { lazy, Suspense, useId } from "react";
+import { lazy, useId } from "react";
 import { Field } from "@base-ui/react/field";
 import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { cn } from "../../../lib/class-names";
 import { parseSchemaMarkup } from "../../../cms/types";
 import { Button, FormField, Input, Textarea } from "../../atoms";
+import { LazyArea } from "../../atoms/lazy-area";
 
 type SeoTextFieldProps = {
   /** What the counter measures when it differs from `value` (e.g. the templated title). */
@@ -121,7 +122,7 @@ export function SchemaMarkupField({ onChange, value, label = "JSON-LD", descript
           </Button>
         ) : null}
       </div>
-      <Suspense fallback={<div className="min-h-40 text-cms-subtle" role="status">Loading code editor…</div>}>
+      <LazyArea fallback={<div className="min-h-40 text-cms-subtle" role="status">Loading code editor…</div>}>
         <CodeEditor
           describedBy={(description ? id + "-help " : "") + id + "-status"}
           id={id}
@@ -134,7 +135,7 @@ export function SchemaMarkupField({ onChange, value, label = "JSON-LD", descript
           required={required}
           value={value}
         />
-      </Suspense>
+      </LazyArea>
       {!readOnly ? <span className="text-ui text-cms-subtle">Ctrl + Space for suggestions · Tab to indent · Esc then Tab to leave the editor</span> : null}
     </FormField>
   );

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
 import type { SiteFeature } from "@three-acts/sdk";
 import type { AuthUser } from "@three-acts/sdk/auth";
@@ -54,6 +54,7 @@ import { TeamTab } from "./team-tab";
 import { WorkspaceMembersTab } from "./workspace-members-tab";
 import { WorkspaceSettingsTab } from "./workspace-settings-tab";
 import { plural } from "../lib/plural";
+import { LazyArea } from "../components/atoms/lazy-area";
 
 // Settings uses the editor's field controls, so it loads with them rather than with the first screen.
 const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
@@ -344,9 +345,9 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     content = me && tab === "team" ? (
       <TeamTab agency={agency} me={me} workspaces={workspaces.map(({ key, logoUrl, name, sites }) => ({ key, logoUrl, name, siteCount: sites.length }))} />
     ) : me ? (
-      <Suspense fallback={<><PageHeader description={me.agency.name} kind="tab" title={title} /><SettingsSkeleton /></>}>
+      <LazyArea fallback={<><PageHeader description={me.agency.name} kind="tab" title={title} /><SettingsSkeleton /></>}>
         <AgencySettingsTab agency={agency} me={me} onLeaveGuard={onLeaveGuard} />
-      </Suspense>
+      </LazyArea>
     ) : failed ? (
       <>
         <PageHeader kind="tab" title={title} />

@@ -44,6 +44,7 @@ const defaultSuite = [
   "focus.js",
   "minimum-width.js",
   "load-failures.js",
+  "missing-code.js",
   "settings-publish.js",
   "bulk-refusal.js",
   "compact-editing.js",
