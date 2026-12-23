@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, FileTextIcon, ProhibitIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { CmsCollectionSummary, CmsField, CmsRecord, CmsRecordValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
-import { readCsvRecords, tableFromRecords, withoutFormulaGuards, type CsvRecords } from "../../lib/csv";
+import { decodeCsv, readCsvRecords, tableFromRecords, unsplitHeader, withoutFormulaGuards, type CsvRecords } from "../../lib/csv";
 import { readSubmissionBackup } from "../../lib/submission-backup";
 import { supportsTransfer, transferLabel, type ReferenceTransfer } from "../../lib/reference-transfer";
 import { ReferenceTransferPanel } from "./reference-transfer";
@@ -366,7 +366,7 @@ export function ImportScreen({
     };
     reader.onload = () => {
       if (fileRead.current !== readId) return;
-      const text = String(reader.result ?? "");
+      const text = decodeCsv(reader.result as ArrayBuffer);
       const parsed = readCsvRecords(text);
       let decoded: CsvRecords | null = null;
       try {
@@ -377,6 +377,10 @@ export function ImportScreen({
       }
       if (!parsed.records.some((cells) => cells.some((cell) => cell.trim()))) {
         toasts.notify("file", { tone: "error", emphasis: "tinted", title: "That file has no columns", description: `“${file.name}” is empty. Choose a CSV with a row of values.` });
+        return;
+      }
+      if (unsplitHeader(parsed)) {
+        toasts.notify("file", { tone: "error", emphasis: "tinted", title: "The columns couldn’t be told apart", description: `Save “${file.name}” as CSV, with commas between the columns, then choose it again.` });
         return;
       }
       toasts.clear("file", "problems", "failed", "untitled", "extra-cells");
@@ -392,7 +396,7 @@ export function ImportScreen({
       setRowIndex(0);
       setStep(decoded ? "map" : "header");
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
   }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {

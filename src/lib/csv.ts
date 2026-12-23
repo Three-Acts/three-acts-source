@@ -1,5 +1,6 @@
 // Minimal dependency-free CSV parse/serialize. Handles quoted fields,
-// embedded commas/newlines, and escaped double-quotes ("").
+// embedded separators and newlines, and escaped double-quotes (""). Reads
+// commas, semicolons or tabs, whichever the header row uses.
 
 const BOM = "﻿";
 
@@ -12,6 +13,39 @@ export type CsvTable = {
   errors: string[];
 };
 
+/** UTF-8 (or UTF-16 with its mark); anything else is taken as Windows-1252, which Excel on Windows writes. */
+export function decodeCsv(bytes: ArrayBuffer): string {
+  const [first, second] = new Uint8Array(bytes);
+  const marked = first === 0xff && second === 0xfe ? "utf-16le" : first === 0xfe && second === 0xff ? "utf-16be" : null;
+  if (marked) return new TextDecoder(marked).decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+const SEPARATORS = { ",": "comma", ";": "semicolon", "\t": "tab" };
+type Separator = keyof typeof SEPARATORS;
+
+/** The separator the header row uses most, outside quotes. A comma wins a tie. */
+function separatorOf(source: string): Separator {
+  const found: Record<Separator, number> = { ",": 0, ";": 0, "\t": 0 };
+  let inQuotes = false;
+  for (const char of source) {
+    if (char === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && char === "\n") break;
+    else if (!inQuotes && char in found) found[char as Separator] += 1;
+  }
+  return (Object.keys(found) as Separator[]).reduce((best, next) => found[next] > found[best] ? next : best);
+}
+
+/** One header cell that still looks like several, such as `Name|Role`. */
+export function unsplitHeader({ records }: CsvRecords): boolean {
+  const [header] = records;
+  return header?.length === 1 && /[|;\t]/.test(header[0]) && records.slice(1).some(([cell]) => /[|;\t]/.test(cell ?? ""));
+}
+
 function parseRows(text: string): { rows: string[][]; errors: string[] } {
   const source = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const rows: string[][] = [];
@@ -20,6 +54,7 @@ function parseRows(text: string): { rows: string[][]; errors: string[] } {
   let inQuotes = false;
   let afterQuote = false;
   const errors: string[] = [];
+  const separator = separatorOf(source);
 
   for (let i = 0; i < source.length; i++) {
     const char = source[i];
@@ -41,7 +76,7 @@ function parseRows(text: string): { rows: string[][]; errors: string[] } {
         errors.push(`Row ${rows.length + 1} contains an unexpected quote. Quote the entire cell and escape inner quotes as two double quotes.`);
       }
       inQuotes = true;
-    } else if (char === ",") {
+    } else if (char === separator) {
       row.push(field);
       field = "";
       afterQuote = false;
@@ -53,7 +88,7 @@ function parseRows(text: string): { rows: string[][]; errors: string[] } {
       afterQuote = false;
     } else {
       if (afterQuote) {
-        errors.push(`Row ${rows.length + 1} contains text after a closing quote. Separate cells with a comma.`);
+        errors.push(`Row ${rows.length + 1} contains text after a closing quote. Separate cells with a ${SEPARATORS[separator]}.`);
         afterQuote = false;
       }
       field += char;
@@ -160,7 +195,7 @@ export function escapeCsvCell(value: unknown): string {
   // interpreted as a formula by Excel/Sheets when the cell is opened.
   const safe = NEEDS_GUARD.test(text) ? `'${text}` : text;
 
-  return /["\r\n,]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return /["\r\n\t,;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function toCsv(headers: string[], rows: unknown[][]): string {
