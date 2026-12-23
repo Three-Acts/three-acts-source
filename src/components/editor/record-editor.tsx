@@ -77,6 +77,8 @@ export type EditorActions = {
   uploadAsset: (field: UploadableField, file: File) => void;
   uploadGallery: (field: ImageGalleryField, files: File[]) => void;
   uploadGalleryItem: (field: ImageGalleryField, index: number, file: File) => void;
+  /** Keeps an upload made inside a list or group known to the session until it is added. */
+  trackUpload?: (fieldKey: string, fileLabel: string, work: () => Promise<boolean>) => Promise<void>;
   save: () => void;
   saveAsNew?: () => void;
   flush?: () => void;
@@ -130,6 +132,7 @@ function useWorkspaceSource(): EditorSource | null {
         uploadAsset: (field, file) => void session.uploadAsset(field, file),
         uploadGallery: (field, files) => void session.uploadGallery(field, files),
         uploadGalleryItem: (field, index, file) => void session.uploadGalleryItem(field, index, file),
+        trackUpload: session.trackUpload,
         save: () => void session.save(),
         saveAsNew: () => void session.saveAsNew(),
         flush: () => void session.flush(),
@@ -986,6 +989,7 @@ function FieldSlot({ editable, error, field, fields }: { editable: boolean; erro
       onAssetUpload={actions.uploadAsset}
       onGalleryItemUpload={actions.uploadGalleryItem}
       onGalleryUpload={actions.uploadGallery}
+      onTrackUpload={actions.trackUpload}
       onUpdateValue={actions.updateValue}
       liveValue={liveValue}
       inventoryHelp={inventoryHelp}

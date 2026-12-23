@@ -77,6 +77,8 @@ export type FieldControlProps = {
   onAssetUpload: (field: AssetField | ImageField | VideoField | FileField | LinkField, file: File) => void;
   onGalleryUpload: (field: ImageGalleryField, files: File[]) => void;
   onGalleryItemUpload: (field: ImageGalleryField, index: number, file: File) => void;
+  /** Lists and groups upload for themselves; this keeps the record session informed. */
+  onTrackUpload?: (fieldKey: string, fileLabel: string, work: () => Promise<boolean>) => Promise<void>;
   onUpdateValue: (fieldKey: string, value: CmsRecordValue) => void;
   /** Render the value as a plain display instead of an editable control. */
   readOnly?: boolean;

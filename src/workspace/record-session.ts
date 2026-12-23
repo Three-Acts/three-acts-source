@@ -131,6 +131,11 @@ export type RecordSessionActions = {
   uploadAsset: (field: UploadableField, file: File) => Promise<void>;
   uploadGallery: (field: ImageGalleryField, files: File[]) => Promise<void>;
   uploadGalleryItem: (field: ImageGalleryField, index: number, file: File) => Promise<void>;
+  /**
+   * An upload a control applies itself (inside a list or group): busy, waited
+   * for and reported like the others. `work` resolves false if it couldn't add the file.
+   */
+  trackUpload: (fieldKey: string, fileLabel: string, work: () => Promise<boolean>) => Promise<void>;
   /** Clears the session after its record was deleted or its collection changed. */
   reset: () => void;
 };
@@ -1279,6 +1284,16 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
      * Replaces one gallery item, keeping its alt text. The gallery may change
      * while the file uploads, so the image is found again by its file.
      */
+    async trackUpload(fieldKey, fileLabel, work) {
+      await runUpload(fieldKey, fileLabel, async (target) => {
+        if (await work()) return null;
+        // Left the record: runUpload says so. Still on it: the list changed or was reopened.
+        if (!meta.isCurrentRecord(target.collectionId, target.recordId)) return () => null;
+        setError(`${fileLabel} finished uploading but was not added. Upload it again.`);
+        return null;
+      });
+    },
+
     async uploadGalleryItem(field, index, file) {
       const collection = activeCollection();
       const draft = selectDraftRecord(store.get());

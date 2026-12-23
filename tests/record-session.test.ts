@@ -786,3 +786,21 @@ test("the field is found from the message when a transport drops validation deta
   assert.equal(fieldOfError(collection, new CmsError("validation", "Published at is required.")), "publishedAt");
   assert.equal(fieldOfError(collection, new CmsError("conflict", "Published at is required.")), null);
 });
+
+test("an upload inside a list or group is busy, waited for, and reported if its item is left", async () => {
+  const { controller, session } = await openRecord();
+  const hold = deferred();
+  const upload = session.trackUpload("gallery", '"a.png"', async () => {
+    await hold.promise;
+    return false;
+  });
+  assert.equal(controller.views.session(controller.store.get()).uploadingField, "gallery");
+  let settled = false;
+  const settling = session.settleUploads().then(() => { settled = true; });
+  await flushMicrotasks();
+  assert.equal(settled, false, "leaving the item waits for the upload");
+  session.select(null);
+  hold.resolve();
+  await Promise.all([upload, settling]);
+  assert.match(controller.store.get().error ?? "", /a\.png.*was not added/);
+});
