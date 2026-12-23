@@ -72,16 +72,24 @@ async page => {
     await p.waitForFunction(before => document.querySelectorAll('[role="grid"] [data-record-id]').length < before, counts.before);
   });
 
+  // On the development server: it patches a source file, which a built site doesn't serve.
   await withPage(async p => {
+    let patched = false;
     await p.route(/\/rich-text\/convert\.ts(\?|$)/, async route => {
       const response = await route.fetch();
-      const body = (await response.text()).replace(/export function docToBody\((\w+)\) \{/, (match, doc) => `${match}\n  window.__blocks = Math.max(window.__blocks || 0, ${doc}.content?.length || 0);`);
+      const source = await response.text();
+      const body = source.replace(/export function docToBody\((\w+)\) \{/, (match, doc) => `${match}\n  window.__blocks = Math.max(window.__blocks || 0, ${doc}.content?.length || 0);`);
+      patched = body !== source;
       await route.fulfill({ response, body });
     });
-    await env.signInMock(p, site);
-    await p.getByRole('grid').locator('[data-record-id]').first().click();
+    await env.signIn(p);
+    // Nothing typed here is saved.
+    await p.route(/\/api\/cms\/collections\/articles\/records\//, route => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
+    const grid = await env.openCollection(p, 'Articles');
+    await grid.locator('[data-record-id]').first().click();
     const body = p.locator('.ProseMirror').first();
     await body.waitFor();
+    check(patched, 'the converter was patched to count what it serialises');
     check(await body.locator(':scope > *').count() > 1, 'the article has several blocks');
     await body.locator(':scope > p').first().click();
     await p.evaluate(() => { window.__blocks = 0; });

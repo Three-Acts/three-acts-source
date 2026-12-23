@@ -13,12 +13,6 @@ async page => {
     const p = await ctx.newPage();
     p.setDefaultTimeout(30000);
     try {
-      // Lets the script keep a save in flight until it says so.
-      await p.route(/\/mock-faults\.ts(\?|$)/, async route => {
-        const response = await route.fetch();
-        const body = (await response.text()).replace(/return method\.apply/, 'if (window.__hold && /^update/.test(String(name))) await new Promise((done) => { window.__release = done; });\n      return method.apply');
-        await route.fulfill({ response, body });
-      });
       await env.signInMock(p, path);
       const input = p.getByRole('textbox', { name: new RegExp(`^${field}`) });
       const dialog = p.getByRole('alertdialog', { name: 'Discard unsaved changes?', exact: true });
@@ -33,13 +27,15 @@ async page => {
       await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
       check(await input.inputValue() === 'Unsaved name', `${name}: and keeps them`);
 
-      await p.evaluate(() => { window.__hold = true; });
+      // A mock switch, so this holds in the built site too.
+      await p.evaluate(() => sessionStorage.setItem('three-acts:mock-hold', 'updateSettings,updateWorkspace'));
       await p.getByRole('button', { name: 'Save changes', exact: true }).click();
-      await p.waitForFunction(() => window.__release);
+      await p.waitForTimeout(1000);
+      check(await p.getByRole('button', { name: 'Saving…', exact: true }).isVisible(), `${name}: the save is held on its way`);
       await signOut();
       await env.toast(p, 'Still saving').first().waitFor({ state: 'attached', timeout: 5000 });
       check(await dialog.count() === 0, `${name}: during a save, nothing offers to discard it`);
-      await p.evaluate(() => window.__release());
+      await p.evaluate(() => sessionStorage.removeItem('three-acts:mock-hold'));
       await p.getByRole('textbox', { name: 'Email', exact: true }).waitFor();
       check(true, `${name}: and signs out once it is saved`);
     } finally {
