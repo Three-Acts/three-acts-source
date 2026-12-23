@@ -150,6 +150,15 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
     && (!query.trim() || file.name.toLowerCase().includes(query.trim().toLowerCase()))
   );
 
+  // Closing or reloading the page would lose files still on their way.
+  const sending = pending.some((item) => !item.failed);
+  useEffect(() => {
+    if (!sending) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [sending]);
+
   // --- Uploads -------------------------------------------------------------
 
   async function upload(files: File[]) {
