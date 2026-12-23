@@ -15,7 +15,7 @@ import {
   type LinkField,
   type VideoField
 } from "../../cms/types";
-import { getImageDimensions } from "../../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../../lib/image-dimensions";
 import { useCmsBackend } from "../../cms/backend-context";
 import { FormField, ListField, ListFieldCell, ListFieldEmpty, ListFieldFooter, ListFieldRow, rememberAssetMeta, useToast, type ListColumn } from "../atoms";
 import { useSortable } from "../atoms/use-sortable";
@@ -122,6 +122,7 @@ export function StructuredControl(props: FieldControlProps) {
 
   async function upload(uploadField: UploadField, file: File, path: string, previousValue: CmsRecordValue): Promise<CmsRecordValue> {
     if (!collectionId) throw new Error("Collection unavailable for upload.");
+    if (uploadField.type === "image") await assertShowableImage(file);
     const [result, dimensions] = await Promise.all([
       storage.uploadAsset(collectionId, path, file),
       uploadField.type === "image" ? getImageDimensions(file) : Promise.resolve(null)

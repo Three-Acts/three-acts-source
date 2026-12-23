@@ -16,7 +16,7 @@ import type {
 } from "../cms/types";
 import { isCmsError, parseImageGallery, parseImageValue, parseLinkValue, replaceGalleryItem, serializeFileValue, serializeImageGallery, serializeImageValue, serializeLinkValue, serializeVideoValue } from "../cms/types";
 import { rememberAssetMeta, useToast } from "../components/atoms";
-import { getImageDimensions } from "../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../lib/image-dimensions";
 import { mergeRecordResponse } from "../lib/merge-record-response";
 import { isUnsaved, valuesToCreate } from "../lib/unsaved-record";
 
@@ -315,6 +315,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
     const request = beginUpload(field.key, draft.id);
 
     try {
+      if (field.type === "image") await assertShowableImage(file);
       const [result, dimensions] = await Promise.all([
         storage.uploadAsset(collection.id, field.key, file),
         field.type === "image" ? getImageDimensions(file) : Promise.resolve(null)
@@ -354,6 +355,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   }
 
   async function uploadImage(field: ImageGalleryField, file: File): Promise<ImageValue> {
+    await assertShowableImage(file);
     const [result, dimensions] = await Promise.all([storage.uploadAsset(collection.id, field.key, file), getImageDimensions(file)]);
     rememberAssetMeta(result.url, { fileName: result.fileName, size: result.size });
     return {

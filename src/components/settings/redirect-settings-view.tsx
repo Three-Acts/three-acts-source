@@ -6,7 +6,7 @@ import { describeCmsError } from "../../cms/errors";
 import { discardPageCopy } from "../../lib/discard-copy";
 import { canCreate as canCreateRecords } from "../../lib/records";
 import { recordsToCsv } from "../../lib/export-records";
-import { getImageDimensions } from "../../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../../lib/image-dimensions";
 import { ConfirmDialog, rememberAssetMeta, useToast, type ToastOptions } from "../atoms";
 import { RecordEditor } from "../editor";
 import { fieldsOfError } from "../../workspace/record-session";
@@ -272,6 +272,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
     setUploadingField(field.key);
     resetFeedback();
     try {
+      if (field.type === "image") await assertShowableImage(file);
       const [result, dimensions] = await Promise.all([
         storage.uploadAsset(collection.id, field.key, file),
         field.type === "image" ? getImageDimensions(file) : Promise.resolve(null)

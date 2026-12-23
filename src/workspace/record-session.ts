@@ -28,7 +28,7 @@ import {
   serializeVideoValue
 } from "../cms/types";
 import { rememberAssetMeta } from "../components/atoms/asset-meta";
-import { getImageDimensions } from "../lib/image-dimensions";
+import { assertShowableImage, getImageDimensions } from "../lib/image-dimensions";
 import { mergeRecordResponse } from "../lib/merge-record-response";
 import { canCreate, createDefaultsFor, hasPublishWorkflow, isEditable } from "../lib/records";
 import { invalidateReferenceLabels } from "../hooks/use-reference-labels";
@@ -1199,6 +1199,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       const collection = activeCollection();
       if (!collection || !selectDraftRecord(store.get())) return;
       await runUpload(field.key, `"${file.name}"`, async () => {
+        if (field.type === "image") await assertShowableImage(file);
         const [result, dimensions] = await Promise.all([
           storage.uploadAsset(collection.id, field.key, file),
           field.type === "image" ? getImageDimensions(file) : Promise.resolve(null)
@@ -1250,6 +1251,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       await runUpload(field.key, filesToUpload.length === 1 ? `"${filesToUpload[0].name}"` : `${filesToUpload.length} images`, async () => {
         const outcomes = await Promise.allSettled(
           filesToUpload.map(async (file): Promise<ImageValue> => {
+            await assertShowableImage(file);
             const [result, dimensions] = await Promise.all([storage.uploadAsset(collection.id, field.key, file), getImageDimensions(file)]);
             rememberAssetMeta(result.url, { fileName: result.fileName, size: result.size });
             return { src: result.url, fileName: result.fileName, size: result.size, ...(dimensions ? { width: dimensions.width, height: dimensions.height } : {}) };
@@ -1257,12 +1259,14 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
         );
         const succeeded = outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
         const failedCount = outcomes.length - succeeded.length;
+        const reason = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected")?.reason;
         if (failedCount > 0 || skippedCount > 0) {
           const rejectedCount = failedCount + skippedCount;
           failure =
             succeeded.length === 0
               ? `Unable to add ${rejectedCount} file${rejectedCount === 1 ? "" : "s"}.`
               : `Unable to add ${rejectedCount} of ${files.length} files — kept the rest.`;
+          if (reason) failure = `${failure} ${describeCmsError(reason)}`;
         }
         if (succeeded.length === 0) return null;
         return (current) => ({ ...current.values, [field.key]: serializeImageGallery([...parseImageGallery(current.values[field.key]), ...succeeded]) });
@@ -1281,6 +1285,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       if (!collection || !original) return;
       let removed = false;
       await runUpload(field.key, `"${file.name}"`, async () => {
+        await assertShowableImage(file);
         const [result, dimensions] = await Promise.all([storage.uploadAsset(collection.id, field.key, file), getImageDimensions(file)]);
         rememberAssetMeta(result.url, { fileName: result.fileName, size: result.size });
         return (current) => {

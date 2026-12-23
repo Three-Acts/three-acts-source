@@ -199,6 +199,9 @@ export function createRestCmsBackend(options: RestCmsBackendOptions): CmsBackend
 
     storage: {
       async uploadAsset(collectionId: string, fieldKey: string, file: File): Promise<AssetUploadResult> {
+        if (file.size === 0) {
+          throw new CmsError("validation", `“${file.name}” is empty. Choose another file.`);
+        }
         if (file.size > MAX_DIRECT_ASSET_UPLOAD_BYTES) {
           throw new CmsError("validation", `${file.name} exceeds the 100 MiB upload limit.`);
         }
