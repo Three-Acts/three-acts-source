@@ -61,18 +61,18 @@ function cellCounts(source: string, separator: string): number[] {
 }
 
 /**
- * The separator that splits the first rows into as many cells as the header row, then the
- * one that makes the most columns. A comma wins a tie, or when the rows below hold neither other.
+ * The separator that splits the most of the first rows into as many cells as the header row.
+ * A comma wins a tie, or when the rows below hold neither other.
  */
 function separatorOf(source: string): Separator {
-  let best: { separator: Separator; matching: number; columns: number } = { separator: ",", matching: 0, columns: 1 };
+  let best: { separator: Separator; matching: number } | null = null;
   for (const separator of Object.keys(SEPARATORS) as Separator[]) {
     const [columns, ...rows] = cellCounts(source, separator);
     if (columns < 2 || (rows.length && rows.every((cells) => cells < 2))) continue;
     const matching = rows.filter((cells) => cells === columns).length;
-    if (matching > best.matching || (matching === best.matching && columns > best.columns)) best = { separator, matching, columns };
+    if (!best || matching > best.matching) best = { separator, matching };
   }
-  return best.separator;
+  return best?.separator ?? ",";
 }
 
 /** One header cell that still looks like several, such as `Name|Role`. */

@@ -1,7 +1,7 @@
 {
   "release": "v0.4.0-rc.1",
   "apiRevision": "ea9653422120fbdb3bf0ecd84f4a11979cf85542",
-  "testApiRevision": "8b4216e9225a216e7d68c8f851f1d125dd93891b",
+  "testApiRevision": "0e8d7a8ed7911b0248a32a90f7fb39371e73c5cd",
   "artifacts": {
     "three-acts-sdk-0.4.0-rc.1.tgz": "0606794cc69b97de4c8ef3a9e65fe32f77ed610c35c42f4fda6fe4c745e8c887",
     "three-acts-authoring-0.4.0-rc.1.tgz": "d75e3dc9d414042eae55ce736a3eb56465be42f4c57168b017c4d71065a71b65"

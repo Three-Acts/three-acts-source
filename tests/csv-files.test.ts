@@ -20,6 +20,7 @@ test("a bad byte in a UTF-8 file spoils its own letter only", () => {
 test("the rows decide between separators the header leaves open", () => {
   const headers = (text: string) => parseCsv(text).headers;
   assert.deepEqual(headers("Sizes (S;M;L),Name\nS,Mug\nM,Cup\n"), ["Sizes (S;M;L)", "Name"]);
+  assert.deepEqual(headers("Tags (a;b;c),Name\nx;y;z,Mug\nx;y;w,Cup\n"), ["Tags (a;b;c)", "Name"], "a comma that fits as well");
   assert.deepEqual(headers("Notes; internal\nFine\n"), ["Notes; internal"]);
   assert.deepEqual(headers("Name;Price, excl;Size, cm\nMug;1,50;20\nCup;2;30\n"), ["Name", "Price, excl", "Size, cm"]);
   assert.deepEqual(headers("Name;Role\n\nZoé;Editor, in chief\n"), ["Name", "Role"]);
