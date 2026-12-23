@@ -2,8 +2,8 @@ import type { MembersView } from "@three-acts/authoring/agency";
 import type { PublishedVersion } from "../cms/site-history";
 import { formatDateTime } from "./format";
 
-/** The day a version went out: what someone picks it by. */
-export const versionDay = (publishedAt: string) => formatDateTime(publishedAt, { dateOnly: true });
+/** When a version went out: what someone picks it by. Several can share a day. */
+export const versionDay = (publishedAt: string) => formatDateTime(publishedAt);
 
 export function versionEvent({ event, restoredFrom }: Pick<PublishedVersion, "event" | "restoredFrom">): string {
   switch (event) {
