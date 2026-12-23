@@ -6,6 +6,7 @@ import { parseSchemaMarkup } from "../../cms/types";
 import { canCreate, isEditable } from "../../lib/records";
 import { cn } from "../../lib/class-names";
 import { discardPageCopy } from "../../lib/discard-copy";
+import { useAfterSave } from "../../hooks/use-after-save";
 import { Button, ConfirmDialog, focusRing, FormField, ScrollArea, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import { EditorSection, FieldControl } from "../editor";
@@ -63,13 +64,13 @@ export function PageSettingsView({
     window.setTimeout(() => toast.push({ tone: "success", ...notice, duration: 6000 }), 0);
   }
 
-  function guard(action: () => void) {
+  const guard = useAfterSave(isSaving, (action) => {
     if (isDirty) {
       setPendingAction(() => action);
     } else {
       action();
     }
-  }
+  });
 
   function selectPage(pageId: string | null, path?: string) {
     if (pageId === selectedId && (path ?? null) === settings.selectedPath) {

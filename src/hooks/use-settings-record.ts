@@ -19,6 +19,7 @@ import { rememberAssetMeta, useToast } from "../components/atoms";
 import { getImageDimensions } from "../lib/image-dimensions";
 import { mergeRecordResponse } from "../lib/merge-record-response";
 import { isUnsaved, valuesToCreate } from "../lib/unsaved-record";
+import { useReportSaving } from "../workspace/navigation";
 
 type UseSettingsRecordOptions = {
   collection: CmsCollectionSummary;
@@ -64,6 +65,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   const [draft, setDraft] = useState<CmsRecord | null>(null);
   const [lastSaved, setLastSaved] = useState<CmsRecord | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  useReportSaving(isSaving);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   /** The last save lost an optimistic-concurrency race; `discard` recovers. */
   const [hasConflict, setHasConflict] = useState(false);
