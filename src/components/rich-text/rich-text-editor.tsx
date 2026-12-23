@@ -9,6 +9,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { ArrowBendUpLeftIcon, ArrowBendUpRightIcon, CodeIcon, LinkSimpleIcon, ListBulletsIcon, ListNumbersIcon, ParagraphIcon, QuotesIcon, TextBIcon, TextHThreeIcon, TextHTwoIcon, TextItalicIcon, WarningIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
+import { isMac } from "../../lib/platform";
 import { isSafeHref } from "@three-acts/sdk/content";
 import { Button, Tooltip, focusRing, inputVariants, PopoverPopup } from "../atoms";
 import { bodyToDoc, canonicalBody, docToBody } from "./convert";
@@ -85,8 +86,6 @@ export type RichTextEditorProps = {
 };
 
 // --- Shortcut labels ---------------------------------------------------------------
-
-const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
 
 /** "⌥⌘2" on macOS, "Ctrl+Alt+2" elsewhere. */
 function shortcutLabel(...keys: Array<"mod" | "alt" | "shift" | string>): string {

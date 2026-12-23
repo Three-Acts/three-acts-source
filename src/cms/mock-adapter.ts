@@ -6,7 +6,7 @@ import { assertTypedDeleteAllowed, withTypedReferenceLock } from "@three-acts/au
 import { cloneSeedCollections, seedBrand } from "@three-acts/authoring/cms/seed";
 import { discountCodeKey, validateStockAvailability } from "./types";
 import { isCustomFormId } from "@three-acts/sdk/forms";
-import { CmsError, MAX_ASSET_UPLOAD_BYTES, applyComputedFields, assertReferencesKept, canCreateRecords, createValidationCollector, hasPublishWorkflow, importUpdateStatus, isUniqueField, matchImportRows, resolveSavedStatus, isReadOnlyField, validateFieldValue, validateUniqueFieldValues, preserveReadOnlyChildren, resolveFieldPath, serializeImageGallery, serializeImageValue, validateReferences, withoutExistingUniqueValues } from "./types";
+import { CmsError, MAX_ASSET_UPLOAD_BYTES, applyComputedFields, assertReferencesKept, canCreateRecords, createValidationCollector, defaultValueForField, hasPublishWorkflow, importUpdateStatus, isUniqueField, matchImportRows, resolveSavedStatus, isReadOnlyField, validateFieldValue, validateUniqueFieldValues, preserveReadOnlyChildren, resolveFieldPath, serializeImageGallery, serializeImageValue, validateReferences, withoutExistingUniqueValues } from "./types";
 import type {
   AssetUploadResult,
   CmsBackend,
@@ -78,6 +78,20 @@ for (const [id, keys] of Object.entries({
   for (const { liveValues, values: current } of records[id] ?? []) {
     for (const values of [current, liveValues]) {
       if (values) for (const key of keys) values[key] ??= false;
+    }
+  }
+}
+// The API stores every value in one normalised form; some samples leave a field
+// out or write it another way (a plain link, media details in another order).
+// Normalise both copies, or saving one field would make its neighbours differ
+// from the live site.
+for (const collection of mockRegistry().filter(hasPublishWorkflow)) {
+  for (const { liveValues, values: current } of records[collection.id] ?? []) {
+    for (const values of [current, liveValues]) {
+      for (const field of values ? collection.fields.filter((candidate) => candidate.key in values || defaultValueForField(candidate) !== "") : []) {
+        const value = values![field.key] ?? defaultValueForField(field);
+        values![field.key] = createValidationCollector().attempt(() => validateFieldValue(field, value, false), value);
+      }
     }
   }
 }

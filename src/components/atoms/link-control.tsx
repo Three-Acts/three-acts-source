@@ -25,6 +25,8 @@ const LINK_TYPES: Record<LinkType, { label: string; Icon: PhosphorIcon }> = {
 
 type LinkControlProps = {
   field: LinkField;
+  /** The visible label; the field's name by default. */
+  label?: ReactNode;
   value: string;
   onChange: (value: string) => void;
   onFile: (file: File) => void;
@@ -45,7 +47,7 @@ type LinkControlProps = {
  * pick from the Media Library or upload, and the row becomes a drop target
  * while a file is dragged over it.
  */
-export function LinkControl({ error: externalError, field, value, onChange, onFile, isUploading, readOnly, inputId, loadFiles }: LinkControlProps) {
+export function LinkControl({ error: externalError, field, label = field.label, value, onChange, onFile, isUploading, readOnly, inputId, loadFiles }: LinkControlProps) {
   const descriptionId = useId();
   const errorId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -98,7 +100,7 @@ export function LinkControl({ error: externalError, field, value, onChange, onFi
   if (readOnly) {
     return (
       <fieldset aria-describedby={field.helpText ? descriptionId : undefined} className="mb-4 min-w-0 border-0 p-0 last:mb-0">
-        <Legend field={field} />
+        <Legend required={field.required}>{label}</Legend>
         {field.helpText ? <p className="mb-1 mt-0 text-ui text-cms-subtle" id={descriptionId}>{field.helpText}</p> : null}
         <div className={cn(inputVariants({ tone: "display" }), "min-h-control gap-1.5")}>
           <meta.Icon aria-hidden="true" className="shrink-0 text-cms-subtle" size={13} />
@@ -239,7 +241,7 @@ export function LinkControl({ error: externalError, field, value, onChange, onFi
 
   return (
     <fieldset aria-describedby={field.helpText ? descriptionId : undefined} className="mb-4 min-w-0 border-0 p-0 last:mb-0">
-      <Legend field={field} />
+      <Legend required={field.required}>{label}</Legend>
       {field.helpText ? <p className="mb-1 mt-0 text-ui text-cms-subtle" id={descriptionId}>{field.helpText}</p> : null}
       {row}
       {uploads ? (
@@ -273,11 +275,11 @@ function hasFiles(event: DragEvent) {
 }
 
 /** Spaced as FormField: 4 under the legend, whether a description or the control comes next. */
-function Legend({ field }: { field: LinkField }) {
+function Legend({ children, required }: { children: ReactNode; required?: boolean }) {
   return (
     <legend className={"mb-1 flex items-center gap-1 text-ui font-medium text-cms-muted"}>
-      {field.label}
-      {field.required ? <span aria-hidden="true" className="text-cms-danger">*</span> : null}
+      {children}
+      {required ? <span aria-hidden="true" className="text-cms-danger">*</span> : null}
     </legend>
   );
 }
