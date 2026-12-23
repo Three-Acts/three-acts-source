@@ -1162,7 +1162,7 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
         // Copies are new drafts with distinct unique identifiers; never re-use
         // a live slug or an operational unique field from the original item.
         // A page alone cannot prove that a copy slug is free.
-        const existing = state.list.articlePage ? (await data.listRecords(collectionId)).records : state.list.records;
+        const existing = state.list.articlePage || state.list.loadError ? (await data.listRecords(collectionId)).records : state.list.records;
         if (generation !== viewGeneration || !meta.isCurrentCollection(collectionId)) return;
         for (const field of collection.fields) {
           if (field.type === "slug" && field.unique !== false) {

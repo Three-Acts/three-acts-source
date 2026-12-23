@@ -921,10 +921,12 @@ function FormsSidebar({ manages, onOpen }: { manages?: ManagesForms; onOpen: () 
   const { guard } = useNavigationGuard();
   const { list, session } = useWorkspaceActions();
   const selectedRecordId = useRecordSession(selectSelectedId);
-  const { collection, fieldFilter, isLoading, records } = useRecordList(selectListView);
+  const { collection, fieldFilter, isLoading, loadError, records } = useRecordList(selectListView);
   const ready = collection?.id === FORM_SUBMISSIONS_ID && !isLoading;
+  // Without the messages a form's counts, and what editing it would touch, are unknown.
+  const counted = ready && !loadError;
   const counts = countByForm(records);
-  const unreadCounts = countByForm(ready ? records.filter((record) => record.values.unread === "yes") : []);
+  const unreadCounts = countByForm(counted ? records.filter((record) => record.values.unread === "yes") : []);
   const forms = listedForms(collection, counts);
   const defined = forms.filter(({ value }) => isDefinedForm(collection, value)).length;
   const current = fieldFilter?.value;
@@ -955,9 +957,9 @@ function FormsSidebar({ manages, onOpen }: { manages?: ManagesForms; onOpen: () 
       <SitePanel.List>
         {forms.map((form) => {
           const unread = unreadCounts.get(form.value);
-          const menu = manages?.menuFor(form, isDefinedForm(collection, form.value), counts.get(form.value) ?? 0);
+          const menu = counted ? manages?.menuFor(form, isDefinedForm(collection, form.value), counts.get(form.value) ?? 0) : undefined;
           const row = (
-            <NavItem active={current === form.value} count={ready ? counts.get(form.value) ?? 0 : undefined} description={menu && CONTEXT_MENU_HINT} onSelect={() => open(form.value)}>
+            <NavItem active={current === form.value} count={counted ? counts.get(form.value) ?? 0 : undefined} description={menu && CONTEXT_MENU_HINT} onSelect={() => open(form.value)}>
               {form.label}{unread ? <span className="ml-2 rounded-cms-sm bg-cms-raised px-1 font-medium tabular-nums text-cms-text">{unread} unread</span> : null}
             </NavItem>
           );
@@ -997,8 +999,9 @@ function usePaymentRows({ attempts }: OrderPaymentsProps["payments"]): LeadingRo
 /** The narrow title list beside an open record. */
 function ListPane({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { guard } = useNavigationGuard();
-  const { session } = useWorkspaceActions();
+  const { list, session } = useWorkspaceActions();
   const records = useRecordList(selectFiltered);
+  const { articlePage, loadError } = useRecordList(selectListView);
   const fieldFilter = useRecordList(selectFieldFilter);
   const selectedId = useRecordSession(selectSelectedId);
   const paymentId = useWorkspaceState(selectOpenPayment);
@@ -1010,6 +1013,8 @@ function ListPane({ collection, payments }: { collection: CmsCollectionSummary }
       collection={collection}
       leading={leading}
       title={listTitle(collection, fieldFilter)}
+      loadError={articlePage?.error ?? loadError}
+      onRetry={() => (articlePage ? list.loadPage(articlePage.offset) : list.retryLoad())}
       onSelectLeading={(id) => {
         if (id !== selectedRecordId) guard(() => session.openPayment(id));
       }}
@@ -1027,7 +1032,7 @@ function ListPane({ collection, payments }: { collection: CmsCollectionSummary }
 function RecordsView({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { guard } = useNavigationGuard();
   const { collections, list, session } = useWorkspaceActions();
-  const { articlePage, bulkIssue, fieldFilter, filteredRecords, isLoading, records, search, selectedIds, selectedRecords, selectionMode, sort, status } = useRecordList(selectListView);
+  const { articlePage, bulkIssue, fieldFilter, filteredRecords, isLoading, loadError, records, search, selectedIds, selectedRecords, selectionMode, sort, status } = useRecordList(selectListView);
   // In Forms the panel narrows the table to one form: counts are out of that form's submissions.
   const scopedTotal = fieldFilter ? records.filter((record) => String(record.values[fieldFilter.key] ?? "") === fieldFilter.value).length : records.length;
   const leading = usePaymentRows(payments);
@@ -1149,11 +1154,11 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
             <Toolbar.BrowseActions
               // Importing creates new records, so it follows the same permission as New ….
               create={canCreate(collection) ? { label: singularize(collection.label), onClick: () => guard(() => void session.create()) } : null}
-              onExport={canExport ? () => list.exportRecords(filteredRecords) : undefined}
-              onBackup={isForms && canExport ? () => setBackup(true) : undefined}
-              onImport={canCreate(collection) || (collection.importable && isForms && canExport) ? () => list.setImportOpen(true) : null}
+              onExport={canExport && !loadError ? () => list.exportRecords(filteredRecords) : undefined}
+              onBackup={isForms && canExport && !loadError ? () => setBackup(true) : undefined}
+              onImport={!loadError && (canCreate(collection) || (collection.importable && isForms && canExport)) ? () => list.setImportOpen(true) : null}
               onSearch={list.setSearch}
-              onSelect={canExport ? () => {
+              onSelect={canExport && !loadError ? () => {
                 pendingFocus.current = "rows";
                 list.toggleSelectionMode();
               } : undefined}
@@ -1169,7 +1174,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
         )}
       </Toolbar.Root>
       {/* The footer shows the count; this keeps search and filter results announced without repeating it on screen. */}
-      {!articlePage ? <RecordResultCount className="sr-only" count={filteredRecords.length} noun={isForms ? "submission" : undefined} total={scopedTotal} /> : null}
+      {!articlePage && !isLoading && !loadError ? <RecordResultCount className="sr-only" count={filteredRecords.length} noun={isForms ? "submission" : undefined} total={scopedTotal} /> : null}
       <RecordTable
         collection={collection}
         page={articlePage && { ...articlePage, load: list.loadPage }}
@@ -1182,7 +1187,9 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
         hasSearch={search.trim().length > 0 || status !== "all"}
         isLoading={isLoading}
         leading={leading}
+        loadError={loadError}
         onResetView={list.resetView}
+        onRetry={list.retryLoad}
         onSelectLeading={(id) => guard(() => session.openPayment(id))}
         onSelectRecord={(recordId) => guard(() => session.select(recordId))}
         onToggleSelectAll={list.toggleSelectAll}
@@ -1192,7 +1199,7 @@ function RecordsView({ collection, payments }: { collection: CmsCollectionSummar
         selectionMode={selectionMode}
       />
       {!articlePage ? <footer className="flex h-7 shrink-0 items-center border-t border-cms-line px-3 text-ui tabular-nums text-cms-subtle">
-        {recordCountLabel(collection, filteredRecords.length, scopedTotal)}
+        {isLoading || loadError ? null : recordCountLabel(collection, filteredRecords.length, scopedTotal)}
         {payments.more ? ` · Showing the first ${payments.attempts.length} payments without an order` : null}
       </footer> : null}
 

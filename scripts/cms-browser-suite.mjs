@@ -43,6 +43,7 @@ const defaultSuite = [
   "reference-replace.js",
   "focus.js",
   "minimum-width.js",
+  "load-failures.js",
   "settings-publish.js",
   "bulk-refusal.js",
   "compact-editing.js",

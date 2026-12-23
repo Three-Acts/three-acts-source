@@ -4,7 +4,7 @@ import { CaretLeftIcon, CaretRightIcon, CheckIcon, ImageIcon, WarningCircleIcon 
 import { articlePageSize, type ArticlePage } from "../../workspace/article-pages";
 import { cn } from "../../lib/class-names";
 import { discountStatus, discountStatusLabels, discountStatusTones, formatDiscountAmount, parseFileValue, parseImageValue, parseVideoValue, type CmsCollectionSummary, type CmsField, type CmsRecord, type ListColumn } from "../../cms/types";
-import { formatDateTime } from "../../lib/format";
+import { formatDateTime, recordNoun } from "../../lib/format";
 import { isTestPayment } from "../../lib/order-editor";
 import { getRecordTitle, sourceDescription } from "../../lib/records";
 import { formatCellMoney, formatCellNumber, linkLabel, selectOptionLabel, sitePath, tableColumns } from "../../lib/table-values";
@@ -47,6 +47,9 @@ type RecordTableProps = {
   /** Whether `records` is already filtered by a search query — changes the empty-state copy. */
   hasSearch?: boolean;
   isLoading: boolean;
+  /** Why the records couldn't be read, shown instead of an empty table. */
+  loadError?: string | null;
+  onRetry?: () => void;
   /** Offered in the no-results state when a search or filter is hiding records. */
   onResetView?: () => void;
   onSelectLeading?: (id: string) => void;
@@ -105,10 +108,7 @@ function ArticleTable(props: RecordTableProps & { page: NonNullable<RecordTableP
     <>
       <div className="flex min-h-0 flex-1 flex-col outline-none" ref={table} tabIndex={-1}>
         {error ? (
-          <div className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center text-ui text-cms-muted">
-            <p className="m-0" role="alert">Couldn’t load articles. {error}</p>
-            <Button onClick={() => move(offset, "first")}>Retry</Button>
-          </div>
+          <LoadFailure error={error} noun="articles" onRetry={() => move(offset, "first")} />
         ) : <RecordGrid {...props} move={move} focusRecordId={returnRow} />}
       </div>
       <footer data-toast-footer="" className="flex min-h-9 shrink-0 items-center gap-2 border-t border-cms-line px-3 text-ui tabular-nums text-cms-subtle">
@@ -131,6 +131,16 @@ function ArticleTable(props: RecordTableProps & { page: NonNullable<RecordTableP
   );
 }
 
+/** A list that couldn't be read. Never shown as empty: the records may well be there. */
+export function LoadFailure({ className, error, noun, onRetry }: { className?: string; error: string; noun: string; onRetry: () => void }) {
+  return (
+    <div className={cn("grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center text-ui text-cms-muted", className)}>
+      <p className="m-0" role="alert">Couldn’t load {noun}. {error}</p>
+      <Button onClick={onRetry}>Retry</Button>
+    </div>
+  );
+}
+
 function RecordGrid({
   collection,
   empty,
@@ -138,7 +148,9 @@ function RecordGrid({
   hasSearch,
   isLoading,
   leading = NO_ROWS,
+  loadError,
   onResetView,
+  onRetry,
   onSelectLeading,
   onSelectRecord,
   onToggleSelectAll,
@@ -207,6 +219,10 @@ function RecordGrid({
 
   if (isLoading) {
     return <div className="flex-1 p-4 text-ui text-cms-subtle" role={page ? "status" : undefined}>Loading records…</div>;
+  }
+
+  if (loadError && onRetry) {
+    return <LoadFailure error={loadError} noun={recordNoun(collection, 2)} onRetry={onRetry} />;
   }
 
   if (isEmpty) {
