@@ -3,6 +3,7 @@ import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRe
 import { ArrowCounterClockwiseIcon, ArrowLeftIcon, CopyIcon, LockIcon, TrashIcon } from "@phosphor-icons/react";
 import { CardMenu, type CardMenuItem } from "../dashboard/card-menu";
 import { cn } from "../../lib/class-names";
+import { useClientSiteOrigin } from "../../cms/backend-context";
 import type { CmsField, CmsRecord, CmsRecordValue, ImageGalleryField, PublishStatus } from "../../cms/types";
 import { isReadOnlyField } from "../../cms/types";
 import { hasVersionHistory } from "../../cms/version-history";
@@ -568,7 +569,9 @@ export function Status() {
   const publishable = useEditor(selectPublishable);
   const status = useEditor(selectPublishStatus);
   const hasLive = useEditor(selectHasLive);
-  if (!publishable || !status) return null;
+  // A site with no website yet has nowhere to be published to, whatever the stored status says.
+  const noWebsite = useClientSiteOrigin() === "";
+  if (!publishable || !status || (noWebsite && status === "published")) return null;
   // Wide headers drop the live-site line. Screen readers get it beside the badge; sighted
   // users get it as the badge's tooltip, unless the live marker already explains (its own tooltip).
   if (!live) return <StatusPill live={hasLive} status={status} />;
