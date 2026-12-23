@@ -34,6 +34,7 @@ import {
 } from "../components/dashboard";
 import { fieldRefusal } from "../components/dashboard/dialog-errors";
 import type { DirectoryWorkspace } from "./workspaces-dashboard";
+import { useAfterSave } from "../hooks/use-after-save";
 
 type WorkspaceSettingsTabProps = {
   agency: AgencyClient;
@@ -83,11 +84,17 @@ export function WorkspaceSettingsTab({ agency, failed: directoryFailed, navigate
   const changed = draft && workspace ? changedWorkspaceFields(draft, workspace) : [];
   const dirty = changed.length > 0;
 
-  // Leaving with unsaved changes asks first: another tab here, or closing the page.
+  // A save on its way can't be discarded: leaving waits for it, then asks only if something is still unsaved.
+  const askToLeave = useAfterSave(saving, (proceed) => {
+    if (dirty) setLeaving(() => proceed);
+    else proceed();
+  });
+
+  // Leaving with unsaved changes asks first: another tab here, signing out, or closing the page.
   useEffect(() => {
     if (!dirty) return;
     onLeaveGuard((proceed) => {
-      setLeaving(() => proceed);
+      askToLeave(proceed);
       return true;
     });
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -96,7 +103,7 @@ export function WorkspaceSettingsTab({ agency, failed: directoryFailed, navigate
       onLeaveGuard(null);
       window.removeEventListener("beforeunload", onBeforeUnload);
     };
-  }, [dirty, onLeaveGuard]);
+  }, [dirty, onLeaveGuard, askToLeave]);
 
   function edit(patch: Partial<WorkspaceSettingsDraft>, clears: keyof WorkspaceSettingsErrors) {
     if (!draft) return;

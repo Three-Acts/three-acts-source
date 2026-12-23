@@ -150,6 +150,11 @@ export function ClientWorkspaces({
     if (!leaveGuard.current?.(go)) go();
   }, []);
 
+  // Signing out of the dashboard drops what's typed, so the tab is asked first. The editor has its own guard.
+  const signOut = useCallback(async () => {
+    if (!leaveGuard.current?.(() => void onSignOut())) await onSignOut();
+  }, [onSignOut]);
+
   const workspaces = directory.status === "ready" ? directory.workspaces : undefined;
   const workspaceSlug = "workspaceSlug" in route ? route.workspaceSlug : undefined;
   // After the first lookup, bind the open route to its immutable workspace.
@@ -243,7 +248,7 @@ export function ClientWorkspaces({
           refresh();
         }}
         refreshFailed={refreshFailed && directory.status === "ready"}
-        onSignOut={onSignOut}
+        onSignOut={signOut}
         updateWorkspaces={updateWorkspaces}
         tab={route.type === "team" || route.type === "settings" ? route.type : undefined}
         user={user}

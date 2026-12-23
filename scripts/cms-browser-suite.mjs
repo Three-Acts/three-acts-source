@@ -70,6 +70,7 @@ const defaultSuite = [
   "redirects.js",
   "plain-failures.js",
   "dashboard-members.js",
+  "settings-leave.js",
   "builders.js",
   "article-workflow.js"
 ];
