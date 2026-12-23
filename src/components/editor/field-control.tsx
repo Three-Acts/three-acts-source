@@ -27,7 +27,9 @@ import { RichTextSkeleton } from "../rich-text/rich-text-skeleton";
 import { ReferenceControl } from "./reference-control";
 import { StructuredControl } from "./structured-control";
 import { MultiReferenceControl } from "./multi-reference-control";
+import { Button } from "../atoms";
 import { SlugRedirect } from "./slug-redirect";
+import { cleanSlug, slugProblem } from "../../workspace/slug";
 
 const READ_ONLY_FIELD_HINT = "Set by the site";
 
@@ -507,15 +509,21 @@ export function FieldControl(props: FieldControlProps) {
     const referenceUsesId = `${uploadId}-reference-uses`;
     const slugLabel = lockedByReferences ? <>{label}<LockIcon aria-hidden="true" className="text-cms-subtle" size={12} /></> : label;
 
+    // Only a page's own slug is one address segment; slug-typed paths (a redirect's source) keep their slashes.
+    const locked = fieldReadOnly || lockedByReferences;
+    const problem = field.key === "slug" && !locked ? slugProblem(String(value)) : null;
+    const suggestion = problem ? cleanSlug(String(value)) : "";
+
     return (
-      <FormField descriptionId={field.helpText ? helpId : undefined} error={error} description={field.helpText} label={slugLabel} required={field.required}>
+      <FormField descriptionId={field.helpText ? helpId : undefined} error={error ?? problem ?? undefined} description={field.helpText} label={slugLabel} required={field.required}>
         <Input
           aria-describedby={[field.helpText ? helpId : null, lockedByReferences ? referenceUsesId : null].filter(Boolean).join(" ") || undefined}
           onChange={(event) => onUpdateValue(field.key, event.target.value)}
-          readOnly={fieldReadOnly || lockedByReferences}
+          readOnly={locked}
           required={field.required}
           value={String(value)}
         />
+        {suggestion ? <Button className="max-w-full justify-self-start break-all" onClick={() => onUpdateValue(field.key, suggestion)} variant="ghost">Use “{suggestion}”</Button> : null}
         {slugFromTitle && String(value) !== "" ? <p className="m-0 text-ui text-cms-subtle">Generated from the title — edit to override.</p> : null}
         {lockedByReferences ? <p className="m-0 text-ui text-cms-subtle" id={referenceUsesId}>This slug is in use. Manage its references in Relations below.</p> : null}
         {liveSlugChanged && !articleAliases && props.collectionId && field.key === "slug" && slugField.urlPrefix && !lockedByReferences ? (

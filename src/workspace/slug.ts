@@ -11,6 +11,30 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** One address segment: the rule article redirects use (`@three-acts/sdk/content`) and the API applies on publish. */
+const SLUG_SEGMENT = /^[\p{L}\p{N}_~-][\p{L}\p{N}._~-]*$/u;
+
+/** What stops a typed slug being published, in words for the slug field, or null. An empty slug is left to "required". */
+export function slugProblem(value: string): string | null {
+  if (!value || SLUG_SEGMENT.test(value)) return null;
+  const found = /[^\p{L}\p{N}._~-]/u.exec(value)?.[0];
+  const what = found === undefined ? "start with a dot" : `contain ${/\s/.test(found) ? "a space" : `“${found}”`}`;
+  return `A slug can’t ${what}. Use letters, numbers and hyphens, or it can’t be published.`;
+}
+
+/** A usable version of a refused slug, keeping non-Latin letters; "" when nothing is left to suggest. */
+export function cleanSlug(value: string): string {
+  const cleaned = value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/&/g, "-and-")
+    .replace(/[^\p{L}\p{N}._~]+/gu, "-")
+    .replace(/^[-.]+|-+$/g, "");
+  return SLUG_SEGMENT.test(cleaned) ? cleaned : "";
+}
+
 function slugFieldOf(collection: CmsCollectionSummary) {
   return collection.fields.find((field) => field.type === "slug");
 }
