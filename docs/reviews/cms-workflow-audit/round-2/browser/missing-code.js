@@ -104,8 +104,8 @@ async page => {
     await env.openSection(p, 'Pages');
     const field = p.getByRole('textbox', { name: /title/i }).last();
     await field.waitFor();
-    await p.evaluate(() => { window.__crash = 'settings'; });
     await field.press('End');
+    await p.evaluate(() => { window.__crash = 'settings'; });
     await p.keyboard.type('x');
     const card = failed(p).first();
     await card.waitFor();
