@@ -511,7 +511,7 @@ export function FieldControl(props: FieldControlProps) {
 
     // Only a page's own slug is one address segment; slug-typed paths (a redirect's source) keep their slashes.
     const locked = fieldReadOnly || lockedByReferences;
-    const problem = field.key === "slug" && !locked ? slugProblem(String(value)) : null;
+    const problem = field.key === "slug" && !locked ? slugProblem(String(value), liveValue) : null;
     const suggestion = problem ? cleanSlug(String(value)) : "";
 
     return (

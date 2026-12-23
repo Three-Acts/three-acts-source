@@ -11,28 +11,37 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** One address segment: the rule article redirects use (`@three-acts/sdk/content`) and the API applies on publish. */
-const SLUG_SEGMENT = /^[\p{L}\p{N}_~-][\p{L}\p{N}._~-]*$/u;
+/** The longest slug a website can build: each page is a folder, and a folder name ends at 255 bytes. */
+const MAX_SLUG_BYTES = 255;
+const slugBytes = (slug: string) => new TextEncoder().encode(slug).length;
 
-/** What stops a typed slug being published, in words for the slug field, or null. An empty slug is left to "required". */
-export function slugProblem(value: string): string | null {
-  if (!value || SLUG_SEGMENT.test(value)) return null;
-  const found = /[^\p{L}\p{N}._~-]/u.exec(value)?.[0];
-  const what = found === undefined ? "start with a dot" : `contain ${/\s/.test(found) ? "a space" : `“${found}”`}`;
+/**
+ * What stops a typed slug being published, in words for the slug field, or
+ * null. The same rule the API applies on publish (`validateSlugSegment`), so
+ * change them together. An empty slug is left to "required".
+ */
+export function slugProblem(slug: string, liveSlug?: unknown): string | null {
+  if (!slug) return null;
+  const breaksBuild = slug === "." || slug === ".." || /[^/]\/+[^/]/.test(slug) || slugBytes(slug) > MAX_SLUG_BYTES;
+  // An address that is already live and builds stays saveable until it changes.
+  if (!breaksBuild && liveSlug === slug) return null;
+  if (slugBytes(slug) > MAX_SLUG_BYTES) return "This slug is too long for a web address. Make it shorter, or it can’t be published.";
+  const found = /[/\\?#%\p{Cc}]/u.exec(slug)?.[0];
+  if (!breaksBuild && !found) return null;
+  const what = found === undefined ? "be “.” or “..”" : `contain ${/\p{Cc}/u.test(found) ? "a line break or tab" : `“${found}”`}`;
   return `A slug can’t ${what}. Use letters, numbers and hyphens, or it can’t be published.`;
 }
 
-/** A usable version of a refused slug, keeping non-Latin letters; "" when nothing is left to suggest. */
+/** A tidy version of a refused slug, keeping every script's letters and marks; "" when there is nothing to suggest. */
 export function cleanSlug(value: string): string {
   const cleaned = value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
     .normalize("NFC")
     .toLowerCase()
     .replace(/&/g, "-and-")
-    .replace(/[^\p{L}\p{N}._~]+/gu, "-")
+    // Joiners (U+200C, U+200D) are part of how some words are spelled.
+    .replace(/[^\p{L}\p{M}\p{N}\u200c\u200d._~]+/gu, "-")
     .replace(/^[-.]+|-+$/g, "");
-  return SLUG_SEGMENT.test(cleaned) ? cleaned : "";
+  return slugProblem(cleaned) ? "" : cleaned;
 }
 
 function slugFieldOf(collection: CmsCollectionSummary) {
