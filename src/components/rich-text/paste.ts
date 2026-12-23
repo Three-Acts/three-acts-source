@@ -12,7 +12,9 @@ const LAYOUT = "h1,h2,h3,h4,h5,h6,ul,ol,blockquote,table";
 export function normalizePastedHtml(html: string): string {
   if (!NEEDS_WORK.test(html)) return html;
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const changed = [wordLists, splitLists, plainLists, tables].map((step) => step(doc));
+  // A table inside a list item becomes its rows first, so that the numbering is judged on what the item then holds.
+  const itemTables = (page: Document) => tables(page, "li table");
+  const changed = [wordLists, splitLists, itemTables, plainLists, tables].map((step) => step(doc));
   return changed.includes(true) ? doc.body.innerHTML : html;
 }
 
@@ -250,14 +252,15 @@ function flatten(doc: Document, root: Element, keepNumbers: boolean): Element[] 
         continue;
       }
       const item = child.nodeName === "LI";
-      let own = item ? Number((child as Element).getAttribute("value") ?? number) : 0;
-      if (item) number = own + 1;
+      // Zero is a number too: only what has none is left without one.
+      let own = item ? Number((child as Element).getAttribute("value") ?? number) : undefined;
+      if (own !== undefined) number = own + 1;
       for (const part of item ? contentAndLists(child) : [[child]]) {
         if (!Array.isArray(part)) walk(part as Element);
         else if (!written) add(tag, part);
-        else if (item && own) {
+        else if (own !== undefined) {
           output.push(...numbered(doc, own, part));
-          own = 0;
+          own = undefined;
         } else output.push(...asBlocks(doc, part));
       }
     }
@@ -307,8 +310,8 @@ function paragraph(doc: Document, nodes: Node[]): Element {
  * Rows of values become one paragraph each, cells separated by " | ". A table
  * used for layout (one column, or cells holding headings or lists) is unwrapped.
  */
-function tables(doc: Document): boolean {
-  const found = [...doc.body.querySelectorAll("table")].reverse();
+function tables(doc: Document, selector = "table"): boolean {
+  const found = [...doc.body.querySelectorAll(selector)].reverse();
   for (const table of found) {
     const rows = [...table.querySelectorAll("tr")].filter((row) => row.closest("table") === table)
       .map((row) => [...row.children].filter((cell) => /^T[DH]$/.test(cell.tagName)));

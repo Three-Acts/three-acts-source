@@ -37,12 +37,14 @@ async page => {
         const paragraph = (label) => `<p>${words(label)}</p>`;
         const list = (depth) => {
           const ordered = chance(0.6);
-          let number = ordered && chance(0.4) ? upTo(8) + 1 : 1;
-          let html = `<${ordered ? 'ol' : 'ul'}${number > 1 ? ` start="${number}"` : ''}>`;
+          let number = ordered && chance(0.4) ? (chance(0.2) ? 0 : upTo(8) + 1) : 1;
+          let html = `<${ordered ? 'ol' : 'ul'}${number !== 1 ? ` start="${number}"` : ''}>`;
           for (let item = upTo(3); item > 0; item--) {
             const value = ordered && chance(0.05) ? ` value="${(number += 2)}"` : '';
             const label = ordered ? `${number++}.` : null;
-            let body = chance(0.4) ? paragraph(label) : words(label);
+            // Now and then an item holds only a table, whose rows each become a paragraph.
+            let body = chance(0.08) ? `<table><tbody><tr><td>${words(label)}</td></tr><tr><td>${words(null)}</td></tr></tbody></table>`
+              : chance(0.4) ? paragraph(label) : words(label);
             while (chance(0.15)) body += paragraph(null);
             if (chance(0.05)) body += `<pre>${words(null)}</pre>`;
             let sibling = '';
@@ -168,6 +170,9 @@ async page => {
         'paragraph: 1. Buy; paragraph: a. Red; paragraph: b. Blue; paragraph: 2. Mix; paragraph: 3. Apply');
       expect('steps with a paragraph between', item('1.', 'Open') + '<p class=MsoNormal>Detail</p>' + item('2.', 'Close'),
         'orderedList: Open; paragraph: Detail; paragraph: 2. Close');
+      expect('a list from 0', '<ol start="0"><li>a</li><li>b</li></ol>', 'paragraph: 0. a; paragraph: 1. b');
+      expect('an item holding only a table', '<ol><li>one</li><li><table><tbody><tr><td>two</td></tr><tr><td>more</td></tr></tbody></table></li><li>three</li></ol>',
+        'paragraph: 1. one; paragraph: 2. two; paragraph: more; paragraph: 3. three');
       expect('plain list', item('1.', 'one') + item('2.', 'two'), 'orderedList: one / two');
 
       editor.destroy();
