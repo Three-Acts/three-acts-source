@@ -176,9 +176,14 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
   }, [running]);
 
   const openReview = useCallback((mode: ReviewMode, initialTargets?: PublishTarget[], items?: PublishChange[]) => {
+    // A second run can't start, so don't offer one that would be dropped.
+    if (runningRef.current) {
+      toast.push({ tone: "warning", title: runningRef.current === "preview" ? "Still building the preview" : "Still publishing", description: "Wait for it to finish, then publish again." });
+      return;
+    }
     setReview({ mode, open: true, initialTargets, items });
     void refresh();
-  }, [refresh]);
+  }, [refresh, toast]);
   const closeReview = useCallback(() => setReview((current) => ({ ...current, open: false })), []);
 
   const run = useCallback(

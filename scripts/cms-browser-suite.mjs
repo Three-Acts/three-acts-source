@@ -38,6 +38,7 @@ const defaultSuite = [
   "autosave.js",
   "status-validation.js",
   "publish-actions.js",
+  "publish-busy.js",
   "version-history.js",
   "editor-layout.js",
   "editor-parts.js",
