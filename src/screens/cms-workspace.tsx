@@ -17,6 +17,7 @@ import { describeDeleteImpact, isReferencedCollection, loadReferenceUses, record
 import { useUnpublishImpact } from "../components/editor/use-unpublish-impact";
 import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { DeleteRecordsDialog } from "../components/editor/delete-records-dialog";
+import { onOpenSite } from "../components/assets/library-uploads";
 import { useCmsBackend, useCmsConnection, useSiteAdministration } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
 import { BareIconButton, Button, ConfirmDialog, CONTEXT_MENU_HINT, ContextMenu, focusRing, NavItem, ToastProvider, Tooltip, useToast, ViewportBarrier, type MenuItemOption } from "../components/atoms";
@@ -246,6 +247,10 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const [preparingPreview, setPreparingPreview] = useState(false);
   const previewRequest = useRef<AbortController | null>(null);
   const toast = useToast();
+  // A file that failed to upload on a site since left is said here, where it can be read.
+  useEffect(() => onOpenSite(user.email, (notice) => {
+    window.setTimeout(() => toast.push({ tone: "error", emphasis: "tinted", ...notice }), 0);
+  }), [toast, user.email]);
   const activeId = useCollections(selectActiveId);
   useCollectionAccess(operations, revision, loadingCollections);
   // The API says who may settle payments. The mock has no such capability and answers for itself.

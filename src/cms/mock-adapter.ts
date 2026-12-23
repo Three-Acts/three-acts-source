@@ -762,7 +762,8 @@ export const mockCmsBackend: CmsBackend = {
     importUpdates: guardReferences(backend.data.importUpdates)
   }),
   people: withMockFailures(backend.people, "people."),
-  publishing: withMockFailures(backend.publishing, "publishing.")
+  publishing: withMockFailures(backend.publishing, "publishing."),
+  storage: withMockFailures(backend.storage, "storage.")
 };
 
 const history = createMockHistory(getCollection, mockCmsBackend.data, assertRestorableMockAssets);

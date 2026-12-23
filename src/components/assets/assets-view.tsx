@@ -10,7 +10,7 @@ import { assetFileUrls } from "../../cms/types";
 import type { CmsCollectionSummary, CmsRecord } from "../../cms/types";
 import { assetEdits, type AssetEdit } from "./asset-edits";
 import { prepareLibraryFile } from "./asset-uploads";
-import { onLibraryUpload, trackLibraryUpload } from "./library-uploads";
+import { onLibraryUpload, reportFromClosedSite, trackLibraryUpload, uploadScreen } from "./library-uploads";
 import { Bar, BareIconButton, Button, Checkbox, ConfirmDialog, DetailList, DetailRow, focusRing, FormField, iconButtonVariants, Input, NavItem, ScrollArea, Section, Select, Tooltip, useToast } from "../atoms";
 import { Toggle } from "../atoms/editor";
 import * as SitePanel from "../site/site-panel";
@@ -75,7 +75,7 @@ type PendingUpload = {
  * button or drop, and the open asset's details beside the grid.
  */
 export function AssetsView({ collection, initialRecordId, onOpenRecord }: { collection: CmsCollectionSummary; initialRecordId?: string; onOpenRecord: OpenAssetUse }) {
-  const { apiFetch, backend } = useCmsConnection();
+  const { apiFetch, backend, site } = useCmsConnection();
   const { data } = backend;
   const edits = useMemo(() => assetEdits(data, collection.id), [data, collection.id]);
   const changes = useSyncExternalStore(edits.subscribe, edits.snapshot, edits.snapshot);
@@ -180,6 +180,7 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
   }
 
   async function send(batch: PendingUpload[]) {
+    const sender = uploadScreen();
     setPending((current) => [...batch, ...current]);
     const progress = (done: number) => ({
       tone: "loading" as const,
@@ -209,6 +210,12 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
       return;
     }
     const uploaded = batch.length - failures.length;
+    const failedNames = failures.length === 1 ? failures[0].upload.file.name : plural(failures.length, "file");
+    const siteName = site?.name ?? "the other site";
+    if (reportFromClosedSite(sender, {
+      title: `${failedNames} didn’t upload to ${siteName}`,
+      description: `${describeUploadError(failures[0].error)} Open ${siteName} to upload ${failures.length === 1 ? "it" : "them"} again.`
+    })) return;
     const retryable = failures.filter(({ error }) => canRetry(error));
     const retryKeys = new Set(retryable.map(({ upload: item }) => item.key));
     const failedKeys = new Set(failures.map(({ upload: item }) => item.key));
@@ -230,7 +237,7 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
     toast.update(toastId, {
       tone: "error",
       emphasis: "tinted",
-      title: failures.length === 1 ? `${failures[0].upload.file.name} didn’t upload` : `${plural(failures.length, "file")} didn’t upload`,
+      title: `${failedNames} didn’t upload`,
       description: `${describeUploadError(failures[0].error)}${uploaded > 0 ? ` The other ${plural(uploaded, "file")} ${uploaded === 1 ? "is" : "are"} uploaded.` : ""}`,
       actions: retryable.length ? [retry] : undefined,
       onClose: letGo
