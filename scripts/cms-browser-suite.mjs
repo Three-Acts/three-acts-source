@@ -74,6 +74,7 @@ const defaultSuite = [
   "service-words.js",
   "dashboard-members.js",
   "settings-leave.js",
+  "save-waits.js",
   "builders.js",
   "article-workflow.js"
 ];

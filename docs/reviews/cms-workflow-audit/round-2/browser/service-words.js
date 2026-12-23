@@ -67,5 +67,32 @@ async page => {
     await p.getByRole('button', { name: /password/i }).first().click();
     await shows(p.getByRole('alert').filter({ hasText: short }), 'a refused new password says why');
   });
+  // A crash is never shown in its own words.
+  const crash = refusal(500, 'internal_server_error', 'Boom at line 3');
+  await withPage(async p => {
+    await p.route(/\/api\/cms\/media\/private(\?|$)/, route => route.request().url().includes('availability')
+      ? route.fulfill({ json: { ok: true, data: { available: true, assets: [], cursor: null } } })
+      : crash(route));
+    await env.signIn(p);
+    await env.openSection(p, 'Assets');
+    await p.getByRole('navigation', { name: 'Assets', exact: true }).getByRole('button', { name: 'Private files', exact: true }).click();
+    await shows(p.getByText('Something went wrong on the server. Try again shortly.'), 'a crashed private file list is put plainly');
+  });
+  await withPage(async p => {
+    await p.route('**/api/auth/editor-recovery**', crash);
+    await p.goto(env.cms);
+    await p.getByRole('button', { name: 'Forgot password?', exact: true }).click();
+    await p.getByRole('textbox', { name: 'Editor email' }).fill('suite@example.test');
+    await p.getByRole('button', { name: 'Email me a reset link', exact: true }).click();
+    await shows(p.getByRole('alert').filter({ hasText: 'Password reset isn’t working right now. Try again shortly.' }), 'a crashed password reset is put plainly');
+  });
+  await withPage(async p => {
+    await p.route('**/api/auth/editor-password', crash);
+    await p.goto(new URL('/editor-password#token=not-a-real-token', env.cms).toString());
+    await p.getByLabel(/^New password/).fill('audit-local-password');
+    await p.getByLabel(/^Confirm password/).fill('audit-local-password');
+    await p.getByRole('button', { name: /password/i }).first().click();
+    await shows(p.getByRole('alert').filter({ hasText: 'Saving your password isn’t working right now. Try again shortly.' }), 'a crashed password save is put plainly');
+  });
   return results.join('\n');
 }

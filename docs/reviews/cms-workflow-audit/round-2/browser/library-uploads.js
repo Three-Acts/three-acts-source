@@ -87,6 +87,37 @@ async page => {
     await env.toastButton(page, later.name, 'Try again').click();
     await card(later.name).waitFor();
     check(true, 'a retry after coming back shows the file in the grid');
+
+    // A file that lands while the list is still on its way, read before the file existed.
+    await env.openSection(page, 'CMS');
+    const early = file('early');
+    let land;
+    const uploading = new Promise(resolve => { land = resolve; });
+    await openAssets();
+    await page.route(upload, async route => { await uploading; await route.continue(); });
+    await input.setInputFiles(early);
+    await page.getByText('Uploading…', { exact: true }).waitFor();
+    await env.openSection(page, 'CMS');
+    const records = '**/api/cms/collections/media-library/records';
+    let answer;
+    const answered = new Promise(resolve => { answer = resolve; });
+    let read = false;
+    await page.route(records, async route => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const response = await route.fetch();
+      read = true;
+      await answered;
+      await route.fulfill({ response });
+    });
+    await env.openSection(page, 'Assets');
+    for (const until = Date.now() + 15000; !read && Date.now() < until;) await page.waitForTimeout(100);
+    land();
+    await env.toast(page, `${early.name} uploaded`).first().waitFor();
+    answer();
+    await card(early.name).waitFor({ timeout: 10000 }).catch(() => {});
+    check(await card(early.name).count() === 1, 'a file that lands while the list is loading is in it');
+    await page.unroute(records);
+    await page.unroute(upload);
     await page.screenshot({ path: `${env.out}/library-uploads.png` });
     return { results };
   } finally {

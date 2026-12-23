@@ -47,6 +47,10 @@ describe("CSV export, import and export again", () => {
 });
 
 describe("a value that starts with a line break", () => {
+  it("is guarded on the way out", () => {
+    assert.equal(toCsv(["name"], [["\ncr"]]).split(/\r?\n/).slice(1).join("\n").startsWith(`"'\ncr"`), true);
+  });
+
   it("comes back without the formula guard (returns read back as new lines)", () => {
     for (const value of ["\rcr", "\ncr"]) {
       const { records } = withoutFormulaGuards(readCsvRecords(toCsv(["name"], [[value]])));

@@ -35,6 +35,14 @@ async page => {
     check(await home.getByText(/Live site is up to date/).count() === 0 && await home.getByText('Published', { exact: true }).count() === 0,
       'a site with no website does not say its live site is up to date');
 
+    await env.openSection(page, 'CMS');
+    await page.getByRole('navigation', { name: /^Collections/ }).first().getByRole('button', { name: /^Articles/ }).click();
+    await page.getByRole('gridcell').filter({ hasText: /\S/ }).first().click();
+    const header = page.getByRole('button', { name: /^Back/ }).first();
+    await header.waitFor();
+    check(await page.getByRole('status').or(page.locator('header')).getByText('Published', { exact: true }).count() === 0,
+      'nor does an item’s editor say it is published');
+
     await page.goto(new URL('/workspaces/cedar-house/members', env.mock).toString());
     const members = page.getByRole('table', { name: 'Cedar House members', exact: true });
     await members.waitFor();
