@@ -28,8 +28,13 @@ export function Modal({ bodyClassName, children, className, finalFocus, footer, 
     setWasOpen(open);
     if (open) setOpener(document.activeElement);
   }
-  // An opener that went away with the old page leaves the new page's heading.
-  const returnToOpener = () => (opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : document.querySelector<HTMLElement>("main h1") ?? true);
+  // An opener that went away with the old page leaves the new page's heading. A menu item
+  // is different: it is always gone, and the default goes back to its menu's button.
+  const returnToOpener = () => {
+    if (!(opener instanceof HTMLElement) || opener === document.body) return true;
+    if (opener.isConnected) return opener;
+    return opener.getAttribute("role")?.startsWith("menuitem") ? true : document.querySelector<HTMLElement>("main h1") ?? true;
+  };
 
   return (
     <Dialog.Root
