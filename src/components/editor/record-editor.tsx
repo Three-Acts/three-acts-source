@@ -837,7 +837,7 @@ function StatusIssueToast() {
       tone: "error",
       emphasis: "tinted",
       title,
-      description: `${reason} The content is saved.`,
+      description: `${reason.replace(/[.!?]?$/, (end) => end || ".")} The content is saved.`,
       actions: issue.fields.length > 0 ? [{ label: "Show field", onClick: showErrorField }] : undefined,
       onClose: () => {
         actions.dismissStatusIssue?.();

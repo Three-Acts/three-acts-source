@@ -85,7 +85,8 @@ export function Body({ children, className, contentClassName, viewportClassName,
       {/* `relative` keeps absolutely positioned sr-only parts of fields (hidden
           inputs, labels) inside the scroll viewport; otherwise they extend the
           workspace's scrollable area and focusing a field scrolls the page. */}
-      <div className={cn("relative w-full", contentClassName)} ref={content}>{children}</div>
+      {/* Toasts sit bottom-right over the page: leave room to scroll the last controls clear of them. */}
+      <div className={cn("relative w-full [body:has([data-cms-toast])_&]:pb-44", contentClassName)} ref={content}>{children}</div>
     </ScrollArea>
   );
 }

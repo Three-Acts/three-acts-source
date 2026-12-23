@@ -40,6 +40,15 @@ function Lock({ children }: { children: ReactNode }) {
       window.removeEventListener("popstate", stay, true);
       dialog.close();
       setEditorLocked(false);
+      // Chromium can leave the restored field looking focused but ignoring
+      // typing once the dialog is gone: focus it again after it is removed.
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body) {
+          active.blur();
+          active.focus({ preventScroll: true });
+        }
+      });
     };
   }, []);
   return createPortal(
