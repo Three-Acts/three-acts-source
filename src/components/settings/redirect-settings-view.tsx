@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { AssetField, CmsCollectionSummary, CmsRecord, CmsRecordValue, FileField, ImageField, LinkField, VideoField } from "../../cms/types";
 import { isCmsError, isReadOnlyField, parseLinkValue, serializeFileValue, serializeImageValue, serializeLinkValue, serializeVideoValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
@@ -49,6 +49,8 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[] | null>(null);
   const [focusRecordId, setFocusRecordId] = useState<string | null>(null);
   const savingRef = useRef(false);
+  // New creates the rule straight away: one that is left without being saved is deleted again.
+  const unsaved = useRef<string | null>(null);
   const toast = useToast();
   // Create and delete failures leave the loaded table in place with a persistent toast.
   const listErrorToast = useRef<string | null>(null);
@@ -94,6 +96,16 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
     return records.filter((record) => Object.values(record.values).some((value) => typeof value !== "boolean" && String(value ?? "").toLowerCase().includes(needle)));
   }, [records, search]);
   const selectedRecords = filteredRecords.filter((record) => selectedIds.has(record.id));
+
+  const dropUnsaved = useCallback(() => {
+    const id = unsaved.current;
+    if (!id) return;
+    unsaved.current = null;
+    setRecords((current) => current.filter((record) => record.id !== id));
+    void data.deleteRecord(collection.id, id).then(onSaved, () => undefined);
+  }, [collection.id, data, onSaved]);
+  const leaveScreen = useEffectEvent(dropUnsaved);
+  useEffect(() => () => leaveScreen(), []);
 
   // Consume a link from Assets on the first successful load, including a retry.
   const requestedId = useRef(initialRecordId);
@@ -162,6 +174,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
       showListError("Redirect unavailable", "It may have been deleted. Check the redirect list.");
       return;
     }
+    if (id !== unsaved.current) dropUnsaved();
     focusIntent.current = "heading";
     setDraft(record);
     setSaved(record);
@@ -172,6 +185,8 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
     resetFeedback();
     try {
       const record = await data.createRecord(collection.id);
+      dropUnsaved();
+      unsaved.current = record.id;
       focusIntent.current = "title";
       setRecords((current) => [record, ...current]);
       setDraft(record);
@@ -200,6 +215,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
         return { ...next, values };
       });
       setSaved(next);
+      if (unsaved.current === next.id) unsaved.current = null;
       onSaved();
     } catch (cause) { reportError(cause); }
     finally { savingRef.current = false; setIsSaving(false); }
@@ -334,7 +350,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
   const editorSource = RecordEditor.useLocalSource(
     { collection, record: draft, isDirty, isSaving, saveIssue: error, hasConflict, fieldErrors, uploadingField },
     {
-      back: () => guardAction(() => { setFocusRecordId(draft?.id ?? null); setDraft(null); setSaved(null); resetFeedback(); }),
+      back: () => guardAction(() => { setFocusRecordId(draft?.id === unsaved.current ? null : draft?.id ?? null); dropUnsaved(); setDraft(null); setSaved(null); resetFeedback(); }),
       updateValue: (key, value) => {
         setFieldErrors((current) => current.filter((issue) => issue.field !== key));
         setDraft((current) => current ? { ...current, values: { ...current.values, [key]: value } } : current);

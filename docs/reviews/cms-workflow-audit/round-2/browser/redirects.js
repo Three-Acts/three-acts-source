@@ -23,6 +23,20 @@ async page => {
     const save = page.getByRole('button', { name: 'Save', exact: true });
     const saved = () => page.waitForResponse(response => response.request().method() === 'PUT' && response.url().includes('/redirect-rules/records/'));
 
+    // A new rule that is left without ever being saved goes away again.
+    const count = (await rules()).length;
+    for (const typed of ['', '/never-saved']) {
+      const created = page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('/redirect-rules/records'));
+      await page.getByRole('button', { name: /^New redirect$/i }).first().click();
+      await created;
+      if (typed) await source.fill(typed);
+      const deleted = page.waitForResponse(response => response.request().method() === 'DELETE', { timeout: 10000 });
+      await page.getByRole('button', { name: 'Back to table', exact: true }).click();
+      if (typed) await page.getByRole('alertdialog').getByRole('button', { name: /^Discard/ }).click();
+      await deleted;
+    }
+    check((await rules()).length === count, 'a new rule left unsaved, typed in or not, is not kept');
+
     await page.getByRole('button', { name: 'New redirect', exact: true }).click();
     await source.fill(from);
     await target.fill('/about');
