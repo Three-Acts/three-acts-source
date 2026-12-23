@@ -12,7 +12,7 @@ import { cn } from "../../lib/class-names";
 import { isMac } from "../../lib/platform";
 import { isSafeHref } from "@three-acts/sdk/content";
 import { Button, Tooltip, focusRing, inputVariants, PopoverPopup } from "../atoms";
-import { bodyToDoc, canonicalBody, docToBody } from "./convert";
+import { bodyToDoc, canonicalBody, nodeToBody } from "./convert";
 import { normalizePastedHtml } from "./paste";
 import { LINK_SHORTCUT_EVENT, bodyExtensions } from "./extensions";
 import "./prose.css";
@@ -572,7 +572,7 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
       }
     },
     onUpdate: ({ editor: current }) => {
-      const next = docToBody(current.getJSON());
+      const next = nodeToBody(current.state.doc);
       // Selection-only, empty-paragraph and other no-op edits never reach the record.
       if (next === docBodyRef.current) return;
       docBodyRef.current = next;

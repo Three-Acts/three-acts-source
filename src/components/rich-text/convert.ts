@@ -177,6 +177,25 @@ export function docToBody(doc: JSONContent): string {
   return serializeArticleBody(docToBlocks(doc));
 }
 
+type DocNode = { forEach: (each: (block: { toJSON: () => JSONContent }) => void) => void };
+
+const writtenBlocks = new WeakMap<object, string>();
+
+/**
+ * `docToBody` for a live editor document, run on every keystroke. Blocks are
+ * written independently and ProseMirror keeps an unchanged one as the same
+ * object, so only the block being typed in is serialised again.
+ */
+export function nodeToBody(doc: DocNode): string {
+  const parts: string[] = [];
+  doc.forEach((block) => {
+    let part = writtenBlocks.get(block);
+    if (part === undefined) writtenBlocks.set(block, (part = docToBody({ content: [block.toJSON()] })));
+    if (part) parts.push(part);
+  });
+  return parts.join("\n\n");
+}
+
 /** The stored text a body would have after an untouched editor round trip. */
 export function canonicalBody(body: string): string {
   return serializeArticleBody(parseArticleBody(keepNumbers(body)));

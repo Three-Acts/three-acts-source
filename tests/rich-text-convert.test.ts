@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { seedCollections } from "@three-acts/authoring/cms/seed";
 import { parseArticleBody, serializeArticleBody } from "@three-acts/sdk/content";
-import { blocksToDoc, bodyToDoc, canonicalBody, docToBlocks, docToBody } from "../src/components/rich-text/convert";
+import { blocksToDoc, bodyToDoc, canonicalBody, docToBlocks, docToBody, nodeToBody } from "../src/components/rich-text/convert";
 import { bodyExtensions } from "../src/components/rich-text/extensions";
 
 const schema = getSchema(bodyExtensions());
@@ -170,5 +170,35 @@ describe("numbered lists that don't start at 1", () => {
     assert.equal(canonicalBody("1. a\n1. b"), "1. a\n2. b");
     assert.equal(canonicalBody("1. a\n\n2. b\n\n3. c"), "1. a\n2. b\n3. c");
     assert.equal(canonicalBody("1. a\n\ntext\n\n1. b"), "1. a\n\ntext\n\n1. b");
+  });
+});
+
+describe("serialising while typing (SUQ-15)", () => {
+  const body = "## Title\n\nOne **bold**\nline.\n\n- a\n- b\n\n1. c\n\n> quote\n>\n> more\n\n\\- not a list";
+
+  it("writes the same body as a whole-document serialisation, empty blocks included", () => {
+    const schema = getSchema(bodyExtensions());
+    const json = bodyToDoc(body);
+    json.content!.splice(1, 0, { type: "paragraph" });
+    json.content!.push({ type: "paragraph" });
+    const doc = schema.nodeFromJSON(json);
+    assert.equal(nodeToBody(doc), docToBody(doc.toJSON()));
+    assert.equal(nodeToBody(schema.nodeFromJSON(bodyToDoc(""))), "");
+  });
+
+  it("serialises only the block that changed", () => {
+    const schema = getSchema(bodyExtensions());
+    const doc = schema.nodeFromJSON(bodyToDoc(body));
+    nodeToBody(doc);
+    let read = 0;
+    const blocks = doc.content.content.map((block) => {
+      const toJSON = block.toJSON.bind(block);
+      block.toJSON = () => { read++; return toJSON(); };
+      return block;
+    });
+    const edited = schema.node("doc", null, [...blocks.slice(1), schema.node("paragraph", null, [schema.text("new")])]);
+    assert.equal(nodeToBody(edited), docToBody(edited.toJSON()));
+    // Each unchanged block is read once, by the whole-document comparison only.
+    assert.equal(read, blocks.length - 1);
   });
 });
