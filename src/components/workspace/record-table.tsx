@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { shopConfig } from "@three-acts/authoring/commerce";
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, ImageIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { articlePageSize, type ArticlePage } from "../../workspace/article-pages";
@@ -157,10 +157,14 @@ function RecordGrid({
   onToggleSelected,
   move,
   page,
-  records,
+  records: latest,
   selectedIds,
   selectionMode
 }: RecordTableProps & { move?: Move }) {
+  // Rendering many rows mustn't hold up typing in the search box. An empty side
+  // is taken at once, so a list never looks empty while it catches up.
+  const deferred = useDeferredValue(latest);
+  const records = latest.length && deferred.length ? deferred : latest;
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const appliedFocusIdRef = useRef<string | null>(null);
@@ -196,26 +200,16 @@ function RecordGrid({
     }
   }, [focusRecordId, isEmpty, isLoading, page, records]);
 
-  function onRowKeyDown(event: KeyboardEvent<HTMLElement>, activate: () => void) {
-    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      event.preventDefault();
-      const rows = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[data-record-id]") ?? []);
-      const index = rows.indexOf(event.currentTarget);
-      if (page && move) {
-        const last = Math.floor((page.total - 1) / articlePageSize) * articlePageSize;
-        if (event.key === "Home" && page.offset > 0) return move(0, "first");
-        if (event.key === "End" && page.offset < last) return move(last, "last");
-        if (event.key === "ArrowDown" && index === rows.length - 1 && page.offset < last) return move(page.offset + articlePageSize, "first");
-        if (event.key === "ArrowUp" && index === 0 && page.offset > 0) return move(page.offset - articlePageSize, "last");
-      }
-      const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
-      rows[next]?.focus();
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      activate();
-    }
-  }
+  // Read through a ref, so that a row which hasn't changed isn't rendered again.
+  const handlers = useRef<RowHandlers>(null!);
+  useLayoutEffect(() => {
+    handlers.current = { move, page, onSelectRecord, onToggleSelected, selectionMode };
+  });
+  const activate = useCallback((recordId: string) => {
+    const current = handlers.current;
+    if (current.selectionMode) current.onToggleSelected(recordId);
+    else current.onSelectRecord(recordId);
+  }, []);
 
   if (isLoading) {
     return <div className="flex-1 p-4 text-ui text-cms-subtle" role={page ? "status" : undefined}>Loading records…</div>;
@@ -288,7 +282,7 @@ function RecordGrid({
               "data-record-id": row.id,
               onClick: () => onSelectLeading?.(row.id),
               onFocus: () => setFocusedId(row.id),
-              onKeyDown: (event: KeyboardEvent<HTMLElement>) => onRowKeyDown(event, () => onSelectLeading?.(row.id)),
+              onKeyDown: (event: KeyboardEvent<HTMLElement>) => onRowKeyDown(event, () => onSelectLeading?.(row.id), page, move),
               tabIndex: row.id === tabStopId ? 0 : -1
             })}
           >
@@ -296,58 +290,113 @@ function RecordGrid({
             {columns.map((column) => <Cell column={column} key={column.key}>{row.cells[column.key]}</Cell>)}
           </div>
         ))}
-        {records.map((record, index) => {
-          const selected = selectedIds.has(record.id);
-
-          function activate() {
-            if (selectionMode) {
-              onToggleSelected(record.id);
-            } else {
-              onSelectRecord(record.id);
-            }
-          }
-
-          return (
-            <div
-              aria-selected={selectionMode ? selected : undefined}
-              aria-rowindex={page ? page.offset + index + 2 : undefined}
-              className={cn(rowClass, openableRowClass, selected && "bg-cms-raised text-cms-text")}
-              key={record.id}
-              data-record-id={record.id}
-              onFocus={() => setFocusedId(record.id)}
-              onClick={activate}
-              onKeyDown={(event) => onRowKeyDown(event, activate)}
-              role="row"
-              style={{ gridTemplateColumns }}
-              tabIndex={record.id === tabStopId ? 0 : -1}
-            >
-              {selectionMode ? (
-                <span className="flex items-center justify-center" role="gridcell">
-                  {/* Presentational mirror of the Checkbox atom — a real checkbox
-                      cannot nest inside the focusable row. */}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "grid size-4 place-items-center rounded-cms-sm border",
-                      selected ? "border-cms-accent bg-cms-accent text-cms-accent-ink" : "border-cms-track text-transparent"
-                    )}
-                  >
-                    <CheckIcon aria-hidden="true" size={11} weight="bold" />
-                  </span>
-                </span>
-              ) : null}
-              {columns.map((column) => (
-                <Cell column={column} key={column.key}>
-                  {renderColumnValue(collection, record, column, fieldsByKey.get(column.key), references)}
-                </Cell>
-              ))}
-            </div>
-          );
-        })}
+        {records.map((record, index) => (
+          <RecordRow
+            activate={activate}
+            collection={collection}
+            columns={columns}
+            fieldsByKey={fieldsByKey}
+            gridTemplateColumns={gridTemplateColumns}
+            handlers={handlers}
+            key={record.id}
+            onFocus={setFocusedId}
+            record={record}
+            references={references}
+            rowIndex={page ? page.offset + index + 2 : undefined}
+            selected={selectedIds.has(record.id)}
+            selectionMode={selectionMode}
+            tabStop={record.id === tabStopId}
+          />
+        ))}
       </div>
     </ScrollArea>
   );
 }
+
+type RowHandlers = {
+  move?: Move;
+  page: RecordTableProps["page"];
+  onSelectRecord: (recordId: string) => void;
+  onToggleSelected: (recordId: string) => void;
+  selectionMode: boolean;
+};
+
+function onRowKeyDown(event: KeyboardEvent<HTMLElement>, activate: () => void, page: RecordTableProps["page"], move?: Move) {
+  if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    event.preventDefault();
+    const rows = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[data-record-id]") ?? []);
+    const index = rows.indexOf(event.currentTarget);
+    if (page && move) {
+      const last = Math.floor((page.total - 1) / articlePageSize) * articlePageSize;
+      if (event.key === "Home" && page.offset > 0) return move(0, "first");
+      if (event.key === "End" && page.offset < last) return move(last, "last");
+      if (event.key === "ArrowDown" && index === rows.length - 1 && page.offset < last) return move(page.offset + articlePageSize, "first");
+      if (event.key === "ArrowUp" && index === 0 && page.offset > 0) return move(page.offset - articlePageSize, "last");
+    }
+    const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    rows[next]?.focus();
+  }
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    activate();
+  }
+}
+
+type RecordRowProps = {
+  activate: (recordId: string) => void;
+  collection: CmsCollectionSummary;
+  columns: ListColumn[];
+  fieldsByKey: ReadonlyMap<string, CmsField>;
+  gridTemplateColumns: string;
+  handlers: { readonly current: RowHandlers };
+  onFocus: (recordId: string) => void;
+  record: CmsRecord;
+  references: ReferenceLabels;
+  rowIndex?: number;
+  selected: boolean;
+  selectionMode: boolean;
+  tabStop: boolean;
+};
+
+const RecordRow = memo(function RecordRow({
+  activate, collection, columns, fieldsByKey, gridTemplateColumns, handlers, onFocus, record, references, rowIndex, selected, selectionMode, tabStop
+}: RecordRowProps) {
+  return (
+    <div
+      aria-selected={selectionMode ? selected : undefined}
+      aria-rowindex={rowIndex}
+      className={cn(rowClass, openableRowClass, selected && "bg-cms-raised text-cms-text")}
+      data-record-id={record.id}
+      onFocus={() => onFocus(record.id)}
+      onClick={() => activate(record.id)}
+      onKeyDown={(event) => onRowKeyDown(event, () => activate(record.id), handlers.current.page, handlers.current.move)}
+      role="row"
+      style={{ gridTemplateColumns }}
+      tabIndex={tabStop ? 0 : -1}
+    >
+      {selectionMode ? (
+        <span className="flex items-center justify-center" role="gridcell">
+          {/* Presentational mirror of the Checkbox atom — a real checkbox
+              cannot nest inside the focusable row. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid size-4 place-items-center rounded-cms-sm border",
+              selected ? "border-cms-accent bg-cms-accent text-cms-accent-ink" : "border-cms-track text-transparent"
+            )}
+          >
+            <CheckIcon aria-hidden="true" size={11} weight="bold" />
+          </span>
+        </span>
+      ) : null}
+      {columns.map((column) => (
+        <Cell column={column} key={column.key}>
+          {renderColumnValue(collection, record, column, fieldsByKey.get(column.key), references)}
+        </Cell>
+      ))}
+    </div>
+  );
+});
 
 function Cell({ children, column }: { children: ReactNode; column: ListColumn }) {
   return (
