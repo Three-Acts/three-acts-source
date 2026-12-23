@@ -14,6 +14,7 @@ async page => {
   try {
     // Browsers in different places group and mark decimals differently. The field reads them alike.
     for (const locale of ['en-US', 'en-ZA', 'de-DE']) {
+      await last?.close();
       const ctx = last = await root.newContext({ viewport: { width: 1440, height: 1000 }, locale });
       page = await ctx.newPage();
       ({ headers } = await env.signIn(page, env));
@@ -48,7 +49,7 @@ async page => {
         await price.press('Tab');
         check(kept === text && await becomes('price', number) && await price.inputValue() === String(number), `${locale}: typing "${text}" saves ${number} and shows it`);
       }
-      if (locale !== 'en-US') { await ctx.close(); continue; }
+      if (locale !== 'en-US') continue;
 
       await reset(price, 'price');
       await price.fill('£1,299.00');
@@ -69,6 +70,12 @@ async page => {
       await page.waitForTimeout(2500);
       check((await stored()).price === 1299, 'the saved price is untouched');
       check(!(await page.locator('[role="status"]').allTextContents()).includes('Saved'), 'the editor doesn’t say "Saved"');
+      // Marked while typing, before a save could refuse it.
+      const compare = page.getByRole('textbox', { name: /^Compare-at price/ }).first();
+      const before = await compare.inputValue();
+      await compare.fill('soon');
+      check(await page.getByText('Compare-at price must be a number.', { exact: true }).first().waitFor({ timeout: 400 }).then(() => true, () => false), 'any number field marks other text at once');
+      await compare.fill(before);
       await price.fill('15');
       await price.press('Tab');
       check(await becomes('price', 15) && await price.getAttribute('aria-invalid') !== 'true', 'a number clears the error and saves');
@@ -101,11 +108,13 @@ async page => {
       await cell.press('Tab');
       await page.waitForTimeout(3000);
       check(await change() === 1299.5 && await cell.inputValue() === '12 apples' && await cell.getAttribute('aria-invalid') === 'true', 'text that isn’t a number in a list is marked and never saved');
-      await ctx.close();
     }
   } finally {
-    if (listed) await page.request.delete(listed, { headers }).catch(() => {});
-    if (id) await page.request.delete(`${base}/${id}`, { headers }).catch(() => {});
+    // On the open page: a closed one can't delete anything.
+    for (const url of [listed, id && `${base}/${id}`].filter(Boolean)) {
+      const removed = await page.request.delete(url, { headers }).then(reply => reply.ok(), () => false);
+      check(removed, `the fixture is deleted: ${url.split('/').at(-3)}`);
+    }
     await last?.close().catch(() => {});
   }
   if (results.some(result => result.startsWith('FAIL'))) throw new Error(results.join('\n'));

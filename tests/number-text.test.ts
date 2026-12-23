@@ -16,7 +16,7 @@ describe("numberFromText", () => {
   });
 
   it("refuses text it would have to guess at", () => {
-    for (const text of ["", " ", "-", ".", ",", "abc", "12abc", "12 apples", "1,29,900", "1,299,00", "1.2.3", "12 50", "1,2 3", "--1", "1-2", "$", "1e5", "0x10", "Infinity", "12%", "1/2", "10:30"]) {
+    for (const text of ["", " ", "-", ".", ",", "abc", "12abc", "12 apples", "1,29,900", "1,299,00", "1.2.3", "12 50", "1,2 3", "--1", "1-2", "$", "1e5", "0x10", "Infinity", "12%", "1/2", "10:30", "12 MIL", "SKU 12", "1\t299", "1\n299", "1\r\n299"]) {
       assert.equal(numberFromText(text), undefined, text);
     }
   });
