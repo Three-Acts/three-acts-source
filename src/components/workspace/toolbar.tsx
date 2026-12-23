@@ -231,7 +231,7 @@ export function BrowseActions({
 
 export function Import(props: ActionProps) {
   return (
-    <Button {...props}>
+    <Button data-toolbar-action="import" {...props}>
       <UploadIcon aria-hidden="true" size={13} />
       Import
     </Button>

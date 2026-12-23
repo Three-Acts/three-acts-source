@@ -121,6 +121,7 @@ export function SiteTopBar({ localReview, onOpenRecord, onOpenWorkspace, onToggl
               aria-label={running === "preview" ? "Building preview" : isPublishing ? "Publishing site" : "Publish site"}
               className="group"
               disabled={running !== null}
+              focusableWhenDisabled
               ref={publishTrigger}
               render={<Popover.Trigger id={publishTriggerId} />}
             >

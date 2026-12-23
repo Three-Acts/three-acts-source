@@ -169,6 +169,7 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
     resetFeedback();
     try {
       const record = await data.createRecord(collection.id);
+      focusIntent.current = "title";
       setRecords((current) => [record, ...current]);
       setDraft(record);
       setSaved(record);

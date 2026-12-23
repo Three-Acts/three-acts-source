@@ -25,6 +25,8 @@ export type FormFieldProps = {
    * because this field is empty). Marks the field invalid and is always shown.
    */
   error?: string;
+  /** Names the error message, for a control Base UI can't describe by itself. */
+  errorId?: string;
   /**
    * The app's own wording for native constraint failures, keyed by validity
    * state (`valueMissing`, `typeMismatch`, …), in place of the browser's
@@ -41,7 +43,7 @@ export type ValidityKey = "valueMissing" | "typeMismatch" | "patternMismatch" | 
  * Switch, and NumberField parts associate themselves with the label and the
  * description automatically, so no id threading is needed for those.
  */
-export function FormField({ children, className, description, descriptionBelow, descriptionId, error, htmlFor, inline, label, labelId, messages, required }: FormFieldProps) {
+export function FormField({ children, className, description, descriptionBelow, descriptionId, error, errorId, htmlFor, inline, label, labelId, messages, required }: FormFieldProps) {
   const labelNode = (
     <Field.Label className="flex items-center gap-1 text-ui font-medium text-cms-muted" htmlFor={htmlFor} id={labelId}>
       {label}
@@ -84,7 +86,7 @@ export function FormField({ children, className, description, descriptionBelow, 
       {children}
       {!inline && descriptionBelow ? descriptionNode : null}
       {error ? (
-        <Field.Error className="m-0 text-ui text-cms-danger" data-field-error="" match>
+        <Field.Error className="m-0 text-ui text-cms-danger" data-field-error="" id={errorId} match>
           {error}
         </Field.Error>
       ) : messages ? (

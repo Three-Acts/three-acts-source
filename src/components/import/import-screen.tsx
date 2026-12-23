@@ -211,6 +211,16 @@ export function ImportScreen({
   const [rowIndex, setRowIndex] = useState(0);
   const [isImporting, setIsImporting] = useState(false);
   const fileRead = useRef(0);
+  // The control that opened this screen is gone, and on closing it comes back.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-toolbar-action="import"]')?.focus();
+      });
+    };
+  }, []);
   const importInFlight = useRef(false);
   const fields = useMemo(() => importableFields(collection), [collection]);
   const publishable = hasPublishWorkflow(collection);
@@ -458,7 +468,7 @@ export function ImportScreen({
         </div>
       }
       render={<header />}
-      start={<h2 className="m-0 min-w-0 truncate text-ui-lg font-semibold text-cms-text">{title}</h2>}
+      start={<h2 className="m-0 min-w-0 truncate rounded-cms-sm text-ui-lg font-semibold text-cms-text outline-none focus-visible:ring-2 focus-visible:ring-cms-accent" ref={heading} tabIndex={-1}>{title}</h2>}
     />
   );
 

@@ -373,11 +373,12 @@ export function FieldControl(props: FieldControlProps) {
     const descriptionId = `${uploadId}-description`;
     const compact = fieldSize(field) !== "long";
     return (
-      <FormField error={error} description={field.helpText} descriptionId={descriptionId} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
+      <FormField error={error} description={field.helpText} descriptionId={descriptionId} errorId={`${uploadId}-error`} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
         <LazyArea fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
           <RichTextEditor
             compact={compact}
             describedBy={field.helpText ? descriptionId : undefined}
+            errorId={error ? `${uploadId}-error` : undefined}
             id={uploadId}
             key={uploadId}
             labelledBy={labelId}

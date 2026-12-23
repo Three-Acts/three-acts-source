@@ -21,7 +21,7 @@ export function MemberTable({ children, detailLabel, footer, label }: { children
             <span className={cn("shrink-0 px-3", columns.role)} role="columnheader">Role</span>
             <span className={cn("shrink-0 px-3", columns.detail)} role="columnheader">{detailLabel}</span>
             <span className={cn("shrink-0 px-3", columns.status)} role="columnheader">Status</span>
-            <span className={cn("shrink-0", columns.actions)} role="columnheader"><span className="sr-only">Actions</span></span>
+            <span className={cn("relative shrink-0", columns.actions)} role="columnheader"><span className="sr-only">Actions</span></span>
           </div>
         </div>
         <div role="rowgroup">{children}</div>
