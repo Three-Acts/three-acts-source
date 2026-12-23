@@ -5,9 +5,11 @@ export { typedReferenceSources };
 
 /** The Relations summary shows each referring record once. The delete review checks
  * every field and fails closed if a legacy object cannot be read. */
-export function typedReferenceUses(collection: CmsCollection, records: readonly CmsRecord[], targetCollectionId: string, recordId: string): ReferenceUse[] {
-  const targets = new Set([recordId]);
+export function typedReferenceUses(collection: CmsCollection, records: readonly CmsRecord[], targetCollectionId: string, recordIds: string | readonly string[]): ReferenceUse[] {
+  const targets = new Set(typeof recordIds === "string" ? [recordIds] : recordIds);
   return records.flatMap((record) => {
+    // An item that is itself one of the targets leaves with them.
+    if (collection.id === targetCollectionId && targets.has(record.id)) return [];
     try {
       const details = typedReferenceDetails(collection, [record], targetCollectionId, targets);
       if (details.length === 0) return [];
@@ -31,11 +33,11 @@ export async function loadTypedReferenceUses(
   data: Pick<CmsDataAdapter, "listRecords">,
   registry: readonly CmsCollection[],
   targetCollectionId: string,
-  recordId: string
+  recordIds: string | readonly string[]
 ): Promise<{ uses: ReferenceUse[]; complete: boolean }> {
   const groups = await Promise.allSettled(typedReferenceSources(registry, targetCollectionId).map(async (collection) => {
     const { records } = await data.listRecords(collection.id);
-    return typedReferenceUses(collection, records, targetCollectionId, recordId);
+    return typedReferenceUses(collection, records, targetCollectionId, recordIds);
   }));
   return {
     uses: mergeReferenceUses(...groups.flatMap((group) => group.status === "fulfilled" ? [group.value] : [])),

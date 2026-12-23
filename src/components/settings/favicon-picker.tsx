@@ -45,6 +45,8 @@ export function FaviconPicker({ field, onUpload, uploading, value }: FaviconPick
       </button>
       <input
         accept={field.accept}
+        // The button above is the control; this only holds the chosen file.
+        aria-hidden="true"
         className="sr-only"
         onChange={(event) => {
           const file = event.target.files?.[0];

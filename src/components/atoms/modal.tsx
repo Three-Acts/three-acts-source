@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "../../lib/class-names";
@@ -21,6 +21,15 @@ type ModalProps = {
 };
 
 export function Modal({ bodyClassName, children, className, finalFocus, footer, onClose, open, title }: ModalProps) {
+  // Base UI can't know the opener of a dialog that mounts already open, so note it here.
+  const [opener, setOpener] = useState(() => (open ? document.activeElement : null));
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpener(document.activeElement);
+  }
+  const returnToOpener = () => (opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : true);
+
   return (
     <Dialog.Root
       open={open}
@@ -33,7 +42,7 @@ export function Modal({ bodyClassName, children, className, finalFocus, footer, 
       <Dialog.Portal>
         <Dialog.Backdrop className="cms-backdrop-motion fixed inset-0 z-50 bg-cms-scrim/70" />
         <Dialog.Popup
-          finalFocus={finalFocus}
+          finalFocus={finalFocus ?? returnToOpener}
           className={cn(
             popupClass,
             "fixed left-1/2 top-1/2 z-50 flex max-h-modal-max-h w-140 max-w-viewport -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden bg-cms-bg",

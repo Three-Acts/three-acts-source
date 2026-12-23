@@ -55,8 +55,8 @@ editor's header Hugs its content and can wrap; forcing it to 40px would clip its
 title/save-state composition.
 
 Keep the collection/settings sidebar at 248px on desktop. The open-record list
-is 288px and appears from 1280px. The sidebar disappears below 1024px, where a
-collection picker replaces it. Main panels, form controls and row label regions
+is 288px and appears from 1280px. Below 1024px there is no narrow layout: a
+message covers the workspace until the window is wider or zoomed out. Main panels, form controls and row label regions
 Fill; menus, status badges and action clusters Hug; icon controls, switch,
 checkbox, media thumbnails and scrollbar thickness remain fixed. Put min-width
 zero on flexible labels and controls so long content truncates or wraps without

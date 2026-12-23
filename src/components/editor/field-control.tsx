@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentProps, type ReactNode } from "react";
+import { lazy, type ComponentProps, type ReactNode } from "react";
 import { ArrowSquareOutIcon, CalculatorIcon, ClockIcon, LockIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { cn } from "../../lib/class-names";
@@ -30,6 +30,7 @@ import { MultiReferenceControl } from "./multi-reference-control";
 import { Button } from "../atoms";
 import { SlugRedirect } from "./slug-redirect";
 import { cleanSlug, slugProblem } from "../../workspace/slug";
+import { LazyArea } from "../atoms/lazy-area";
 
 const READ_ONLY_FIELD_HINT = "Set by the site";
 
@@ -353,7 +354,7 @@ export function FieldControl(props: FieldControlProps) {
         labelId={labelId}
         required={fieldReadOnly ? undefined : field.required}
       >
-        <Suspense fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
+        <LazyArea fallback={<div className="grid min-h-24.5 place-items-center rounded-cms border border-cms-line-strong text-ui text-cms-muted" role="status">Loading code editor…</div>}>
           <CodeEditor
             describedBy={field.helpText ? descriptionId : undefined}
             id={uploadId}
@@ -364,7 +365,7 @@ export function FieldControl(props: FieldControlProps) {
             required={field.required}
             value={fieldReadOnly ? formatJsonDisplay(value) : String(value)}
           />
-        </Suspense>
+        </LazyArea>
       </FormField>
     );
   }
@@ -374,11 +375,12 @@ export function FieldControl(props: FieldControlProps) {
     const descriptionId = `${uploadId}-description`;
     const compact = fieldSize(field) !== "long";
     return (
-      <FormField error={error} description={field.helpText} descriptionId={descriptionId} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
-        <Suspense fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
+      <FormField error={error} description={field.helpText} descriptionId={descriptionId} errorId={`${uploadId}-error`} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
+        <LazyArea fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
           <RichTextEditor
             compact={compact}
             describedBy={field.helpText ? descriptionId : undefined}
+            errorId={error ? `${uploadId}-error` : undefined}
             id={uploadId}
             key={uploadId}
             labelledBy={labelId}
@@ -387,7 +389,7 @@ export function FieldControl(props: FieldControlProps) {
             required={field.required}
             value={String(value ?? "")}
           />
-        </Suspense>
+        </LazyArea>
       </FormField>
     );
   }

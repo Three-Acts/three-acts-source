@@ -252,3 +252,40 @@ test("a refused bulk change names its records and can go ahead with the others (
   assert.equal(controller.views.list(controller.store.get()).bulkIssue, null);
   assert.deepEqual(backend.rows.filter((row) => row.publishStatus === "queued_to_publish").map((row) => row.id), ["a", "c"]);
 });
+
+test("a failed load is not an empty collection: it says so, drops the old rows and can be retried (SUQ-1)", async () => {
+  let fail = false;
+  const rows = [record({ title: "Kept", slug: "kept" })];
+  const authors = { ...articles, id: "authors", label: "Authors" } as CmsCollectionSummary;
+  const data = {
+    listCollections: async () => [articles, authors],
+    listRecords: async () => {
+      if (fail) throw new CmsError("unavailable", "The service is unavailable.");
+      return { records: structuredClone(rows), total: rows.length };
+    }
+  } as unknown as CmsDataAdapter;
+  const controller = createWorkspaceController({ data, storage: {} as CmsStorageAdapter });
+  const { collections, list } = controller.actions;
+  const view = () => controller.views.list(controller.store.get());
+  collections.load();
+  await tick();
+  list.load("articles");
+  await tick();
+  assert.equal(view().records.length, 1);
+
+  fail = true;
+  collections.select("authors");
+  list.load("authors");
+  await tick();
+  assert.equal(view().isLoading, false);
+  assert.ok(view().loadError, "the failure is kept on the list");
+  assert.deepEqual(view().records, [], "the last collection's rows never stand in for this one's");
+
+  fail = false;
+  list.retryLoad();
+  assert.equal(view().loadError, null);
+  assert.equal(view().isLoading, true);
+  await tick();
+  assert.equal(view().records.length, 1);
+  assert.equal(view().loadError, null);
+});

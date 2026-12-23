@@ -9,6 +9,15 @@ export function useWorkspace(): WorkspaceController {
   return controller;
 }
 
+/**
+ * Reads the collections the workspace already holds, without subscribing: for a
+ * loader that needs a target's fields. Empty outside a workspace.
+ */
+export function useHeldCollections() {
+  const store = useContext(WorkspaceContext)?.store;
+  return useCallback(() => store?.get().collections.items ?? [], [store]);
+}
+
 /** Selects from the whole workspace state (cross-cutting values such as the last error). */
 export function useWorkspaceState<T>(selector: (state: WorkspaceState) => T, isEqual?: (a: T, b: T) => boolean): T {
   return useStoreSelector(useWorkspace().store, selector, isEqual);

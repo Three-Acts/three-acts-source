@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftIcon, CheckCircleIcon, ClipboardTextIcon, EnvelopeIcon, KeyIcon, PaperPlaneTiltIcon, ProhibitIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { useCmsConnection } from "../../cms/backend-context";
@@ -17,6 +17,7 @@ import { RecordListPane } from "../workspace/record-list-pane";
 import { RecordTable } from "../workspace/record-table";
 import * as Toolbar from "../workspace/toolbar";
 import { RecordResultCount, ViewOptions, type ViewOption } from "../workspace/record-filters";
+import { LazyArea } from "../atoms/lazy-area";
 import {
   countPeople,
   deletePeopleCopy,
@@ -365,7 +366,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
       </SitePanel.Root>
 
       {isImportOpen ? (
-        <Suspense fallback={<div className="flex-1" />}>
+        <LazyArea fallback={<div className="flex-1" />}>
           <ImportScreen
             checkExisting={peopleImport.checkExisting}
             checkRow={peopleImport.checkRow}
@@ -380,7 +381,7 @@ function People({ adapter, site, onDenied }: PeopleProps & { onDenied: () => voi
             title={peopleImport.title}
             transforms={peopleImport.transforms}
           />
-        </Suspense>
+        </LazyArea>
       ) : (
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <section

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { lazy, useEffect, useId, useRef, useState } from "react";
 import { ArrowSquareOutIcon, PlusIcon, UploadIcon } from "@phosphor-icons/react";
 import { useClientSiteOrigin } from "../../cms/backend-context";
 import type { CmsField, CmsRecord, ImageField, PublishStatus } from "../../cms/types";
@@ -28,6 +28,7 @@ import type { PageRoute, SiteDefaults } from "./page-settings/seo";
 import { usePageSettings } from "./page-settings/use-page-settings";
 import type { SettingsViewProps } from "./index";
 import { pageSettingsImport } from "../import/area-imports";
+import { LazyArea } from "../atoms/lazy-area";
 
 const ImportScreen = lazy(() => import("../import/import-screen").then((module) => ({ default: module.ImportScreen })));
 
@@ -156,7 +157,7 @@ export function PageSettingsView({
       <PageList disabled={isImportOpen} onSelect={selectPage} settings={settings} />
 
       {isImportOpen ? (
-        <Suspense fallback={<div className="flex-1" />}>
+        <LazyArea fallback={<div className="flex-1" />}>
           <ImportScreen
             collection={collection}
             existing={pages}
@@ -170,7 +171,7 @@ export function PageSettingsView({
             title={pageSettingsImport.title}
             verb={pageSettingsImport.verb}
           />
-        </Suspense>
+        </LazyArea>
       ) : draft ? (
         <section
           aria-label={`${pageName || "Untitled page"} settings`}

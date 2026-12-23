@@ -90,3 +90,14 @@ test("only a change to the label or value field invalidates the labels (N3)", as
     stop();
   }
 });
+
+test("a collection the workspace already holds is not fetched again (SUQ-8)", async () => {
+  let fetched = 0;
+  const harness = backendWith([{ id: "a1", publishStatus: "draft", createdAt: "c", modifiedAt: "m", values: { name: "Maya", slug: "maya" }, liveValues: null }]);
+  const listCollections = harness.backend.data.listCollections;
+  harness.backend.data.listCollections = async () => { fetched++; return listCollections(); };
+  loadReferenceLabels(harness.backend, "authors", "slug", [authors]);
+  await settle();
+  assert.equal(referenceLabelFor(harness.backend, "authors", "slug", "maya"), "Maya");
+  assert.equal(fetched, 0);
+});

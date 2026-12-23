@@ -162,7 +162,7 @@ export function createCollections(
         list: {
           ...state.list,
           records: [collectionId, state.collections.activeId].some((id) => id === "form-submissions" || requiresOperator(id)) ? [] : state.list.records,
-          articlePage: undefined, bulkIssue: null, isLoading: true, search: "", status: "all", sort: "modified-desc", fieldFilter: null,
+          articlePage: undefined, bulkIssue: null, isLoading: true, loadError: null, search: "", status: "all", sort: "modified-desc", fieldFilter: null,
           selectionMode: false, selectedIds: new Set(), isImportOpen: false
         }
       }));

@@ -47,6 +47,7 @@ export type RecordListView = {
   selectedIds: Set<string>;
   selectionMode: boolean;
   isLoading: boolean;
+  loadError: string | null;
   search: string;
   status: RecordStatusFilter;
   sort: RecordSort;
@@ -181,6 +182,7 @@ export function createWorkspaceController(backend: Pick<CmsBackend, "data" | "st
       selectedIds: listState.selectedIds,
       selectionMode: listState.selectionMode,
       isLoading: listState.isLoading,
+      loadError: listState.loadError,
       search: listState.search,
       status: listState.status,
       sort: listState.sort,

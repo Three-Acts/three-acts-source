@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CmsCollection, CmsRecord } from "../src/cms/types";
 import { loadTypedReferenceUses, mergeReferenceUses, typedReferenceSources, typedReferenceUses } from "../src/lib/typed-reference-uses";
+import { describeDeleteImpact } from "../src/lib/reference-uses";
 
 const collection: CmsCollection = {
   id: "projects", label: "Projects", tableName: "projects", titleField: "title", listColumns: [],
@@ -54,4 +55,18 @@ test("incoming discovery includes custom site collections, skips unrelated colle
   assert.deepEqual(calls, ["projects", "custom-projects"]);
   assert.equal(lookup.complete, false);
   assert.deepEqual(lookup.uses.map(({ collectionId, id }) => [collectionId, id]), [["custom-projects", "p1"]]);
+});
+
+test("unpublishing several items warns about typed links to any of them, but not from items going with them (CMS-4)", async () => {
+  const people = { ...collection, id: "people", label: "Mentees", fields: [{ key: "mentor", type: "reference" as const, label: "Mentor", collectionId: "people" }] };
+  const lookup = await loadTypedReferenceUses({
+    async listRecords(id) {
+      const records = id === "people"
+        ? [record("person-a", { title: "A" }), record("person-b", { mentor: "person-a" }), record("person-c", { mentor: "person-b" })]
+        : [record("p1", { title: "Cedar House", lead: "person-b" })];
+      return { records, total: records.length };
+    }
+  }, [collection, people], "people", ["person-a", "person-b"]);
+  assert.deepEqual(lookup.uses.map(({ collectionId, id }) => [collectionId, id]), [["projects", "p1"], ["people", "person-c"]]);
+  assert.equal(describeDeleteImpact("people", lookup.uses), "Used by 1 project and 1 mentee — their lead and mentor will show as unavailable.");
 });

@@ -96,7 +96,7 @@ export function ViewportBarrier({ children }: { children: ReactNode }) {
               This window is too small for the CMS
             </h2>
             <p className="m-0 text-ui leading-5 text-cms-muted" id="viewport-barrier-text">
-              Make it at least {MIN_VIEWPORT_WIDTH.toLocaleString("en-US")} px wide to keep editing. Nothing is lost while it’s covered.
+              Make it at least {MIN_VIEWPORT_WIDTH.toLocaleString("en-US")} px wide, or zoom out, to keep editing. Nothing is lost while it’s covered.
             </p>
           </div>
         </dialog>,

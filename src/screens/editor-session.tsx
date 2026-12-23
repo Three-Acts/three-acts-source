@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { authApiPaths, sameSession, type Session, type SessionResponse } from "@three-acts/sdk/auth";
 import { useAuth } from "@three-acts/sdk/auth/react";
@@ -8,8 +8,18 @@ import type { ResolvedCmsBackend } from "../cms/resolve-backend";
 import { WORKSPACES_PATH } from "../cms/workspace-paths";
 import { Button } from "../components/atoms";
 import { apiFetch } from "../lib/api-client";
-import { ClientWorkspaces } from "./client-workspaces";
+import { LazyArea } from "../components/atoms/lazy-area";
 import { AuthLayout, LoginLoadingScreen, LoginScreen } from "./login-screen";
+
+// The dashboard and the editor are most of the app: the login form doesn't wait for them.
+type Workspaces = { default: typeof import("./client-workspaces").ClientWorkspaces };
+let arrived: Workspaces | undefined;
+const loadWorkspaces = () => import("./client-workspaces").then((module) => (arrived = { default: module.ClientWorkspaces }));
+// Already here: answered at once, or React shows the loading screen for a moment first.
+const ClientWorkspaces = lazy(() => arrived ? { then: (ready: (module: Workspaces) => void) => ready(arrived!) } as Promise<Workspaces> : loadWorkspaces());
+// Fetched at once, alongside the session check or while the form is filled in,
+// so neither a reload nor signing in waits for it. A failure is reported where it's used.
+void loadWorkspaces().catch(() => undefined);
 
 type EditorScope = { key: string; site?: string };
 
@@ -119,8 +129,10 @@ export function EditorSession({ cms, joined, onSignOut }: { cms: ResolvedCmsBack
   }
   return (
     <>
-      <ClientWorkspaces cms={cms} initialNotice={joined ? { joined } : undefined} key={JSON.stringify([open.user.id, open.user.email])} onScopeChange={onScopeChange}
-        onSignOut={leave} user={open.user} />
+      <LazyArea className="min-h-dvh bg-cms-bg" fallback={<LoginLoadingScreen />}>
+        <ClientWorkspaces cms={cms} initialNotice={joined ? { joined } : undefined} key={JSON.stringify([open.user.id, open.user.email])} onScopeChange={onScopeChange}
+          onSignOut={leave} user={open.user} />
+      </LazyArea>
       {locked && (
         <Lock>
           {!session ? login : failure ? (

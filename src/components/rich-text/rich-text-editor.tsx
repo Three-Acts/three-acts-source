@@ -12,7 +12,7 @@ import { cn } from "../../lib/class-names";
 import { isMac } from "../../lib/platform";
 import { isSafeHref } from "@three-acts/sdk/content";
 import { Button, Tooltip, focusRing, inputVariants, PopoverPopup } from "../atoms";
-import { bodyToDoc, canonicalBody, docToBody } from "./convert";
+import { bodyToDoc, canonicalBody, nodeToBody } from "./convert";
 import { normalizePastedHtml } from "./paste";
 import { LINK_SHORTCUT_EVENT, bodyExtensions } from "./extensions";
 import "./prose.css";
@@ -77,6 +77,8 @@ export type RichTextEditorProps = {
   id: string;
   labelledBy: string;
   describedBy?: string;
+  /** The message saying what is wrong with the value, while there is one. */
+  errorId?: string;
   value: string;
   onChange: (next: string) => void;
   readOnly?: boolean;
@@ -483,7 +485,7 @@ const RichTextToolbar = memo(function RichTextToolbar({ editor, editorId, linkOp
 /** Space kept between the caret and the sticky chrome above it when the editor scrolls it into view. */
 const CARET_CLEARANCE = 8;
 
-export default function RichTextEditor({ id, labelledBy, describedBy, value, onChange, readOnly, required, placeholder, compact }: RichTextEditorProps) {
+export default function RichTextEditor({ id, labelledBy, describedBy, value, onChange, readOnly, required, placeholder, compact, errorId }: RichTextEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   // How far the sticky formatting toolbar (and, on compact layouts, the pinned
@@ -570,7 +572,7 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
       }
     },
     onUpdate: ({ editor: current }) => {
-      const next = docToBody(current.getJSON());
+      const next = nodeToBody(current.state.doc);
       // Selection-only, empty-paragraph and other no-op edits never reach the record.
       if (next === docBodyRef.current) return;
       docBodyRef.current = next;
@@ -628,6 +630,15 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isEditable === Boolean(readOnly)) editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
+
+  // The editor's attributes are set once; an error comes and goes.
+  useEffect(() => {
+    const dom = editor && !editor.isDestroyed ? editor.view.dom : null;
+    if (!dom) return;
+    if (errorId) dom.setAttribute("aria-invalid", "true");
+    else dom.removeAttribute("aria-invalid");
+    dom.setAttribute("aria-describedby", [describedBy, errorId, noticeId].filter(Boolean).join(" "));
+  }, [describedBy, editor, errorId, noticeId]);
 
   useEffect(() => {
     if (!notice) return;

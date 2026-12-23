@@ -37,6 +37,7 @@ import { useSaveShortcut } from "./use-save-shortcut";
 import { describeSaveIssue, planPublishActions, saveStateOf, statusIssueParts, type PublishActionKind } from "./save-state";
 import { isSlugLinked } from "../../workspace/slug";
 import { describeDeleteImpact, referencedValueFields } from "../../lib/reference-uses";
+import { useUnpublishImpact } from "./use-unpublish-impact";
 import { RecordRelations } from "./record-relations";
 
 /** Whether other records point at the saved value of `key` (unknown counts as yes once a value is saved). */
@@ -285,7 +286,8 @@ function useEditorUiController(rootRef: RefObject<HTMLElement | null>) {
   ]
     .filter(Boolean)
     .join(" ");
-  const unpublishImpact = collectionId && referenceUses ? describeDeleteImpact(collectionId, referenceUses) : null;
+  // Unpublishing also leaves typed links pointing at nothing, which deleting refuses to do.
+  const unpublishImpact = useUnpublishImpact(collectionId ?? "", confirmation.open && confirmation.kind === "unpublish" && recordId ? [recordId] : [], referenceUses);
   const details: Record<ConfirmKind, { title: string; description: string; label: string; action?: () => void }> = {
     delete: { title: `Delete ${title}?`, description: deleteDescription, label: "Delete", action: actions.delete },
     discard: { title: "Discard unsaved changes?", description: "Your unsaved changes will be replaced with the last saved version.", label: "Discard changes", action: actions.discard },
