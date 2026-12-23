@@ -53,6 +53,7 @@ const defaultSuite = [
   "settings-races.js",
   "unpublish.js",
   "field-reset.js",
+  "editing-paste-slug-csv.js",
   "queue-navigation.js",
   "publication.js",
   "article-workflow.js"
