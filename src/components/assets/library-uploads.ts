@@ -9,19 +9,26 @@ type Listener<T> = (record: T) => void;
 const listeners = new WeakMap<object, Set<Listener<never>>>();
 let inFlight = 0;
 
-type UploadNotice = { title: string; description: string };
-type OpenSite = { person: string; show: (notice: UploadNotice) => void };
+type Shown = { title: string; description: string };
+/** `elsewhere` is added only when another site is open, so nobody is told to open the one they are on. */
+type UploadNotice = Shown & { elsewhere: string };
+type OpenSite = { person: string; site: string; show: (notice: Shown) => void };
 
 let openSite: OpenSite | null = null;
 /** Failures that arrived while the next site was still opening, for the same person only. */
-const unsaid: Array<UploadNotice & { person: string }> = [];
+const unsaid: Array<UploadNotice & { from: OpenSite }> = [];
 
 /** Each site's screen registers its own messages while it is open. */
-export function onOpenSite(person: string, show: OpenSite["show"]): () => void {
-  const site = { person, show };
-  openSite = site;
-  for (const { person: owner, ...notice } of unsaid.splice(0)) if (owner === person) show(notice);
-  return () => { if (openSite === site) openSite = null; };
+export function onOpenSite(person: string, site: string, show: OpenSite["show"]): () => void {
+  const opened = { person, site, show };
+  openSite = opened;
+  for (const { from, ...notice } of unsaid.splice(0)) say(from, notice);
+  return () => { if (openSite === opened) openSite = null; };
+}
+
+function say(from: OpenSite, { title, description, elsewhere }: UploadNotice) {
+  if (openSite?.person !== from.person) return;
+  openSite.show({ title, description: openSite.site === from.site ? description : `${description} ${elsewhere}` });
 }
 
 /** The screen an upload started on, noted so that its end can be told apart from a later one's. */
@@ -33,8 +40,8 @@ export const uploadScreen = (): OpenSite | null => openSite;
  */
 export function reportFromClosedSite(sender: OpenSite | null, notice: UploadNotice): boolean {
   if (!sender || openSite === sender) return false;
-  if (!openSite) unsaid.push({ ...notice, person: sender.person });
-  else if (openSite.person === sender.person) openSite.show(notice);
+  if (!openSite) unsaid.push({ ...notice, from: sender });
+  else say(sender, notice);
   return true;
 }
 

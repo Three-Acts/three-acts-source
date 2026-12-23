@@ -248,9 +248,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const previewRequest = useRef<AbortController | null>(null);
   const toast = useToast();
   // A file that failed to upload on a site since left is said here, where it can be read.
-  useEffect(() => onOpenSite(user.email, (notice) => {
+  const connection = useCmsConnection();
+  const siteKey = `${connection.workspace?.key}/${connection.site?.slug}`;
+  useEffect(() => onOpenSite(user.email, siteKey, (notice) => {
     window.setTimeout(() => toast.push({ tone: "error", emphasis: "tinted", ...notice }), 0);
-  }), [toast, user.email]);
+  }), [siteKey, toast, user.email]);
   const activeId = useCollections(selectActiveId);
   useCollectionAccess(operations, revision, loadingCollections);
   // The API says who may settle payments. The mock has no such capability and answers for itself.

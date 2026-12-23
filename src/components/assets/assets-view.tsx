@@ -214,7 +214,8 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
     const siteName = site?.name ?? "the other site";
     if (reportFromClosedSite(sender, {
       title: `${failedNames} didn’t upload to ${siteName}`,
-      description: `${describeUploadError(failures[0].error)} Open ${siteName} to upload ${failures.length === 1 ? "it" : "them"} again.`
+      description: describeUploadError(failures[0].error),
+      elsewhere: `Open ${siteName} to upload ${failures.length === 1 ? "it" : "them"} again.`
     })) return;
     const retryable = failures.filter(({ error }) => canRetry(error));
     const retryKeys = new Set(retryable.map(({ upload: item }) => item.key));

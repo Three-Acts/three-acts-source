@@ -48,6 +48,19 @@ async page => {
       arrived: p.getByRole('button', { name: 'New form', exact: true })
     });
 
+    await section('Settings').click();
+    await settings.getByRole('button', { name: 'Redirects', exact: true }).click();
+    await p.getByRole('button', { name: /^New redirect$/i }).first().click();
+    const source = p.getByRole('textbox', { name: 'Source path', exact: true });
+    await source.fill('/saved-on-the-way');
+    await p.getByRole('textbox', { name: 'Target URL', exact: true }).fill('/about');
+    await leaveDuringSave({
+      name: 'redirects', method: 'saveRecord',
+      save: () => source.press('ControlOrMeta+s'),
+      leave: () => section('Forms').click(),
+      arrived: p.getByRole('button', { name: 'New form', exact: true })
+    });
+
     await p.getByRole('button', { name: 'New form', exact: true }).click();
     const form = p.getByRole('region', { name: 'New form', exact: true });
     await form.getByRole('textbox', { name: 'Name', exact: true }).first().fill('Book a table');
