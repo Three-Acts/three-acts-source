@@ -41,7 +41,8 @@ function neighbour(node: Node, side: "previousSibling" | "nextSibling"): Node | 
 /**
  * Word writes a list as paragraphs carrying `mso-list:lN levelN lfoN`. Bullets,
  * and numbers running from "1.", become lists (the format has no nesting, so
- * levels of bullets join). Any other marker stays in front of its text.
+ * levels of bullets join). Any other marker stays in front of its text, and then
+ * so do the numbers around it, so that an outline reads one way throughout.
  */
 function wordLists(doc: Document): boolean {
   const isItem = (node: Node | null | undefined): node is HTMLElement =>
@@ -54,6 +55,9 @@ function wordLists(doc: Document): boolean {
     changed = true;
     let list = null as Element | null;
     let listLevel = 0;
+    const numberedLists: Element[] = [];
+    const markers = new Map<Element, string>();
+    let spelled = false;
     for (const item of items) {
       const level = Number(/level(\d+)/i.exec(item.getAttribute("style") ?? "")?.[1] ?? 1);
       const marker = takeMarker(item);
@@ -68,15 +72,28 @@ function wordLists(doc: Document): boolean {
         list = bullet || number === 1 ? doc.createElement(bullet ? "ul" : "ol") : null;
         listLevel = level;
         if (list) item.before(list);
+        if (list?.tagName === "OL") numberedLists.push(list);
       }
       if (!list) {
-        if (marker) item.prepend(`${marker} `);
+        if (marker) {
+          item.prepend(`${marker} `);
+          spelled = true;
+        }
         continue;
       }
       const entry = doc.createElement("li");
       entry.append(...item.childNodes);
+      markers.set(entry, marker);
       list.append(entry);
       item.remove();
+    }
+    if (!spelled) continue;
+    for (const numberedList of numberedLists) {
+      numberedList.replaceWith(...[...numberedList.children].map((entry) => {
+        const line = paragraph(doc, [...entry.childNodes]);
+        line.prepend(`${markers.get(entry)} `);
+        return line;
+      }));
     }
   }
   return changed;

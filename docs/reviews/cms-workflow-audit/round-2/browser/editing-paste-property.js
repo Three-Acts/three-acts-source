@@ -2,6 +2,7 @@
 // visible word and every number or label must still be there, in order, with
 // each label directly in front of its item, after the paste is stored and read
 // back. Runs the app's own modules in the page (dev server), with a fixed seed.
+// A Word list whose numbering can't all be list numbering reads as text throughout.
 // Widen with `pasteSeed` / `pasteRuns` on the env. Creates no data.
 async page => {
   const env = page.cmsAuditEnv ?? globalThis.CMS_AUDIT_ENV;
@@ -128,6 +129,47 @@ async page => {
         const problem = problemWith(seen, tokens);
         if (problem) failures.push({ run, problem, html, body });
       }
+      const paste = (html) => {
+        editor.commands.setContent('<p></p>');
+        editor.view.pasteHTML(html);
+        return bodyToDoc(docToBody(editor.getJSON()));
+      };
+      const item = (marker, text, level = 1) => `<p class=MsoListParagraph style='mso-list:l0 level${level} lfo1'><![if !supportLists]><span style='mso-list:Ignore'>${marker}<span>&nbsp;&nbsp; </span></span><![endif]>${text}</p>\n`;
+      const textOf = (node) => node.text ?? (node.content ?? []).map(textOf).join('');
+      const shape = (doc) => (doc.content ?? []).map((node) => `${node.type}: ${node.type === 'orderedList' ? node.content.map(textOf).join(' / ') : textOf(node)}`).filter((line) => line !== 'paragraph: ').join('; ');
+
+      // Outlines: numbered lines with other lines between or under them.
+      for (let run = 0; run < runs; run++) {
+        state = (seed + run * 104729) >>> 0;
+        const seen = [];
+        let html = '';
+        let number = 1;
+        for (let line = 0, lines = 1 + upTo(5); line < lines; line++) {
+          const under = line && chance(0.5);
+          const marker = under ? pick(['a.', 'b)', `1.${line}.`, 'ii.', '·', '1.']) : `${number++}.`;
+          const word = `w${line}x`;
+          if (marker !== '·') seen.push([null, marker]);
+          seen.push([null, word]);
+          html += item(marker, word, under ? 2 : 1);
+        }
+        const doc = paste(html);
+        const spelled = doc.content.some((node) => node.type === 'paragraph' && /^(?!w\d+x)\S+ w\d+x$/.test(textOf(node)));
+        const listed = doc.content.some((node) => node.type === 'orderedList');
+        const tokens = read(doc, { text: '' }).text.split(/\s+/).filter(Boolean);
+        const problem = problemWith(seen, tokens) ?? (spelled && listed ? 'numbers partly a list, partly text' : null);
+        if (problem) failures.push({ run, problem, html, body: shape(doc) });
+      }
+
+      const expect = (name, html, wanted) => {
+        const got = shape(paste(html));
+        if (got !== wanted) failures.push({ run: name, problem: `expected ${wanted}`, html, body: got });
+      };
+      expect('outline', item('1.', 'Buy') + item('a.', 'Red', 2) + item('b.', 'Blue', 2) + item('2.', 'Mix') + item('3.', 'Apply'),
+        'paragraph: 1. Buy; paragraph: a. Red; paragraph: b. Blue; paragraph: 2. Mix; paragraph: 3. Apply');
+      expect('steps with a paragraph between', item('1.', 'Open') + '<p class=MsoNormal>Detail</p>' + item('2.', 'Close'),
+        'orderedList: Open; paragraph: Detail; paragraph: 2. Close');
+      expect('plain list', item('1.', 'one') + item('2.', 'two'), 'orderedList: one / two');
+
       editor.destroy();
       failures.sort((a, b) => a.html.length - b.html.length);
       return { failed: failures.length, smallest: failures.slice(0, 3) };

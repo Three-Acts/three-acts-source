@@ -82,7 +82,7 @@ ${mso(1, 2, '3.', 'Step three')}<!--EndFragment--></body></html>`;
     };
     const same = (actual, expected, message) => check(JSON.stringify(actual) === JSON.stringify(expected), `${message}${JSON.stringify(actual) === JSON.stringify(expected) ? '' : `: ${JSON.stringify(actual)}`}`);
 
-    same(await paste(word), ['p: Before the list', 'ul: First bold bullet / Nested bullet / Second bullet', 'p: Between', 'ol: Step one', 'p: a. Sub step', 'p: 2. Step two', 'p: Resumed', 'p: 3. Step three'], 'Word bullets and numbering from 1 paste as lists; other numbers and labels stay as text');
+    same(await paste(word), ['p: Before the list', 'ul: First bold bullet / Nested bullet / Second bullet', 'p: Between', 'p: 1. Step one', 'p: a. Sub step', 'p: 2. Step two', 'p: Resumed', 'p: 3. Step three'], 'Word bullets and bullets paste as lists; an outline reads as text throughout');
     check(await editor.locator('li strong').count() === 1 && !(await editor.innerText()).includes('·'), 'Word bold survives and no bullet characters remain');
     same(await paste(wordOnline), ['ul: Online bullet / Another bullet', 'p: Then numbers', 'ol: Online one / Online two / Online three'], 'Word online one-item lists paste as whole lists');
     same(await paste(docs), ['ul: Docs bullet / Docs nested / Docs last', 'p: Cell A | Cell B', 'p: Cell C | Cell D'], 'Google Docs lists paste as lists and table rows as separate lines');
