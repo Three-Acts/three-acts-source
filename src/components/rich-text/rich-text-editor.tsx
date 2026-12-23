@@ -13,6 +13,7 @@ import { isMac } from "../../lib/platform";
 import { isSafeHref } from "@three-acts/sdk/content";
 import { Button, Tooltip, focusRing, inputVariants, PopoverPopup } from "../atoms";
 import { bodyToDoc, canonicalBody, docToBody } from "./convert";
+import { normalizePastedHtml } from "./paste";
 import { LINK_SHORTCUT_EVENT, bodyExtensions } from "./extensions";
 import "./prose.css";
 
@@ -540,7 +541,7 @@ export default function RichTextEditor({ id, labelledBy, describedBy, value, onC
       transformPastedHTML: (html) => {
         imagesInPasteRef.current = /<img[\s>/]/i.test(html);
         // Reduce to the supported subset: no images; h1 → h2 and h4–h6 → h3.
-        return html.replace(/<img\b[^>]*>/gi, "").replace(/<(\/?)h1\b/gi, "<$1h2").replace(/<(\/?)h[4-6]\b/gi, "<$1h3");
+        return normalizePastedHtml(html).replace(/<img\b[^>]*>/gi, "").replace(/<(\/?)h1\b/gi, "<$1h2").replace(/<(\/?)h[4-6]\b/gi, "<$1h3");
       },
       transformPastedText: (text) => {
         imagesInPasteRef.current = false;

@@ -155,3 +155,20 @@ describe("Markdown saved before the markdown field type was removed", () => {
     assert.deepEqual(words(saved), words(legacy));
   });
 });
+
+describe("numbered lists that don't start at 1", () => {
+  it("keeps the number as text, since the format renumbers every list from 1", () => {
+    for (const body of ["2024. The year we moved.", "5. fifth\n6. sixth", "Intro\n2024. text"]) {
+      const doc = bodyToDoc(body);
+      assert.ok(!JSON.stringify(doc).includes("orderedList"), body);
+      assert.deepEqual(bodyToDoc(docToBody(doc)), doc);
+      assert.match(docToBody(doc), /\\\. /);
+    }
+  });
+
+  it("still reads lists from 1, including ones spaced out with blank lines", () => {
+    assert.equal(canonicalBody("1. a\n1. b"), "1. a\n2. b");
+    assert.equal(canonicalBody("1. a\n\n2. b\n\n3. c"), "1. a\n2. b\n3. c");
+    assert.equal(canonicalBody("1. a\n\ntext\n\n1. b"), "1. a\n\ntext\n\n1. b");
+  });
+});
