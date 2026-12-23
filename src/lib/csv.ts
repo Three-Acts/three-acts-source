@@ -101,6 +101,11 @@ export function readCsvRecords(text: string): CsvRecords {
   return { records, errors };
 }
 
+/** Takes the export's formula guard off again: it is never part of the value. (Submission backups don't use it.) */
+export function withoutFormulaGuards({ records, errors }: CsvRecords): CsvRecords {
+  return { records: records.map((cells) => cells.map((cell) => cell.replace(GUARDED, ""))), errors };
+}
+
 /**
  * Builds the import table. With `header` (the default) the first record names
  * the columns; without it every record is data and the columns are called
@@ -140,7 +145,10 @@ export function parseCsv(text: string): CsvTable {
   return tableFromRecords(readCsvRecords(text));
 }
 
-const RISKY_PREFIX = /^[=+\-@\t\r]/;
+/** Apostrophes already in front of such a character count too, so the import can't mistake them for the guard. */
+const NEEDS_GUARD = /^'*[=+\-@\t\r]/;
+/** Exactly what the export guards: one apostrophe comes off again on import. */
+const GUARDED = /^'(?='*[=+\-@\t\r])/;
 
 export function escapeCsvCell(value: unknown): string {
   if (typeof value === "number") {
@@ -150,7 +158,7 @@ export function escapeCsvCell(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
   // Neutralize formula injection: a leading =, +, -, @, tab, or CR would be
   // interpreted as a formula by Excel/Sheets when the cell is opened.
-  const safe = RISKY_PREFIX.test(text) ? `'${text}` : text;
+  const safe = NEEDS_GUARD.test(text) ? `'${text}` : text;
 
   return /["\r\n,]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }

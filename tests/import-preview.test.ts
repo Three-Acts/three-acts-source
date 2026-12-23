@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { collectionRegistry, type CmsCollection } from "@three-acts/authoring/cms";
-import { parseCsv, toCsv } from "../src/lib/csv.ts";
+import { parseCsv, readCsvRecords, toCsv, withoutFormulaGuards } from "../src/lib/csv.ts";
 import { autoMapColumns, previewImport, unmappedTitleField } from "../src/lib/import-preview.ts";
 
 const collection: CmsCollection = {
@@ -32,6 +32,13 @@ describe("CSV import preview", () => {
     assert.deepEqual(preview.rows, [{ title: 'A, quoted "title"\nSecond line', slug: "quoted-title", featured: true, count: 4.5, date: "2026-11-06T10:00:00.000Z", kind: "guide" }]);
     assert.equal(mapping.id, undefined);
     assert.equal(mapping.total, undefined);
+  });
+
+  it("takes off only the apostrophe the export added against formulas", () => {
+    const values = ["=1+1", "-30% sale", "@name", "+27", "'=typed", "'quoted'", "plain"];
+    const csv = toCsv(["title"], values.map((value) => [value]));
+    assert.ok(csv.includes("\n'=1+1") && csv.includes("\n''=typed"), "formula characters stay guarded");
+    assert.deepEqual(withoutFormulaGuards(readCsvRecords(csv)).records.slice(1).map(([cell]) => cell), values);
   });
 
   it("reports exact row and field for typed errors, preserving skipped blank record numbers", () => {

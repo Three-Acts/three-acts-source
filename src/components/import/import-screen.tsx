@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, FileTextIcon, ProhibitIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { CmsCollectionSummary, CmsField, CmsRecord, CmsRecordValue } from "../../cms/types";
 import { useCmsBackend } from "../../cms/backend-context";
-import { readCsvRecords, tableFromRecords, type CsvRecords } from "../../lib/csv";
+import { readCsvRecords, tableFromRecords, withoutFormulaGuards, type CsvRecords } from "../../lib/csv";
 import { readSubmissionBackup } from "../../lib/submission-backup";
 import { supportsTransfer, transferLabel, type ReferenceTransfer } from "../../lib/reference-transfer";
 import { ReferenceTransferPanel } from "./reference-transfer";
@@ -373,9 +373,10 @@ export function ImportScreen({
       originalFile.current = restoring ? text : "";
       setBackup(Boolean(decoded));
       setTransfer(undefined);
-      setRecords(decoded ?? parsed);
+      const read = decoded ?? withoutFormulaGuards(parsed);
+      setRecords(read);
       // Start from the likelier answer; the editor confirms it on the next step.
-      setHeaderChoice(decoded || guessHeaderRow(parsed.records, collection).isHeader ? "yes" : "no");
+      setHeaderChoice(decoded || guessHeaderRow(read.records, collection).isHeader ? "yes" : "no");
       setMapping(decoded ? autoMapColumns(decoded.records[0], source) : {});
       setSkipped(new Set());
       setRowIndex(0);
