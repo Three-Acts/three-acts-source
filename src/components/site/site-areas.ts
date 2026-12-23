@@ -87,13 +87,16 @@ export function areaFromHash(hash: string): SiteArea | null {
 }
 
 /** The sections of Settings, in the panel's order. */
-export type SettingsSection = "general" | "publishing" | "analytics" | "redirects";
+export type SettingsSection = "general" | "publishing" | "analytics" | "redirects" | "shop" | "emails" | "history";
 
 export const SETTINGS_SECTIONS: Array<{ id: SettingsSection; label: string }> = [
   { id: "general", label: "General" },
   { id: "publishing", label: "Publishing" },
   { id: "analytics", label: "Analytics & SEO" },
-  { id: "redirects", label: "Redirects" }
+  { id: "redirects", label: "Redirects" },
+  { id: "shop", label: "Shop" },
+  { id: "emails", label: "Emails" },
+  { id: "history", label: "Published versions" }
 ];
 
 /** The section in `#settings/<section>`; General otherwise. */
@@ -108,6 +111,15 @@ export function areaHash(area: SiteArea, currentHash: string): string {
   if (area === "cms") return "";
   const [current, ...rest] = currentHash.replace(/^#/, "").split("/");
   return current === area && rest.length > 0 ? `#${area}/${rest.join("/")}` : `#${area}`;
+}
+
+/**
+ * Whether a collection area has nothing to show. A site with only a shop or
+ * forms still has a collection open, but it belongs to another area.
+ */
+export function isAreaEmpty(area: CollectionArea, activeId: string, groups: CollectionGroup[]): boolean {
+  if (activeId && [area, null].includes(collectionArea(activeId))) return false;
+  return landingCollection(area, groups) === undefined;
 }
 
 /** The collection a collection area opens on: the one last open there while it's still listed, else its first. */

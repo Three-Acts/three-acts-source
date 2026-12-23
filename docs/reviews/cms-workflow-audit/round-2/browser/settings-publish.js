@@ -126,10 +126,10 @@ async page => {
     const siteSaved = (await (await page.request.get(`${siteBase}/${siteBefore.id}`, { headers })).json()).data;
     check(siteSaved.publishStatus !== 'queued_to_publish', `Site settings Save does not queue (status ${siteSaved.publishStatus})`);
     await handle.fill(siteBefore.values.twitterHandle ?? '');
-    // Focus outside the panel: the guard dialog on CMS, then Cancel returns focus to the site navigation.
+    // Focus outside the panel: the guard dialog on CMS, then Keep editing returns focus to the site navigation.
     await page.getByRole('navigation', { name: 'Site', exact: true }).getByRole('button', { name: 'CMS', exact: true }).click();
     const leaveGuard = page.getByRole('alertdialog', { name: 'Discard unsaved changes?', exact: true });
-    await leaveGuard.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await leaveGuard.getByRole('button', { name: 'Keep editing', exact: true }).click();
     await leaveGuard.waitFor({ state: 'detached' });
     const outside = await page.evaluate(() => document.activeElement !== document.body && !document.activeElement?.closest('section'));
     const saved = page.waitForResponse(response => response.url().includes('/collections/site-settings/records/') && response.request().method() === 'PUT');

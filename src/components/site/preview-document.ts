@@ -1,6 +1,6 @@
 import type { ApiFetch } from "@three-acts/sdk/auth";
 import { displayLocale } from "@three-acts/sdk/content";
-import type { PublishStatus } from "../../cms/types";
+import type { CmsCollection, CmsRecord, PublishStatus } from "../../cms/types";
 
 export type PreviewTarget = { collectionId: string; recordId: string };
 export type PreviewRequest = { target?: PreviewTarget; path?: string };
@@ -171,6 +171,22 @@ export function previewPolicy({ assetOrigin, mediaOrigin }: Pick<PreviewPage, "a
     "form-action 'none'", "base-uri " + origin, "style-src 'unsafe-inline'", "font-src data: " + origin,
     "img-src data: " + images
   ].join("; ");
+}
+
+/** This site has nothing that renders drafts, so its staging site shows them instead. */
+export function lacksRenderer(error: unknown): boolean {
+  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+  return code === "preview_unconfigured" || code === "local_preview_unconfigured";
+}
+
+/** The page a saved record appears on. The home page when the record has none of its own. */
+export function recordPath(collection?: CmsCollection, values: CmsRecord["values"] = {}): string {
+  if (collection?.settingsView === "pages") return validPath(values.pagePath) ? values.pagePath : "/";
+  const field = collection?.fields.find((candidate) => candidate.type === "slug");
+  const prefix = field?.type === "slug" ? field.urlPrefix?.replace(/^(?:https?:\/\/)?[^/]*/i, "") : undefined;
+  const slug = field && values[field.key];
+  const path = prefix && slug ? prefix + String(slug) : "/";
+  return validPath(path) ? path : "/";
 }
 
 export function previewProblem(error: unknown) {

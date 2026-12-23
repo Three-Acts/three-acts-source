@@ -1,6 +1,6 @@
-import { lazy, Suspense, type ComponentProps } from "react";
+import { lazy, Suspense, type ComponentProps, type ReactNode } from "react";
 import { ArrowSquareOutIcon, CalculatorIcon, ClockIcon, LockIcon, WarningIcon } from "@phosphor-icons/react";
-import { validateFieldValue, type ReferenceUse } from "@three-acts/authoring/cms";
+import type { ReferenceUse } from "@three-acts/authoring/cms";
 import { cn } from "../../lib/class-names";
 import type {
   AssetField,
@@ -14,7 +14,7 @@ import type {
   SlugField,
   VideoField
 } from "../../cms/types";
-import { isComputedField, isReadOnlyField, moveImageItem, parseImageGallery, parseImageValue, serializeImageGallery, serializeImageValue } from "../../cms/types";
+import { isComputedField, isReadOnlyField, moveImageItem, parseImageGallery, parseImageValue, serializeImageGallery, serializeImageValue, validateFieldValue } from "../../cms/types";
 import { FormField, Input, inputVariants, ReadOnlyHint, Select, Textarea } from "../atoms";
 import { choosePrompt } from "../atoms/file-utils";
 import { AssetControl, FileControl, ImageControl, ImageGalleryControl, NumberInput, TagInput, Toggle, VideoControl } from "../atoms/editor";
@@ -68,6 +68,8 @@ export type FieldControlProps = {
   collectionId?: string;
   schemaPath?: string;
   field: CmsField;
+  /** What the visible label shows in place of the field's plain name (a CMS item's `FieldLabel`). It must keep that name as its text. */
+  label?: ReactNode;
   /** The collection's fields, used to name the source of a computed field. Optional. */
   fields?: readonly CmsField[];
   onAssetUpload: (field: AssetField | ImageField | VideoField | FileField | LinkField, file: File) => void;
@@ -92,6 +94,8 @@ export type FieldControlProps = {
   linkedRedirect?: boolean;
   /** Slug fields: records in other collections pointing at the saved slug — it can't change while they do. */
   references?: readonly ReferenceUse[];
+  /** Only shows what the control looks like, such as in a preview of a new collection: no way to pick from Assets. */
+  sample?: boolean;
 };
 
 function readOnlyDisplay(field: CmsField, value: CmsRecordValue): string {
@@ -174,6 +178,7 @@ function toNumberValue(value: CmsRecordValue): number | null {
 export function FieldControl(props: FieldControlProps) {
   const { error, field, fields, liveValue, onAssetUpload, onGalleryUpload, onGalleryItemUpload, onUpdateValue, readOnly, recordId, references, slugFromTitle, uploadingField, value: storedValue } = props;
   const value = storedValue ?? "";
+  const label = props.label ?? field.label;
   const siteOrigin = useClientSiteOrigin();
   const data = useOptionalCmsBackend()?.data;
   // Non-Base UI controls (uploads and CodeMirror) need explicit associations.
@@ -184,16 +189,16 @@ export function FieldControl(props: FieldControlProps) {
   // status even though the money fields are set by checkout).
   const fieldReadOnly = props.linkedRedirect || readOnly || isReadOnlyField(field);
 
-  if (field.type === "reference" && field.cardinality === "multiple") return <MultiReferenceControl error={error} field={field} onChange={next => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} value={String(value)} />;
+  if (field.type === "reference" && field.cardinality === "multiple") return <MultiReferenceControl error={error} field={field} label={label} onChange={next => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} value={String(value)} />;
   if (field.cardinality === "multiple" || field.type === "object") return <StructuredControl {...props} readOnly={fieldReadOnly} />;
-  if (field.type === "reference") return <ReferenceControl error={error} field={field} value={String(value)} onChange={next => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} />;
+  if (field.type === "reference") return <ReferenceControl error={error} field={field} label={label} value={String(value)} onChange={next => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} />;
 
   if (field.type === "link") {
-    return <LinkFieldControl error={error} field={field} inputId={uploadId} isUploading={uploadingField === field.key} onChange={(next) => onUpdateValue(field.key, next)} onFile={(file) => onAssetUpload(field, file)} readOnly={fieldReadOnly} value={String(value)} />;
+    return <LinkFieldControl error={error} field={field} inputId={uploadId} isUploading={uploadingField === field.key} label={label} onChange={(next) => onUpdateValue(field.key, next)} onFile={(file) => onAssetUpload(field, file)} readOnly={fieldReadOnly} value={String(value)} />;
   }
 
   function libraryPicker(mediaField: ReusableMediaField, index?: number, beforePick?: () => void) {
-    if (fieldReadOnly || props.collectionId === "media-library") return null;
+    if (fieldReadOnly || props.sample || props.collectionId === "media-library") return null;
     return (
       <LibraryPicker
         disabled={uploadingField === mediaField.key}
@@ -222,7 +227,7 @@ export function FieldControl(props: FieldControlProps) {
       <FormField
         error={error}
         description={field.helpText}
-        label={field.label}
+        label={label}
         required={fieldReadOnly ? undefined : field.required}
       >
         {isGallery ? (
@@ -283,7 +288,7 @@ export function FieldControl(props: FieldControlProps) {
       <FormField
         error={error}
         description={field.helpText}
-        label={field.label}
+        label={label}
         required={fieldReadOnly ? undefined : field.required}
       >
         {isVideo ? (
@@ -314,7 +319,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (field.type === "asset") {
     return (
-      <FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>
+      <FormField error={error} description={field.helpText} label={label} required={fieldReadOnly ? undefined : field.required}>
         <AssetControl
           accept={field.accept}
           inputId={uploadId}
@@ -340,7 +345,7 @@ export function FieldControl(props: FieldControlProps) {
         description={field.helpText}
         descriptionId={descriptionId}
         htmlFor={uploadId}
-        label={field.label}
+        label={label}
         labelId={labelId}
         required={fieldReadOnly ? undefined : field.required}
       >
@@ -365,7 +370,7 @@ export function FieldControl(props: FieldControlProps) {
     const descriptionId = `${uploadId}-description`;
     const compact = fieldSize(field) !== "long";
     return (
-      <FormField error={error} description={field.helpText} descriptionId={descriptionId} label={field.label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
+      <FormField error={error} description={field.helpText} descriptionId={descriptionId} label={label} labelId={labelId} required={fieldReadOnly ? undefined : field.required}>
         <Suspense fallback={<RichTextSkeleton compact={compact} readOnly={fieldReadOnly} />}>
           <RichTextEditor
             compact={compact}
@@ -385,7 +390,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (fieldFormat(field) === "tags") {
     return (
-      <FormField error={error} description={field.helpText} label={field.label} required={fieldReadOnly ? undefined : field.required}>
+      <FormField error={error} description={field.helpText} label={label} required={fieldReadOnly ? undefined : field.required}>
         <TagInput onChange={(next) => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} required={field.required} value={String(value ?? "")} />
       </FormField>
     );
@@ -393,7 +398,7 @@ export function FieldControl(props: FieldControlProps) {
 
   // A text field holding a record's slug is a reference too: purple, read-only or not.
   if (field.type === "text" && field.reference) {
-    return <ReferenceControl error={error} field={{ ...field, reference: field.reference }} onChange={(next) => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} value={String(value)} />;
+    return <ReferenceControl error={error} field={{ ...field, reference: field.reference }} label={label} onChange={(next) => onUpdateValue(field.key, next)} readOnly={fieldReadOnly} value={String(value)} />;
   }
 
   if (fieldReadOnly) {
@@ -409,7 +414,7 @@ export function FieldControl(props: FieldControlProps) {
     const slugPrefix = field.type === "slug" && shown ? slugUrlPrefix(field as SlugField, siteOrigin) : undefined;
 
     return (
-      <FormField error={error} description={field.helpText} label={field.label}>
+      <FormField error={error} description={field.helpText} label={label}>
         <div className="relative">
           <div
             className={cn(
@@ -440,7 +445,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (field.type === "textarea") {
     return (
-      <FormField error={error} description={field.helpText} label={field.label} required={field.required}>
+      <FormField error={error} description={field.helpText} label={label} required={field.required}>
         <Textarea
           className={cn("resize-y", fieldSize(field) === "long" ? "min-h-72" : "min-h-19")}
           onChange={(event) => onUpdateValue(field.key, event.target.value)}
@@ -453,7 +458,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (field.type === "boolean") {
     return (
-      <FormField error={error} description={field.helpText} label={field.label} required={field.required}>
+      <FormField error={error} description={field.helpText} label={label} required={field.required}>
         <Toggle checked={Boolean(value)} onChange={(checked) => onUpdateValue(field.key, checked)} />
       </FormField>
     );
@@ -469,7 +474,7 @@ export function FieldControl(props: FieldControlProps) {
       }
     }
     return (
-      <FormField error={problem} description={props.inventoryHelp ?? field.helpText} label={field.label} required={field.required}>
+      <FormField error={problem} description={props.inventoryHelp ?? field.helpText} label={label} required={field.required}>
         <NumberInput onValueChange={(next) => onUpdateValue(field.key, next)} required={field.required} value={toNumberValue(value)} />
       </FormField>
     );
@@ -479,7 +484,7 @@ export function FieldControl(props: FieldControlProps) {
     const selectField = field as SelectField;
 
     return (
-      <FormField error={error} description={field.helpText} label={field.label} required={field.required}>
+      <FormField error={error} description={field.helpText} label={label} required={field.required}>
         <Select
           onValueChange={(next) => onUpdateValue(field.key, next)}
           options={[{ label: choosePrompt(field.label), placeholder: true, value: "" }, ...selectField.options]}
@@ -500,7 +505,7 @@ export function FieldControl(props: FieldControlProps) {
     const articleAliases = props.collectionId === "articles" && fields?.some(({ key }) => key === "previousSlugs");
     const helpId = `${uploadId}-help`;
     const referenceUsesId = `${uploadId}-reference-uses`;
-    const slugLabel = lockedByReferences ? <>{field.label}<LockIcon aria-hidden="true" className="text-cms-subtle" size={12} /></> : field.label;
+    const slugLabel = lockedByReferences ? <>{label}<LockIcon aria-hidden="true" className="text-cms-subtle" size={12} /></> : label;
 
     return (
       <FormField descriptionId={field.helpText ? helpId : undefined} error={error} description={field.helpText} label={slugLabel} required={field.required}>
@@ -538,7 +543,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (field.type === "datetime") {
     return (
-      <FormField description={field.helpText} error={error} label={field.label} required={field.required}>
+      <FormField description={field.helpText} error={error} label={label} required={field.required}>
         {/* A picker (32, DateTimeInput in the frames) with its clock. The browser's
             own picker button stays where the clock is, invisible, so a click there
             still opens it. */}
@@ -558,7 +563,7 @@ export function FieldControl(props: FieldControlProps) {
   }
 
   return (
-    <FormField description={field.helpText} error={error} label={field.label} required={field.required}>
+    <FormField description={field.helpText} error={error} label={label} required={field.required}>
       <Input onChange={(event) => onUpdateValue(field.key, event.target.value)} required={field.required} type="text" value={String(value)} />
     </FormField>
   );

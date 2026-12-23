@@ -5,7 +5,9 @@ import type { CmsField, ImageField, PublishStatus } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { canCreate, isEditable } from "../../lib/records";
 import { cn } from "../../lib/class-names";
-import { Button, ConfirmDialog, focusRing, ScrollArea, useToast } from "../atoms";
+import { discardPageCopy } from "../../lib/discard-copy";
+import { Button, ConfirmDialog, focusRing, FormField, ScrollArea, useToast } from "../atoms";
+import { Toggle } from "../atoms/editor";
 import { EditorSection, FieldControl } from "../editor";
 import { SettingsHeader } from "../editor/settings-header";
 import { SchemaMarkupField, SeoTextField } from "./page-settings/fields";
@@ -232,8 +234,7 @@ export function PageSettingsView({
       )}
 
       <ConfirmDialog
-        confirmLabel="Discard"
-        description="You have unsaved changes to this page. Discard them?"
+        {...discardPageCopy}
         onConfirm={() => pendingAction?.()}
         onOpenChange={(open) => {
           if (!open) {
@@ -241,7 +242,6 @@ export function PageSettingsView({
           }
         }}
         open={pendingAction !== null}
-        title="Discard unsaved changes?"
       />
     </div>
   );
@@ -299,7 +299,7 @@ type PageSettingsFormProps = {
   editable: boolean;
   fields: CmsField[];
   nameError: string | null;
-  onUpdateValue: (fieldKey: string, value: string) => void;
+  onUpdateValue: (fieldKey: string, value: string | boolean) => void;
   onUpload: ReturnType<typeof usePageSettings>["uploadAsset"];
   pathError: string | null;
   record: NonNullable<ReturnType<typeof usePageSettings>["draft"]>;
@@ -402,7 +402,12 @@ function PageSettingsForm({
           label={label("canonicalUrl", "Canonical URL")}
           placeholder={pagePath ? previewUrl(pagePath, siteUrl, site.canonicalOrigin) : undefined}
         />
-        {!retired && renderedTitle && descriptionFallback ? (
+        {fields.some(({ key }) => key === "noindex") ? (
+          <FormField description="Off by default. Visitors can still open the page. It’s also left out of the sitemap." inline label="Hide this page from search engines">
+            <Toggle checked={Boolean(values.noindex)} disabled={!editable} onChange={(noindex) => onUpdateValue("noindex", noindex)} />
+          </FormField>
+        ) : null}
+        {!retired && !values.noindex && renderedTitle && descriptionFallback ? (
           <SearchResultPreview description={descriptionFallback} faviconSrc={site.favicon} siteName={site.siteName} title={renderedTitle} url={pageUrl} />
         ) : null}
         {!retired && (stale || !route) ? (

@@ -284,7 +284,7 @@ export function WorkspaceSettingsTab({ agency, failed: directoryFailed, navigate
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-cms-lg border border-cms-danger-line px-4 py-3.5">
                 <span className="flex min-w-0 flex-col gap-0.5 text-ui">
                   <span className="font-medium text-cms-text">Delete workspace</span>
-                  <span className="text-cms-subtle">{deleteWorkspaceSummary(workspace.sites.length)}</span>
+                  <span className="text-cms-subtle">{deleteWorkspaceSummary(workspace.sites.length, workspace.archivedSites?.length)}</span>
                 </span>
                 <Button disabled={busy} onClick={() => onDelete(workspace)} variant="danger-subtle">Delete workspace…</Button>
               </div>

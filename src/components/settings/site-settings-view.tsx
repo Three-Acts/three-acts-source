@@ -1,23 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { SchemaMarkupField } from "./page-settings/fields";
-import { useCmsBackend } from "../../cms/backend-context";
+import { useCmsConnection, useSiteAdministration } from "../../cms/backend-context";
 import type { CmsField, ImageField } from "../../cms/types";
 import { parseSchemaMarkup } from "../../cms/types";
 import { checkAnalyticsId, isAnalyticsProvider, validateFieldValue } from "@three-acts/authoring/cms";
+import { discardPageCopy } from "../../lib/discard-copy";
 import { formatDateTime } from "../../lib/format";
+import { searchWarning } from "../../lib/search-warning";
+import { isUnsaved, unsavedRecord } from "../../lib/unsaved-record";
 import { useSettingsRecord } from "../../hooks/use-settings-record";
 import { SettingsHeader } from "../editor/settings-header";
-import { Button, ConfirmDialog, NavItem, ScrollArea, StatusBadge } from "../atoms";
+import { ConfirmDialog, focusRing, NavItem, ScrollArea, Skeleton, StatusBadge, Tooltip } from "../atoms";
 import { EditorSection, FieldControl } from "../editor";
 import { Fact, FactList } from "./fact-list";
 import * as SitePanel from "../site/site-panel";
 import { SETTINGS_SECTIONS, settingsSectionFromHash, type SettingsSection } from "../site/site-areas";
+import { ConfigPage } from "./config-page";
 import { FaviconPicker } from "./favicon-picker";
 import type { SettingsViewProps } from "./index";
+import { PublishedVersions } from "./published-versions";
 import { PublishingSettings } from "./publishing-settings";
 import { RedirectSettingsView } from "./redirect-settings-view";
+import { SettingsLoadState, SettingsShell } from "./settings-shell";
+import { usageFacts } from "../../lib/usage";
+import { useSiteUsage } from "../../hooks/use-site-usage";
 
 type FieldGroup = { title: string; keys: string[] };
 
@@ -32,7 +40,7 @@ const RECORD_PAGES: Record<"general" | "analytics", FieldGroup[]> = {
   ],
   analytics: [
     { title: "Analytics & consent", keys: ["analyticsProvider", "analyticsId", "analyticsPaused", "analyticsConsent"] },
-    { title: "Search engines", keys: ["defaultMetaDescription", "allowIndexing"] },
+    { title: "Search engines", keys: ["defaultMetaDescription", "allowIndexing", "allowStagingIndexing"] },
     { title: "AI crawlers & discovery", keys: ["blockAiSearch", "blockAiTraining", "hideLlmsTxt"] },
     { title: "Social", keys: ["defaultOgImage", "twitterHandle"] }
   ]
@@ -58,27 +66,40 @@ function showSection(section: SettingsSection) {
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + hash);
 }
 
+type Props = SettingsViewProps & {
+  analyticsEnabled?: boolean;
+  initialRedirectId?: string;
+  /** The whole site went back to an earlier version. */
+  onRestored: () => void;
+  /** Whether the site has a shop, and so shop settings. */
+  sells: boolean;
+};
+
 export function SiteSettingsView({
   analyticsEnabled = true,
   collection,
   initialRecordId,
   initialRedirectId,
   onDirtyChange,
+  onRestored,
   onSaved,
   onSelectionChange,
-  redirectCollection
-}: SettingsViewProps & { analyticsEnabled?: boolean; initialRedirectId?: string }) {
-  const { data } = useCmsBackend();
+  redirectCollection,
+  sells
+}: Props) {
+  const { backend: { data }, capabilities, site } = useCmsConnection();
+  const siteName = site?.name;
+  const administration = useSiteAdministration();
+  const usage = useSiteUsage(administration?.manageSite ? administration.content.usage : undefined);
   const settingsRecord = useSettingsRecord({ collection, onDirtyChange: ignoreDirtyChange, onSaved });
-  const { draft, isDirty, lastSaved, load, reportError, save, updateValue, uploadAsset, uploadGallery, uploadGalleryItem, uploadingField } = settingsRecord;
-  const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
+  const { draft, isDirty, lastSaved, load, save, updateValue, uploadAsset, uploadGallery, uploadGalleryItem, uploadingField } = settingsRecord;
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
+  const [attempt, setAttempt] = useState(0);
   const [redirectId, setRedirectId] = useState(initialRedirectId);
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => {
     if (initialRedirectId && redirectCollection) return "redirects";
     if (initialRecordId) return "general";
-    const requested = settingsSectionFromHash(window.location.hash);
-    return requested === "redirects" && !redirectCollection ? "general" : requested;
+    return settingsSectionFromHash(window.location.hash);
   });
   const [nestedDirty, setNestedDirty] = useState(false);
   const [pendingSection, setPendingSection] = useState<SettingsSection | null>(null);
@@ -86,9 +107,9 @@ export function SiteSettingsView({
   const idByProvider = useRef<Record<string, string>>({});
 
   useEffect(() => {
-    onSelectionChange?.(lastSaved?.id ?? null);
+    onSelectionChange?.(lastSaved && !isUnsaved(lastSaved) ? lastSaved.id : null);
     return () => onSelectionChange?.(null);
-  }, [lastSaved?.id, onSelectionChange]);
+  }, [lastSaved, onSelectionChange]);
 
   // General's hook remains mounted while another section is visible. Aggregate
   // its draft with the nested editor instead of letting two hooks overwrite the
@@ -96,30 +117,54 @@ export function SiteSettingsView({
   useEffect(() => onDirtyChange(isDirty || nestedDirty), [isDirty, nestedDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
-  useEffect(() => showSection(activeSection), [activeSection]);
+  const manageSite = administration?.manageSite ?? false;
+  const available: Record<SettingsSection, boolean> = {
+    general: true,
+    publishing: true,
+    analytics: true,
+    redirects: Boolean(redirectCollection),
+    shop: manageSite && sells,
+    // The sender uses the agency's email account, so only the agency sets it.
+    emails: Boolean(administration && capabilities?.delete),
+    history: manageSite
+  };
+  const section = available[activeSection] ? activeSection : "general";
+  useEffect(() => showSection(section), [section]);
 
-  function handleSectionChange(section: SettingsSection) {
-    if (section === activeSection) return;
+  // Read when a restore finishes, since someone may have started editing meanwhile.
+  const settingsDirty = useRef(isDirty);
+  useEffect(() => { settingsDirty.current = isDirty; }, [isDirty]);
+  function handleRestored() {
+    onRestored();
+    // General still holds the values from before, and saving those would conflict.
+    if (!settingsDirty.current) reload();
+  }
+  function reload() {
+    setLoadState("loading");
+    setAttempt((count) => count + 1);
+  }
+
+  function handleSectionChange(next: SettingsSection) {
+    if (next === section) return;
     // Returning to Redirects from the sidebar should show the list.
     setRedirectId(undefined);
     // General and Analytics & SEO edit one draft, so moving between them keeps it;
-    // leaving that draft (or the redirect editor) for another page asks first.
-    const keepsDraft = isRecordPage(activeSection) && isRecordPage(section);
+    // leaving that draft (or another page's own) asks first.
+    const keepsDraft = isRecordPage(section) && isRecordPage(next);
     if ((isDirty && !keepsDraft) || nestedDirty) {
-      setPendingSection(section);
+      setPendingSection(next);
     } else {
-      setActiveSection(section);
+      setActiveSection(next);
     }
   }
 
   const layoutProps = {
-    activeSection,
+    activeSection: section,
+    available,
     onSectionChange: handleSectionChange,
-    showRedirects: Boolean(redirectCollection),
     navigationGuard: (
       <ConfirmDialog
-        confirmLabel="Discard"
-        description="You have unsaved changes in this section. Discard them and switch sections?"
+        {...discardPageCopy}
         onConfirm={() => {
           load(lastSaved);
           setNestedDirty(false);
@@ -129,12 +174,12 @@ export function SiteSettingsView({
           if (!open) setPendingSection(null);
         }}
         open={pendingSection !== null}
-        title="Discard unsaved settings?"
       />
     )
   };
 
-  // A singleton: whatever the collection holds first is the site's settings.
+  // A singleton: whatever the collection holds first is the site's settings. A
+  // site without any opens on the defaults, and its first save stores them.
   useEffect(() => {
     let isMounted = true;
 
@@ -143,27 +188,22 @@ export function SiteSettingsView({
       : data.listRecords(collection.id, { limit: 1 }).then(({ records }) => records[0] ?? null);
     read
       .then((record) => {
-        if (isMounted) {
-          load(record);
-        }
+        if (!isMounted) return;
+        load(record ?? unsavedRecord(collection, siteName ? { siteName } : {}));
+        setLoadState("ready");
       })
-      .catch((error) => {
-        if (isMounted) {
-          reportError(error, "Unable to load site settings");
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+      .catch(() => {
+        if (isMounted) setLoadState("failed");
       });
 
     return () => {
       isMounted = false;
     };
-  }, [collection.id, data, initialRecordId, load, reportError]);
+    // The collection's summary refreshes after a save. Only another collection is another record.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt, collection.id, data, initialRecordId, load]);
 
-  if (activeSection === "redirects" && redirectCollection) {
+  if (section === "redirects" && redirectCollection) {
     return (
       <SiteSettingsLayout {...layoutProps}>
         <RedirectSettingsView collection={redirectCollection} initialRecordId={redirectId} onDirtyChange={setNestedDirty} onSaved={onSaved} />
@@ -171,7 +211,7 @@ export function SiteSettingsView({
     );
   }
 
-  if (activeSection === "publishing") {
+  if (section === "publishing") {
     return (
       <SiteSettingsLayout {...layoutProps}>
         <PublishingSettings />
@@ -179,53 +219,29 @@ export function SiteSettingsView({
     );
   }
 
-  const pageTitle = SETTINGS_SECTIONS.find(({ id }) => id === activeSection)?.label ?? collection.label;
-
-  async function handleCreate() {
-    setIsCreating(true);
-
-    try {
-      load(await data.createRecord(collection.id));
-      onSaved();
-    } catch (error) {
-      reportError(error, "Unable to create site settings");
-    } finally {
-      setIsCreating(false);
-    }
-  }
-
-  if (isLoading) {
+  if (section === "shop" || section === "emails") {
     return (
       <SiteSettingsLayout {...layoutProps}>
-        <SettingsShell title={pageTitle}>
-        <div aria-busy="true" className="grid flex-1 place-items-center p-8 text-center">
-          <p className="m-0 text-ui text-cms-subtle">Loading site settings…</p>
-        </div>
-        </SettingsShell>
+        <ConfigPage key={section} onDirtyChange={setNestedDirty} page={section} />
       </SiteSettingsLayout>
     );
   }
 
-  if (!draft) {
+  if (section === "history" && administration) {
+    return (
+      <SiteSettingsLayout {...layoutProps}>
+        <SettingsShell title="Published versions"><PublishedVersions loadMembers={administration.members} onRestored={handleRestored} /></SettingsShell>
+      </SiteSettingsLayout>
+    );
+  }
+
+  const pageTitle = SETTINGS_SECTIONS.find(({ id }) => id === section)?.label ?? collection.label;
+
+  if (loadState !== "ready" || !draft) {
     return (
       <SiteSettingsLayout {...layoutProps}>
         <SettingsShell title={pageTitle}>
-        <div className="grid flex-1 place-items-center p-8">
-          <div className="grid max-w-sm justify-items-center gap-3 text-center">
-            <span className="grid size-9 place-items-center rounded-cms-lg bg-cms-surface text-cms-muted shadow-cms-control">
-              <SlidersHorizontalIcon size={16} aria-hidden="true" />
-            </span>
-            <div className="grid gap-1">
-              <p className="m-0 text-ui-lg font-semibold text-cms-text">No site settings yet</p>
-              <p className="m-0 text-ui text-cms-subtle">
-                Create them to set the site name, title template, and the SEO and social defaults every page falls back to.
-              </p>
-            </div>
-            <Button disabled={isCreating} onClick={handleCreate} variant="primary">
-              {isCreating ? "Creating…" : "Create site settings"}
-            </Button>
-          </div>
-        </div>
+          <SettingsLoadState failed={loadState === "failed"} name="Site settings" onRetry={reload} />
         </SettingsShell>
       </SiteSettingsLayout>
     );
@@ -242,7 +258,7 @@ export function SiteSettingsView({
       languageErrors.set(key, error instanceof Error ? error.message : "Check this language code.");
     }
   }
-  const page = isRecordPage(activeSection) ? activeSection : "general";
+  const page = section === "analytics" ? section : "general";
   const groupedKeys = new Set([...Object.values(RECORD_PAGES).flat().flatMap((group) => group.keys), SCHEMA_KEY, ...HIDDEN_KEYS]);
   const otherFields = page === "general" ? collection.fields.filter((field) => !groupedKeys.has(field.key)) : [];
   const schemaField = page === "analytics" ? fieldsByKey.get(SCHEMA_KEY) : undefined;
@@ -267,10 +283,15 @@ export function SiteSettingsView({
       };
     }
     if (field.key === "allowIndexing") {
-      return { ...field, helpText: "Turn off to add noindex to every page and omit the sitemap and llms.txt. Crawlers can still read the noindex instruction." };
+      return { ...field, label: "Show the live site in search engines", helpText: "On by default. Google and other search engines can list your pages." };
+    }
+    if (field.key === "allowStagingIndexing") {
+      return { ...field, label: "Show the staging site in search engines", helpText: "Off by default, so a test copy never competes with your live site in search results." };
     }
     return field;
   }
+
+  const warning = searchWarning(draft);
 
   function updateField(key: string, value: Parameters<typeof updateValue>[1]) {
     if (key === ANALYTICS_KEYS.provider && draft && value !== provider) {
@@ -301,9 +322,11 @@ export function SiteSettingsView({
     return (
       // The wrapper lets a blocked save find the field; it takes over the field's spacing (the field is its last child).
       <div className="mb-4 last:mb-0" data-settings-field={field.key} key={field.key}>
+        {field.key === "allowIndexing" ? <p className="sr-only" role="status">{warning}</p> : null}
         <FieldControl
           error={languageErrors.get(field.key)}
           field={field}
+          label={field.key === "allowIndexing" && warning ? <>{field.label}<SearchWarning text={warning} /></> : undefined}
           onAssetUpload={uploadAsset}
           onGalleryItemUpload={uploadGalleryItem}
           onGalleryUpload={uploadGallery}
@@ -391,13 +414,26 @@ export function SiteSettingsView({
 
           {otherFields.length > 0 ? <EditorSection title="Other">{otherFields.map(renderField)}</EditorSection> : null}
 
-          <EditorSection title="Item details">
+          {page === "general" && manageSite ? (
+            <EditorSection title="Usage">
+              <FactList>
+                {usageFacts(usage.value).map(({ label, value }) => (
+                  <Fact key={label} label={label}>
+                    {usage.loading ? <Skeleton className="h-2.5 w-15" /> : value ? <span className="tabular-nums">{value}</span> : <span className="text-cms-muted">Not available</span>}
+                  </Fact>
+                ))}
+              </FactList>
+              <p className="m-0 mt-4 text-ui text-cms-subtle">Content size counts text and settings, not images or files.</p>
+            </EditorSection>
+          ) : null}
+
+          <EditorSection className="last:border-b" title="Item details">
             <FactList>
               <Fact label="Publish status">
                 <StatusBadge live={Boolean(draft.liveValues)} status={draft.publishStatus} />
               </Fact>
               <Fact label="Modified">
-                <span className="tabular-nums">{formatDateTime(draft.modifiedAt)}</span>
+                {isUnsaved(draft) ? "Not saved yet. These are the defaults." : <span className="tabular-nums">{formatDateTime(draft.modifiedAt)}</span>}
               </Fact>
             </FactList>
           </EditorSection>
@@ -410,25 +446,23 @@ export function SiteSettingsView({
 
 function SiteSettingsLayout({
   activeSection,
+  available,
   children,
   navigationGuard,
-  onSectionChange,
-  showRedirects
+  onSectionChange
 }: {
   activeSection: SettingsSection;
+  available: Record<SettingsSection, boolean>;
   children: ReactNode;
   navigationGuard: ReactNode;
   onSectionChange: (section: SettingsSection) => void;
-  showRedirects: boolean;
 }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <SitePanel.Root label="Settings sections" title="Settings">
         <SitePanel.List>
-          {SETTINGS_SECTIONS.filter(({ id }) => id !== "redirects" || showRedirects).map((section) => (
-            <NavItem active={activeSection === section.id} key={section.id} onSelect={() => onSectionChange(section.id)}>
-              {section.label}
-            </NavItem>
+          {SETTINGS_SECTIONS.filter(({ id }) => available[id]).map(({ id, label }) => (
+            <NavItem active={activeSection === id} key={id} onSelect={() => onSectionChange(id)}>{label}</NavItem>
           ))}
         </SitePanel.List>
       </SitePanel.Root>
@@ -438,12 +472,13 @@ function SiteSettingsLayout({
   );
 }
 
-/** The screen's frame. `header` replaces the plain title row (the publish header renders the title itself). */
-function SettingsShell({ children, header, title }: { children: ReactNode; header?: ReactNode; title: string }) {
+/** Beside the switch's name: what hiding the live site from search means. A button inside a label doesn't toggle its switch. */
+function SearchWarning({ text }: { text: string }) {
   return (
-    <section aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col bg-cms-bg">
-      {header ?? <SettingsHeader title={title} />}
-      {children}
-    </section>
+    <Tooltip content={text} side="top">
+      <button aria-label={text} className={`ml-0.5 grid rounded-cms-sm text-cms-draft ${focusRing}`} type="button">
+        <WarningIcon aria-hidden="true" size={16} weight="duotone" />
+      </button>
+    </Tooltip>
   );
 }

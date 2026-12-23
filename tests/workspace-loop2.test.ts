@@ -201,6 +201,23 @@ test("a New record left untouched is removed; an edited one is kept (UX-21)", as
   assert.equal(session.peekReturnFocus(), edited, "the table will focus the row just left");
 });
 
+test("a payment opens in place of a record, and leaving it returns to its row", async () => {
+  const { controller, session } = await open({ rows: [record({ title: "One", slug: "one" }, null, "a")], deleted: [] }, "a");
+  const opened = () => {
+    const { paymentId, selectedId } = controller.store.get().session;
+    return { paymentId, selectedId };
+  };
+  session.openPayment("p");
+  assert.deepEqual(opened(), { paymentId: "p", selectedId: null });
+  assert.equal(await session.flush(), true, "there is nothing to save");
+  session.select(null);
+  assert.equal(opened().paymentId, null);
+  assert.equal(session.peekReturnFocus(), "p");
+  session.openPayment("p");
+  session.select("a");
+  assert.deepEqual(opened(), { paymentId: null, selectedId: "a" });
+});
+
 test("delete confirms with a notice and returns focus to the neighbouring row (UX-26, UX-01)", async () => {
   const backend: Backend = { rows: [record({ title: "One", slug: "one" }, null, "a"), record({ title: "Two", slug: "two" }, null, "b"), record({ title: "Three", slug: "three" }, null, "c")], deleted: [] };
   const { controller, list, session } = await open(backend, "b");

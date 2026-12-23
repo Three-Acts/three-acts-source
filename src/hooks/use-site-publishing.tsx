@@ -5,14 +5,16 @@ import { useToast } from "../components/atoms";
 import { useCmsConnection } from "../cms/backend-context";
 import { checkDeployment, deploymentChecks, expiredCheck, type DeploymentCheck } from "../cms/deployment-checks";
 import { publishTargets } from "../cms/publish-targets";
-import type { PublishTarget, SitePublishing } from "../cms/types";
+import type { PublishTarget, ReviewedRecord, SitePublishing } from "../cms/types";
 import { reviewedVersions, type PublishChange } from "../components/workspace/publish-review-data";
 import { publishToast, type PublishToast } from "../lib/publishing-copy";
 import { journalWarning } from "../lib/journal-warning";
 
 type ReviewMode = "publish" | "deployment";
 type ToastAction = { label: string; onClick: () => void };
-export type PublishRun = "publish" | "rebuild";
+export type PublishRun = "publish" | "rebuild" | "preview";
+/** One saved record to show on staging before it's published, and the page to open. Without a record, the queue alone. */
+export type StagingPreview = { path: string; record?: ReviewedRecord };
 
 type SitePublishingValue = {
   /** The Vercel project behind the site; null while loading, when it couldn't be read, or on a backend that can't publish. */
@@ -30,6 +32,8 @@ type SitePublishingValue = {
   beforePublish: () => Promise<unknown>;
   onScheduledPublish: () => void;
   rebuild: (targets?: PublishTarget[]) => void;
+  /** Builds staging with the queue and one record, then offers the page. */
+  previewOnStaging: (preview: StagingPreview) => void;
   activeTarget: PublishTarget | null;
   /** The top bar's publish panel: open for a publish, or to retry a rebuild. */
   review: { mode: ReviewMode; open: boolean; initialTargets?: PublishTarget[]; items?: PublishChange[] };
@@ -242,6 +246,43 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
     [backend, checkStatus, checks, openReview, prepare, refresh, toast, workspace?.slug]
   );
 
+  const previewOnStaging = useCallback(async ({ path, record }: StagingPreview) => {
+    if (runningRef.current) return;
+    const address = infoRef.current?.destinations?.staging;
+    runningRef.current = "preview";
+    setRunning("preview");
+    setActiveTarget("staging");
+    let id = "";
+    let closed = false;
+    const show = (state: PublishToast, actions?: ToastAction[]) => ({ ...publishToast(state), actions, onClose: () => { closed = true; } });
+    id = toast.push(show({ kind: "preview-building" }));
+    const finish = (state: PublishToast, actions?: ToastAction[]) => {
+      if (closed) id = toast.push(show(state, actions));
+      else toast.update(id, show(state, actions));
+    };
+    try {
+      const result = await publishTargets({
+        backend, checks, targets: ["staging"], reviewed: record ? [record] : [], scope: "preview",
+        destinations: infoRef.current?.destinations, environments: infoRef.current?.environments, onProgress: () => {}
+      });
+      if (result.ok) {
+        finish({ kind: "preview-ready" }, [{
+          label: "Open preview", onClick: () => { window.open(new URL(path, address ?? undefined), "_blank", "noopener"); }
+        }]);
+      } else {
+        const { reason, retry } = result;
+        finish({ kind: "preview-failed", reason, unconfirmed: retry === null }, retry === null
+          ? [{ label: "Check status", onClick: () => { toast.dismiss(id); void checkStatus("staging"); } }]
+          : undefined);
+      }
+    } finally {
+      void refresh();
+      runningRef.current = null;
+      setActiveTarget(null);
+      setRunning(null);
+    }
+  }, [backend, checkStatus, checks, refresh, toast]);
+
   const value = useMemo<SitePublishingValue>(
     () => ({
       info,
@@ -257,12 +298,13 @@ export function SitePublishingProvider({ beforePublish, children, onPublished }:
       beforePublish: prepare,
       onScheduledPublish,
       rebuild: (targets) => targets ? void run(targets) : openReview("deployment"),
+      previewOnStaging: (preview) => void previewOnStaging(preview),
       review,
       openReview,
       openItemReview: (item) => openReview("publish", undefined, [item]),
       closeReview
     }),
-    [activeTarget, checking, checkStatus, closeReview, info, infoState, onScheduledPublish, openReview, pendingCheck, prepare, refresh, review, run, running, setInfo]
+    [activeTarget, checking, checkStatus, closeReview, info, infoState, onScheduledPublish, openReview, pendingCheck, prepare, previewOnStaging, refresh, review, run, running, setInfo]
   );
 
   return <SitePublishingContext.Provider value={value}>{children}</SitePublishingContext.Provider>;

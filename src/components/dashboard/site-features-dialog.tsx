@@ -1,156 +1,96 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ApiRequestError, parseSiteFeatures, SITE_FEATURES, type SiteFeature } from "@three-acts/sdk";
-import type { AgencyClient, SiteFeatureSettings } from "../../cms/agency-client";
-import { Button, Checkbox, Modal } from "../atoms";
+import { useEffect, useId, useState } from "react";
+import type { SiteFeature } from "@three-acts/sdk";
+import { loadSiteCapabilities, type AgencyClient, type SiteFeatureSettings } from "../../cms/agency-client";
+import { Button, Modal, Skeleton } from "../atoms";
+import { CapabilityOptions } from "./capability-options";
+import { chosenFeatures, sameChoice, savedChoice, type CapabilityChoice } from "./capability-rules";
 import { DialogFooter, DialogForm } from "./dialog-form";
-
-const featureLabels = {
-  auth: "Shopper accounts",
-  commerce: "Storefront and checkout",
-  forms: "Website forms",
-  analytics: "Website analytics",
-  "order-history": "Shopper order history"
-};
-
-function sameSelection(left: readonly SiteFeature[] | null, right: readonly SiteFeature[] | null): boolean {
-  if (left === null || right === null) return left === right;
-  return left.length === right.length && left.every((feature) => right.includes(feature));
-}
+import { useDialogForm } from "./use-dialog-form";
 
 type Props = {
   agency: AgencyClient;
+  /** Agency admins also see what a site can't have. */
+  agencyAdmin: boolean;
   onClose: () => void;
+  /** The save failed: a toast, and the choice stays. */
+  onFailure: (error: unknown, retry: () => void) => void;
   onSaved: () => void;
   open: boolean;
   site: { slug: string; name: string };
   workspaceKey: string;
 };
 
-export function SiteFeaturesDialog({ agency, onClose, onSaved, open, site, workspaceKey }: Props) {
+type Loaded = { settings: SiteFeatureSettings; choice: CapabilityChoice };
+
+export function SiteFeaturesDialog({ agency, agencyAdmin, onClose, onFailure, onSaved, open, site, workspaceKey }: Props) {
   const formId = useId();
-  const [settings, setSettings] = useState<SiteFeatureSettings | null>();
+  const [state, setState] = useState<Loaded | "loading" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
-  const [selection, setSelection] = useState<readonly SiteFeature[] | null>(null);
-  const [saveError, setSaveError] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const active = useRef<AbortController | null>(null);
+  const loaded = typeof state === "string" ? undefined : state;
 
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    active.current = controller;
-    void agency.siteFeatures(workspaceKey, site.slug, controller.signal).then(
-      (next) => {
+    // Without an answer, ask to try again: offering everything could offer what won't save.
+    loadSiteCapabilities(agency, workspaceKey, site.slug, controller.signal).then(
+      (result) => {
         if (controller.signal.aborted) return;
-        setSettings(next);
-        setSelection(next.override);
+        const usable = (features: SiteFeature[]) => features.filter((feature) => result.available.includes(feature));
+        const settings = { ...result, features: usable(result.features), override: result.override && usable(result.override) };
+        setState({ settings, choice: savedChoice(settings) });
       },
       () => {
-        if (!controller.signal.aborted) setSettings(null);
+        if (!controller.signal.aborted) setState("failed");
       }
     );
-    return () => {
-      controller.abort();
-      if (active.current === controller) active.current = null;
-    };
+    return () => controller.abort();
   }, [agency, attempt, open, site.slug, workspaceKey]);
 
-  const canSave = Boolean(settings && !sameSelection(selection, settings.override));
-  const enabled = selection ?? settings?.features ?? [];
-  const authEnabled = enabled.includes("auth");
-  const automaticHistory = authEnabled && enabled.includes("commerce");
-
-  function changeFeature(feature: SiteFeature, checked: boolean) {
-    if (selection === null) return;
-    const next = checked ? [...selection, feature] : selection.filter((item) => item !== feature);
-    // Removing accounts also removes their order history. The shared parser
-    // applies the same implied capabilities and validation as the API.
-    const requested = feature === "auth" && !checked ? next.filter((item) => item !== "order-history") : next;
-    setSelection(parseSiteFeatures(requested));
-    setSaveError(undefined);
-  }
-
-  function close() {
-    if (!savingRef.current) onClose();
-  }
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    const controller = active.current;
-    if (!canSave || savingRef.current || !controller) return;
-    savingRef.current = true;
-    setSaving(true);
-    setSaveError(undefined);
-    try {
-      await agency.updateSiteFeatures(workspaceKey, site.slug, selection);
-      if (controller.signal.aborted) return;
+  const form = useDialogForm({
+    fields: [] as const,
+    submit: async () => {
+      if (loaded) await agency.updateSiteFeatures(workspaceKey, site.slug, chosenFeatures(loaded.choice));
+    },
+    onDone: () => {
       onSaved();
       onClose();
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setSaveError(error instanceof ApiRequestError ? error.message : "The capabilities couldn’t be saved. Try again.");
-      }
-    } finally {
-      savingRef.current = false;
-      if (!controller.signal.aborted) setSaving(false);
-    }
-  }
+    },
+    onFailure
+  });
+  const canSave = Boolean(loaded && !sameChoice(loaded.choice, savedChoice(loaded.settings)));
 
   return (
     <Modal
+      bodyClassName="p-0"
       className="w-110"
-      footer={<DialogFooter busy={saving} busyLabel="Saving…" canSubmit={canSave} formId={formId} onCancel={close} submitLabel="Save capabilities" />}
-      onClose={close}
+      footer={<DialogFooter busy={form.busy} busyLabel="Saving…" canSubmit={canSave} formId={formId} onCancel={onClose} submitLabel="Save capabilities" />}
+      onClose={onClose}
       open={open}
       title={`Capabilities for ${site.name}`}
     >
-      {settings === undefined ? <p className="m-0" role="status">Loading capabilities…</p> : settings === null ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="m-0" role="alert">Could not load the site’s capabilities. Check the API connection and try again.</p>
-          <Button onClick={() => { setSettings(undefined); setAttempt((current) => current + 1); }}>Try again</Button>
+      {state === "failed" ? (
+        <div className="flex flex-col items-start gap-2 p-4">
+          <p className="m-0" role="alert">The site’s capabilities couldn’t load. Check your connection and try again.</p>
+          <Button onClick={() => { setState("loading"); setAttempt((current) => current + 1); }}>Try again</Button>
+        </div>
+      ) : !loaded ? (
+        <div className="flex flex-col gap-3 p-4" role="status">
+          <span className="sr-only">Loading capabilities…</span>
+          {Array.from({ length: 6 }, (_, index) => <Skeleton className="h-3 w-40" key={index} />)}
         </div>
       ) : (
-        <DialogForm busy={saving} busyLabel="Saving capabilities…" formId={formId} onSubmit={(event) => void save(event)}>
-          <label className="flex items-center gap-2">
-            <Checkbox
-              ariaLabel="Use platform defaults"
-              checked={selection === null}
-              disabled={saving}
-              onChange={(inherit) => { setSelection(inherit ? null : settings.features); setSaveError(undefined); }}
-              tabIndex={saving ? -1 : 0}
-            />
-            Use platform defaults
-          </label>
-          {selection !== null || settings.override === null ? <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 p-0 font-medium">Optional site capabilities</legend>
-            {SITE_FEATURES.map((feature) => {
-              const disabled = saving || selection === null || (feature === "order-history" && (!authEnabled || automaticHistory));
-              return (
-                <label className="flex items-center gap-2" key={feature}>
-                  <Checkbox
-                    ariaLabel={featureLabels[feature]}
-                    checked={enabled.includes(feature)}
-                    disabled={disabled}
-                    onChange={(checked) => changeFeature(feature, checked)}
-                    tabIndex={disabled ? -1 : 0}
-                  />
-                  {featureLabels[feature]}
-                </label>
-              );
-            })}
-            {selection !== null && (automaticHistory || !authEnabled) ? (
-              <p className="m-0 text-cms-muted">
-                {automaticHistory ? "Order history is included when accounts and checkout are both enabled." : "Order history requires shopper accounts."}
-              </p>
-            ) : null}
-          </fieldset> : null}
-          <p className="m-0 text-cms-muted">
-            {selection === null && settings.override !== null
-              ? "Saving uses the platform defaults for this site."
-              : "Publish and rebuild the website after changing its capabilities."}
-          </p>
-          {saveError && <p className="m-0 text-cms-danger" role="alert">{saveError}</p>}
+        <DialogForm busy={form.busy} busyLabel="Saving capabilities…" className="flex flex-col" formId={formId} onSubmit={(event) => {
+          event.preventDefault();
+          if (canSave) void form.run();
+        }}>
+          <CapabilityOptions
+            agencyAdmin={agencyAdmin}
+            busy={form.busy}
+            choice={loaded.choice}
+            context={loaded.settings}
+            note="Publish the website again for changes to show."
+            onChange={(choice) => setState({ ...loaded, choice })}
+          />
         </DialogForm>
       )}
     </Modal>

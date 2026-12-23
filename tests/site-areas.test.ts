@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { collectionRegistry } from "@three-acts/authoring/cms";
 import type { CmsCollectionSummary, CmsDataAdapter, CmsStorageAdapter } from "../src/cms/types.ts";
-import { SITE_AREAS, areaFromHash, areaGroups, collectionArea, landingCollection, recordDestination } from "../src/components/site/site-areas.ts";
+import { SETTINGS_SECTIONS, SITE_AREAS, areaFromHash, areaGroups, collectionArea, isAreaEmpty, landingCollection, recordDestination, settingsSectionFromHash } from "../src/components/site/site-areas.ts";
 import type { CollectionGroup } from "../src/components/workspace/collection-sidebar.tsx";
 import { createWorkspaceController } from "../src/workspace/controller.ts";
 
@@ -16,6 +16,17 @@ for (const collection of collectionRegistry.filter((entry) => !entry.settingsVie
 }
 
 describe("site areas", () => {
+  it("calls the CMS empty when a site has only a shop or forms", () => {
+    const only = (...ids: string[]) => groups.map(({ group, collections }) => ({ group, collections: collections.filter(({ id }) => ids.includes(id)) })).filter(({ collections }) => collections.length);
+    const shop = only("orders", "products", "customers", "form-submissions");
+    assert.equal(isAreaEmpty("cms", "orders", shop), true, "an open order belongs to Ecommerce");
+    assert.equal(isAreaEmpty("cms", "form-submissions", only("form-submissions")), true);
+    assert.equal(isAreaEmpty("cms", "", []), true);
+    assert.equal(isAreaEmpty("ecommerce", "orders", shop), false);
+    assert.equal(isAreaEmpty("cms", "customers", shop), false, "a customer opens wherever you are");
+    assert.equal(isAreaEmpty("cms", "orders", only("orders", "articles")), false, "it's about to open the site's own collection");
+  });
+
   it("keeps the CMS empty until a site collection is registered, even when settings are available", async () => {
     const items = collectionRegistry.filter(item => item.settingsView)
       .map(item => ({ ...item, count: 0, queuedCount: 0 }));
@@ -121,5 +132,11 @@ describe("site areas", () => {
     assert.equal(landingCollection("ecommerce", groups, "products"), "products");
     assert.equal(landingCollection("cms", groups, "products"), "articles");
     assert.equal(landingCollection("ecommerce", groups, "customers"), "orders");
+  });
+
+  it("gives every settings page its own address, and General to anything else", () => {
+    assert.deepEqual(SETTINGS_SECTIONS.map(({ label }) => label), ["General", "Publishing", "Analytics & SEO", "Redirects", "Shop", "Emails", "Published versions"]);
+    for (const { id } of SETTINGS_SECTIONS) assert.equal(settingsSectionFromHash(`#settings/${id}`), id);
+    for (const hash of ["#settings", "#settings/usage", "#pages/shop", ""]) assert.equal(settingsSectionFromHash(hash), "general");
   });
 });

@@ -15,6 +15,8 @@ export type ClientSite = {
   hosting?: {
     state: "working" | "failed" | "ready" | "reconcile"; step: string; repository?: string;
     visibility: "public" | "private"; stagingUrl?: string; productionUrl?: string;
+    /** Why setup stopped. Agency admins only. */
+    problem?: { provider: "github" | "vercel" | "cloudflare"; message: string };
   };
   slug: string;
   name: string;
@@ -31,6 +33,8 @@ export type ClientWorkspace = {
   slug: string;
   name: string;
   sites: ClientSite[];
+  /** Newest first. Only for people who can manage sites. `archivedBy` is a name; older APIs leave it and the address out. */
+  archivedSites?: { slug: string; name: string; siteUrl?: string; archivedAt: string; archivedBy?: string }[];
   /** Missing when the connected API predates project management. */
   projects?: WorkspaceView["projects"];
 };

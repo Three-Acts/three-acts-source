@@ -6,16 +6,27 @@ import { sitePath } from "../../lib/table-values";
 import { singularize } from "../../lib/format";
 import { canCreate, getRecordTitle, hasPublishWorkflow } from "../../lib/records";
 import { BareIconButton, columnHeaderClass, currentRowBarClass, insetFocusRing, Bar, ScrollArea, StatusBadge, statusSummary, Tooltip } from "../atoms";
+import type { LeadingRow } from "./record-table";
 
 type RecordListPaneProps = {
   collection: CmsCollectionSummary;
+  /** Rows above the records that aren't records themselves. */
+  leading?: LeadingRow[];
   onCreate: () => void;
+  onSelectLeading?: (id: string) => void;
   onSelectRecord: (recordId: string) => void;
   records: CmsRecord[];
+  /** The open record or leading row. */
   selectedRecordId: string;
   /** The header's title when the list is a narrower view than the collection ("Contact"). */
   title?: string;
 };
+
+const rowClass = (selected: boolean) => cn(
+  "relative flex min-h-11 w-full items-start gap-2 border-b border-cms-line px-3 py-2 text-left text-ui leading-snug transition-colors xl:min-h-9",
+  selected ? cn("bg-cms-raised font-medium text-cms-text", currentRowBarClass) : "text-cms-muted hover:bg-cms-surface hover:text-cms-text",
+  insetFocusRing
+);
 
 // The narrow list pane a record's editor opens beside: the table "collapses"
 // to its title column, so the header (40px) and column-header (32px) bands
@@ -25,7 +36,7 @@ type RecordListPaneProps = {
 // list does: the compact StatusBadge (shape + colour, plus the Live marker)
 // at the row's end, the full status in a tooltip on hover or focus, and an
 // accessible description, so the button's name stays the title.
-export function RecordListPane({ collection, onCreate, onSelectRecord, records, selectedRecordId, title = collection.label }: RecordListPaneProps) {
+export function RecordListPane({ collection, leading, onCreate, onSelectLeading, onSelectRecord, records, selectedRecordId, title = collection.label }: RecordListPaneProps) {
   const redirects = collection.id === "redirect-rules";
   const columnLabel = collection.listColumns[0]?.label ?? "Name";
   const newLabel = `New ${singularize(collection.label)}`;
@@ -57,6 +68,27 @@ export function RecordListPane({ collection, onCreate, onSelectRecord, records, 
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <ul aria-label={`${collection.label} records`} className="m-0 list-none p-0">
+          {leading?.map(({ badge, id, summary, title: rowTitle }) => {
+            const selected = id === selectedRecordId;
+            return (
+              <li className="relative" key={id}>
+                <Tooltip content={summary} side="right">
+                  <button
+                    aria-current={selected ? "true" : undefined}
+                    aria-describedby={`${idPrefix}-${id}-status`}
+                    className={rowClass(selected)}
+                    onClick={() => onSelectLeading?.(id)}
+                    ref={selected ? selectedRow : undefined}
+                    type="button"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{rowTitle}</span>
+                    <span className="flex h-[1.375em] shrink-0 items-center">{badge}</span>
+                  </button>
+                </Tooltip>
+                <span className="sr-only" id={`${idPrefix}-${id}-status`}>{summary}</span>
+              </li>
+            );
+          })}
           {records.map((record) => {
             const rowTitle = redirects && record.values.sourcePath ? sitePath(String(record.values.sourcePath)) : getRecordTitle(collection, record);
             const selected = record.id === selectedRecordId;
@@ -66,11 +98,7 @@ export function RecordListPane({ collection, onCreate, onSelectRecord, records, 
               <button
                 aria-current={selected ? "true" : undefined}
                 aria-describedby={publishable ? statusId : undefined}
-                className={cn(
-                  "relative flex min-h-11 w-full items-start gap-2 border-b border-cms-line px-3 py-2 text-left text-ui leading-snug transition-colors xl:min-h-9",
-                  selected ? cn("bg-cms-raised font-medium text-cms-text", currentRowBarClass) : "text-cms-muted hover:bg-cms-surface hover:text-cms-text",
-                  insetFocusRing
-                )}
+                className={rowClass(selected)}
                 onClick={() => onSelectRecord(record.id)}
                 ref={selected ? selectedRow : undefined}
                 type="button"

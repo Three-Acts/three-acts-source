@@ -1,15 +1,18 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon, PencilLineIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, UserIcon, UsersIcon } from "@phosphor-icons/react";
+import type { SiteFeature } from "@three-acts/sdk";
 import type { AuthUser } from "@three-acts/sdk/auth";
 import type { MeView, WorkspaceCapabilities } from "@three-acts/authoring/agency";
 import type { AgencyClient } from "../cms/agency-client";
 import { copyText } from "../lib/copy-text";
+import { matchesQuery } from "../lib/matches-query";
 import { siteThumbnail } from "../lib/site-thumbnail";
 import { SiteGroups } from "../components/dashboard/site-groups";
 import type { ClientSite, ClientWorkspace } from "../cms/resolve-backend";
 import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, workspacePath, workspaceTabPath, type WorkspaceTab } from "../cms/workspace-paths";
 import { Button, ConfirmDialog, SplitButton } from "../components/atoms";
 import { SiteFeaturesDialog } from "../components/dashboard/site-features-dialog";
+import { useMemberFocus } from "../components/dashboard/use-member-focus";
 import {
   CardMenu,
   DashboardAccountMenu,
@@ -28,9 +31,16 @@ import {
   NewWorkspaceDialog,
   NotificationsPopover,
   RenameProjectDialog,
+  RenameSiteDialog,
   RenameWorkspaceDialog,
   SettingsSkeleton,
+  archiveSiteCopy,
+  deleteWorkspaceCopy,
+  hostingProblem,
+  hostingProblemTitle,
   linkClick,
+  needsRetry,
+  siteManagement,
   useActionToasts,
   useDialog,
   useInvitationToasts,
@@ -39,15 +49,17 @@ import {
   type LeaveGuard,
   type Navigate
 } from "../components/dashboard";
+import { ArchivedSitesPage } from "./archived-sites-page";
 import { TeamTab } from "./team-tab";
 import { WorkspaceMembersTab } from "./workspace-members-tab";
 import { WorkspaceSettingsTab } from "./workspace-settings-tab";
+import { plural } from "../lib/plural";
 
 // Settings uses the editor's field controls, so it loads with them rather than with the first screen.
 const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
-export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true } };
+export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true; manageCollections?: boolean } };
 
 export type WorkspaceDirectory =
   /** `me` is set when the agency store is on: roles, notifications and management. A retry keeps it while the list reloads. */
@@ -66,7 +78,7 @@ type DashboardProps = {
   directory: WorkspaceDirectory;
   /** Set inside a client workspace. */
   workspaceSlug?: string;
-  /** Which of the workspace's pages is open: its sites, its members or its settings. */
+  /** Which of the workspace's pages is open: its sites, its archived sites, its members or its settings. */
   workspaceTab: WorkspaceTab;
   /** Set on the agency's Team or Settings tab. */
   tab?: AgencyTab;
@@ -85,7 +97,6 @@ type DashboardProps = {
 
 const VIEW_KEY = "three-acts:directory-view";
 const byName = new Intl.Collator("en", { sensitivity: "base", numeric: true });
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 function storedView(): DirectoryView {
   try {
@@ -93,11 +104,6 @@ function storedView(): DirectoryView {
   } catch {
     return "grid";
   }
-}
-
-function matches(query: string, ...terms: (string | undefined)[]): boolean {
-  const needle = query.trim().toLowerCase();
-  return !needle || terms.some((term) => term?.toLowerCase().includes(needle));
 }
 
 /** The workspaces dashboard and, inside a client workspace, its sites. */
@@ -135,13 +141,16 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const inviteDialog = useDialog(Boolean(workspace?.capabilities.invite));
   const renameDialog = useDialog<DirectoryWorkspace>();
   const deleteDialog = useDialog<DirectoryWorkspace>();
-  const removeDialog = useDialog<ClientSite>(canAddSiteHere);
+  const can = siteManagement(workspace);
+  const archiveDialog = useDialog<ClientSite>(can.manage);
+  const renameSiteDialog = useDialog<ClientSite>(can.manage);
+  const duplicateDialog = useDialog<ClientSite>(can.duplicate);
   const featureDialog = useDialog<{ workspaceKey: string; site: ClientSite }>(canAddSiteHere);
   const renaming = workspaces.find(({ key }) => key === renameDialog.subject?.key);
   const deleting = workspaces.find(({ key }) => key === deleteDialog.subject?.key);
   if (renameDialog.open && !renaming?.capabilities.editSettings) renameDialog.hide();
   if (deleteDialog.open && !deleting?.capabilities.delete) deleteDialog.hide();
-  const removing = removeDialog.subject;
+  const archiving = archiveDialog.subject;
 
   const retryFocused = useRef(false);
   useEffect(() => {
@@ -161,6 +170,8 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     setQueryFor(workspaceSlug);
     setQuery("");
   }
+  const sections = workspace ? siteSections(workspace, query) : [];
+  const siteFocus = useMemberFocus(sections.flatMap(({ sites }) => sites.map(({ slug }) => slug)), false);
   // A site's switcher sends "New site" here as `#new-site`: open the dialog once
   // the workspace has loaded, and drop the hash so a reload doesn't reopen it.
   const showNewSite = newSite.show;
@@ -209,11 +220,11 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     const site = next.sites.find(s => s.slug === slug);
     if (!site?.hosting) return false;
     if (site.hosting.state === "ready") {
-      toast.push({ tone: "success", title: site.name + " connected", description: "GitHub is linked. Vercel is building the website and staging site.", duration: 6500 });
-    } else if (site.hosting.state === "reconcile") {
-      toast.push({ tone: "warning", title: "Website saved. Hosting needs review.", description: "Ask your agency to check the last provider request before continuing.", duration: 9000 });
+      toast.push({ tone: "success", title: `${site.name} is set up`, description: "Its website is being built.", duration: 6000 });
+    } else if (needsRetry(site)) {
+      toast.push({ tone: "warning", title: hostingProblemTitle(site), description: hostingProblem(site.hosting), duration: 9000 });
     } else {
-      toast.push({ tone: "warning", title: "Website saved. Setup paused at " + site.hosting.step + ".", description: "Choose Retry setup in the site menu to continue.", duration: 9000 });
+      toast.push({ tone: "info", title: `${site.name} is saved`, description: "Hosting is still being set up. Refresh to check again.", duration: 9000 });
     }
     return true;
   }
@@ -223,8 +234,9 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     setRetrying(site.slug);
     try {
       showSetup(await agency.retrySetup(target.key, site.slug), site.slug);
-    } catch {
-      failure("Setup couldn’t resume", () => void resume(target, site), "Refresh this workspace to check the latest status.");
+      settled("Setup couldn’t resume");
+    } catch (error) {
+      actionFailed("Setup couldn’t resume", error, () => void resume(target, site), "Refresh this workspace to check the latest status.");
     } finally {
       setRetrying(undefined);
     }
@@ -257,13 +269,36 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
     }
   }
 
-  async function removeSite(target: DirectoryWorkspace, site: ClientSite) {
+  async function archiveSite(target: DirectoryWorkspace, site: ClientSite) {
+    const message = `${site.name} couldn’t be archived`;
     try {
-      replace(await agency.removeSite(target.key, site.slug));
-      settled(`${site.name} couldn’t be removed`);
-      toast.push({ tone: "success", title: `${site.name} removed`, duration: 5000 });
+      replace(await agency.archiveSite(target.key, site.slug));
+      settled(message);
+      toast.push({ tone: "success", title: `${site.name} archived`, duration: 5000 });
     } catch (error) {
-      actionFailed(`${site.name} couldn’t be removed`, error, () => void removeSite(target, site));
+      actionFailed(message, error, () => void archiveSite(target, site));
+    }
+  }
+
+  async function restoreSite(target: DirectoryWorkspace, site: { slug: string; name: string }) {
+    const message = `${site.name} couldn’t be restored`;
+    try {
+      replace(await agency.restoreSite(target.key, site.slug));
+      settled(message);
+      toast.push({ tone: "success", title: `${site.name} restored`, duration: 5000 });
+    } catch (error) {
+      actionFailed(message, error, () => void restoreSite(target, site));
+    }
+  }
+
+  /** The API makes a site without capabilities, so a new one gets its choice right after. The site stays if that fails. */
+  async function chooseFeatures(workspaceKey: string, site: { slug: string; name: string }, features: readonly SiteFeature[] | null) {
+    const message = `Capabilities for ${site.name} couldn’t be saved`;
+    try {
+      await agency.updateSiteFeatures(workspaceKey, site.slug, features);
+      settled(message);
+    } catch (error) {
+      actionFailed(message, error, () => void chooseFeatures(workspaceKey, site, features));
     }
   }
 
@@ -277,7 +312,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
   const name = me?.person.name ?? user.name;
   const topBar = (
     <DashboardTopBar
-      activeTab={tab ?? (workspaceSlug ? workspaceTab : "dashboard")}
+      activeTab={tab ?? (!workspaceSlug ? "dashboard" : workspaceTab === "archived" ? "overview" : workspaceTab)}
       end={(
         <>
           {me ? <NotificationsPopover agency={agency} navigate={navigate} onUnreadChange={setUnread} unread={unread} /> : null}
@@ -358,8 +393,20 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
         workspace={workspace}
       />
     );
+  } else if (workspaceSlug && workspaceTab === "archived") {
+    content = (
+      <ArchivedSitesPage
+        failed={failed}
+        key={workspace?.key ?? "loading"}
+        navigate={navigate}
+        onRestore={(site) => workspace && void restoreSite(workspace, site)}
+        onRetry={onRetry}
+        workspace={workspace}
+        workspaceSlug={workspaceSlug}
+      />
+    );
   } else if (workspaceSlug) {
-    const sections = workspace ? siteSections(workspace, query) : [];
+    const archivedPath = workspaceTabPath(workspaceSlug, "archived");
     const canManageProjects = canAddSiteHere && workspace?.projects !== undefined;
     const hasSitesOrProjects = Boolean(workspace?.sites.length || workspace?.projects?.length);
     const searchLabel = workspace?.projects === undefined ? "Find a site" : "Find a site or project";
@@ -380,12 +427,19 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
               ) : null}
             </>
           ) : null}
-          description={workspace ? <WorkspaceCounts members={workspace.memberCount} sites={workspace.sites.length} /> : undefined}
+          description={workspace ? (
+            <WorkspaceCounts
+              archived={{ count: workspace.archivedSites?.length ?? 0, href: archivedPath, onOpen: linkClick(archivedPath, navigate) }}
+              members={workspace.memberCount}
+              sites={workspace.sites.length}
+            />
+          ) : undefined}
           kind="directory"
           loading={loading}
           mark={{ name: workspace?.name, src: workspace?.logoUrl }}
           search={(loading || hasSitesOrProjects) ? { label: searchLabel, placeholder: searchLabel, query, onQuery: setQuery, view, onView: chooseView } : undefined}
           title={workspace?.name}
+          titleRef={siteFocus.heading}
         />
         {loading ? skeletons : failed ? (
           <EmptyState action={<Button onClick={onRetry}>Try again</Button>} description="Check your connection and try again. Nothing you’ve saved is affected." icon="warning-circle" title="Sites couldn’t load" />
@@ -409,9 +463,12 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
             onDelete={project => deleteProjectDialog.show({ workspaceKey: workspace.key, project })}
             onFeatures={site => featureDialog.show({ workspaceKey: workspace.key, site })}
             onMove={async (site, projectKey) => replace(await agency.moveSite(workspace.key, site.slug, projectKey))}
-            onRemove={removeDialog.show}
+            onArchive={can.manage ? archiveDialog.show : undefined}
+            onDuplicate={can.duplicate ? duplicateDialog.show : undefined}
+            onRenameSite={can.manage ? renameSiteDialog.show : undefined}
             onRename={renameProject.show}
             sections={sections}
+            triggerRef={siteFocus.trigger}
             view={view}
             workspace={workspace}
           />
@@ -419,7 +476,7 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
       </>
     );
   } else {
-    const shown = workspaces.filter((item) => matches(query, item.name, item.slug, ...item.sites.flatMap((site) => [site.name, site.siteUrl])));
+    const shown = workspaces.filter((item) => matchesQuery(query, item.name, item.slug, ...item.sites.flatMap((site) => [site.name, site.siteUrl])));
     const empty = directory.status === "ready" && !workspaces.length;
     content = (
       <>
@@ -541,9 +598,12 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
       ) : null}
       {workspace ? (
         <NewSiteDialog
+          agencyAdmin={workspace.capabilities.delete}
           availability={agency.availability}
-          create={async (input) => {
+          create={async (input, features) => {
             const next = await agency.createSite(workspace.key, input);
+            // A new site starts with none.
+            if (features?.length !== 0) await chooseFeatures(workspace.key, input, features);
             if (showSetup(next, input.slug)) return;
             settled(`${input.name} couldn’t be created`);
             toast.push({ tone: "success", title: `${input.name} added`, description: "Open it to start adding content.", duration: 6000 });
@@ -551,18 +611,60 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
           initialProjectKey={newSite.subject}
           key={`new-site-${workspace.key}-${newSite.key}`}
           onClose={newSite.hide}
-          onFailure={(entered, retry) => failure(`${entered} couldn’t be created`, retry, KEPT_COPY)}
+          onFailure={(entered, error, retry) => actionFailed(`${entered} couldn’t be created`, error, retry, KEPT_COPY)}
           open={newSite.open}
           projects={workspace.projects}
           workspace={workspace}
         />
       ) : null}
+      {workspace && duplicateDialog.subject ? (
+        <NewSiteDialog
+          agencyAdmin={workspace.capabilities.delete}
+          availability={agency.availability}
+          create={async (input) => {
+            if (!duplicateDialog.subject) return;
+            const { name, slug, confirm, visibility } = input;
+            const next = await agency.duplicateSite(workspace.key, duplicateDialog.subject.slug, { name, slug, confirm, visibility });
+            settled(`${name} couldn’t be created`);
+            if (showSetup(next, slug)) return;
+            toast.push({ tone: "success", title: `${name} added`, description: "The setup is copied. Open it to start adding content.", duration: 6000 });
+          }}
+          key={`duplicate-site-${workspace.key}-${duplicateDialog.key}`}
+          onClose={duplicateDialog.hide}
+          onFailure={(entered, error, retry) => actionFailed(`${entered} couldn’t be created`, error, retry, KEPT_COPY)}
+          open={duplicateDialog.open}
+          projects={workspace.projects}
+          source={duplicateDialog.subject}
+          workspace={workspace}
+        />
+      ) : null}
+      {workspace ? (
+        <RenameSiteDialog
+          current={renameSiteDialog.subject?.name ?? ""}
+          key={`rename-site-${workspace.key}-${renameSiteDialog.key}`}
+          onClose={renameSiteDialog.hide}
+          onFailure={(retry, error) => renameSiteDialog.subject && actionFailed(`${renameSiteDialog.subject.name} couldn’t be renamed`, error, retry, KEPT_COPY)}
+          open={renameSiteDialog.open}
+          rename={async (name) => {
+            const site = renameSiteDialog.subject;
+            if (!site) return;
+            replace(await agency.updateSite(workspace.key, site.slug, { name }));
+            settled(`${site.name} couldn’t be renamed`);
+            toast.push({ tone: "success", title: `Site renamed to ${name}`, duration: 5000 });
+          }}
+        />
+      ) : null}
       {workspace?.capabilities.manageSites && featureDialog.subject?.workspaceKey === workspace.key ? (
         <SiteFeaturesDialog
           agency={agency}
+          agencyAdmin={workspace.capabilities.delete}
           key={`site-features-${workspace.key}-${featureDialog.key}`}
           onClose={featureDialog.hide}
-          onSaved={() => toast.push({ tone: "success", title: "Capabilities saved", description: "Publish and rebuild the website to apply its new configuration.", duration: 6000 })}
+          onFailure={(error, retry) => actionFailed("Capabilities couldn’t be saved", error, retry, KEPT_COPY)}
+          onSaved={() => {
+            settled("Capabilities couldn’t be saved");
+            toast.push({ tone: "success", title: "Capabilities saved", description: "Publish the website again for changes to show.", duration: 6000 });
+          }}
           open={featureDialog.open}
           site={featureDialog.subject.site}
           workspaceKey={workspace.key}
@@ -604,12 +706,12 @@ export function WorkspacesDashboard({ agency, directory, navigate, notice, onLea
         title={`Delete ${deleting?.name ?? "workspace"}?`}
       />
       <ConfirmDialog
-        confirmLabel="Remove site"
-        description={removing && workspace ? `${removing.name} leaves ${workspace.name} and the CMS. Its website stops receiving content, forms and orders from the CMS; its database and media stay with your hosting.` : ""}
-        onConfirm={() => removing && workspace && void removeSite(workspace, removing)}
-        onOpenChange={(open) => !open && removeDialog.hide()}
-        open={removeDialog.open}
-        title={`Remove ${removing?.name ?? "site"}?`}
+        confirmLabel="Archive site"
+        description={archiving ? archiveSiteCopy(archiving.name) : ""}
+        onConfirm={() => archiving && workspace && void archiveSite(workspace, archiving)}
+        onOpenChange={(open) => !open && archiveDialog.hide()}
+        open={archiveDialog.open}
+        title={`Archive ${archiving?.name ?? "site"}?`}
       />
     </div>
   );
@@ -620,7 +722,7 @@ type SiteSection = { project?: Project; sites: ClientSite[] };
 
 function siteSections(workspace: ClientWorkspace, query: string): SiteSection[] {
   const sites = [...workspace.sites].sort((a, b) => byName.compare(a.name, b.name));
-  const siteMatches = (site: ClientSite) => matches(query, site.name, site.slug, site.siteUrl);
+  const siteMatches = (site: ClientSite) => matchesQuery(query, site.name, site.slug, site.siteUrl);
   const projects = (workspace.projects ?? []).filter(({ legacy }) => !legacy).sort((a, b) => byName.compare(a.name, b.name));
   const byProject = new Map<string, ClientSite[]>(projects.map(({ key }) => [key, []]));
   const withoutProject: ClientSite[] = [];
@@ -632,7 +734,7 @@ function siteSections(workspace: ClientWorkspace, query: string): SiteSection[] 
 
   const sections: SiteSection[] = projects.flatMap((project) => {
     const assigned = byProject.get(project.key) ?? [];
-    const projectMatches = matches(query, project.name, project.key);
+    const projectMatches = matchesQuery(query, project.name, project.key);
     const visible = projectMatches ? assigned : assigned.filter(siteMatches);
     return projectMatches || visible.length > 0 ? [{ project, sites: visible }] : [];
   });
@@ -642,13 +744,5 @@ function siteSections(workspace: ClientWorkspace, query: string): SiteSection[] 
 
 function listClass(view: DirectoryView): string {
   return view === "grid" ? "m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3" : "m-0 flex list-none flex-col gap-2 p-0";
-}
-
-function deleteWorkspaceCopy(workspace: DirectoryWorkspace): string {
-  const sites = workspace.sites.length;
-  const what = sites ? `${workspace.name} and its ${plural(sites, "site", "sites")} leave the CMS, and everyone in it loses access.` : `${workspace.name} leaves the CMS, and everyone in it loses access.`;
-  return sites
-    ? `${what} The websites stop receiving content, forms and orders from the CMS; their databases and media stay with your hosting.`
-    : what;
 }
 

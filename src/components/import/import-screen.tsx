@@ -24,15 +24,19 @@ import {
 import { isUniqueField, matchImportRows } from "@three-acts/authoring/cms";
 import { buildReferenceLabelIndex } from "../../lib/reference-labels";
 import { hasPublishWorkflow } from "../../lib/records";
+import { importedText } from "../../lib/table-values";
 import { cn } from "../../lib/class-names";
 import { Bar, Button, buttonVariants, fileLabelFocusRing, IconButton, inputVariants, ScrollArea, Select, useToast, type SelectOption, type ToastOptions } from "../atoms";
 import { FileDropZone, Toggle } from "../atoms/editor";
+import { plural } from "../../lib/plural";
 
 /** How one field reads in this import, where it differs from the collection ("Source path" → "From"). */
 export type ImportFieldCopy = {
   label?: string;
   help?: string;
   type?: string;
+  /** The import fills this in where the file doesn't, so no row needs it. */
+  optional?: boolean;
   /** How the row preview shows a value (a date, an amount, an image's file name). */
   display?: (value: string) => string;
 };
@@ -52,8 +56,8 @@ type ImportScreenProps = {
   collection: CmsCollectionSummary;
   /** Creates the records; rejects with the reason when the import is refused. */
   onImport: (rows: Array<Record<string, CmsRecordValue>>, review?: SubmissionReview) => Promise<void>;
-  /** Submission restore only. null preserves all original form IDs. */
-  restoreForm?: string | null;
+  /** Restores submissions: `onImport` also gets what was reviewed, so an import is never repeated by accident. */
+  restoring?: boolean;
   /** Leaves the import (Cancel, the back arrow) for the collection. */
   onClose: () => void;
   /** Defaults to "Import into <collection>". */
@@ -113,8 +117,6 @@ function displayValue(value: CmsRecordValue): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
 type ToastKey = "file" | "format" | "extra-cells" | "untitled" | "problems" | "failed";
 
 /**
@@ -168,7 +170,7 @@ function importTarget(collection: CmsCollectionSummary, fieldKeys: readonly stri
     ...collection,
     fields: chosen.map((field) => {
       const copy = fieldCopy?.[field.key];
-      return copy ? ({ ...field, ...(copy.label ? { label: copy.label } : {}), ...(copy.help !== undefined ? { helpText: copy.help } : {}) } as CmsField) : field;
+      return copy ? ({ ...field, ...(copy.label ? { label: copy.label } : {}), ...(copy.help !== undefined ? { helpText: copy.help } : {}), ...(copy.optional ? { required: false } : {}) } as CmsField) : field;
     })
   };
 }
@@ -176,7 +178,7 @@ function importTarget(collection: CmsCollectionSummary, fieldKeys: readonly stri
 export function ImportScreen({
   collection: source,
   onImport,
-  restoreForm,
+  restoring,
   onClose,
   title: titleProp,
   intro,
@@ -358,7 +360,7 @@ export function ImportScreen({
       const parsed = readCsvRecords(text);
       let decoded: CsvRecords | null = null;
       try {
-        decoded = readSubmissionBackup(parsed, source, restoreForm);
+        decoded = readSubmissionBackup(parsed, source);
       } catch (error) {
         toasts.notify("file", { tone: "error", emphasis: "tinted", title: "Can’t restore this backup", description: error instanceof Error ? error.message : "Choose the original backup file." });
         return;
@@ -368,7 +370,7 @@ export function ImportScreen({
         return;
       }
       toasts.clear("file", "problems", "failed", "untitled", "extra-cells");
-      originalFile.current = restoreForm === undefined ? "" : text;
+      originalFile.current = restoring ? text : "";
       setBackup(Boolean(decoded));
       setTransfer(undefined);
       setRecords(decoded ?? parsed);
@@ -418,7 +420,7 @@ export function ImportScreen({
     setIsImporting(true);
     toasts.clear("failed", "problems");
     try {
-      await onImport(preview.rows, restoreForm === undefined ? undefined : {
+      await onImport(preview.rows, !restoring ? undefined : {
         file: originalFile.current, backup, hasHeader, mapping, skipped: [...skipped].sort((a, b) => a - b)
       });
     } catch (error) {
@@ -427,7 +429,7 @@ export function ImportScreen({
         emphasis: "tinted",
         title: "Import failed",
         description: error instanceof Error ? error.message : "Check the mapped values and try again.",
-        actions: restoreForm === undefined && !transfer ? [{ label: "Try again", onClick: () => void handleImport() }] : undefined
+        actions: !restoring && !transfer ? [{ label: "Try again", onClick: () => void handleImport() }] : undefined
       });
     } finally {
       importInFlight.current = false;
@@ -717,7 +719,7 @@ export function ImportScreen({
                 const invalidPrice = field.type === "number" && field.commerce === "selling-price" && typeof shownRow?.[field.key] === "string";
                 const value = transfer && field.type === "reference" && !issue
                   ? transferLabel(field, raw, referenceIndexes?.get(field.key))
-                  : display && raw && !invalidPrice ? display(raw) : raw;
+                  : display && raw && !invalidPrice ? display(raw) : issue ? raw : importedText(field, raw);
                 const isMatchField = match?.field === field.key;
                 const matchedRecord = isMatchField ? matchedRecords?.[current] : undefined;
                 // A value a create-references field will add as a new target ("New category").

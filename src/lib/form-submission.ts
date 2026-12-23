@@ -1,9 +1,21 @@
-type Answer = {
+type Scalar = string | number | boolean;
+export type Answer = {
   key: string;
   label: string;
-  value: string | boolean;
+  /** A form can send several answers to one question. */
+  value: Scalar | Scalar[];
   optionLabel?: string;
 };
+
+const MAX_ANSWERS = 40;
+const isScalar = (value: unknown): value is Scalar =>
+  typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
+const scalarText = (value: Scalar) => typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+
+/** An answer as the visitor gave it: a choice's name, Yes or No, or a list. */
+export function answerText({ value, optionLabel }: Pick<Answer, "value" | "optionLabel">): string {
+  return optionLabel ?? (Array.isArray(value) ? value.map(scalarText).join(", ") : scalarText(value));
+}
 
 type SubmissionSnapshot = { formLabel: string; fields: Answer[] };
 
@@ -21,14 +33,14 @@ export function parseSubmissionSnapshot(value: unknown): SubmissionSnapshot | nu
     return null;
   }
   if (!isRecord(decoded) || typeof decoded.formLabel !== "string" || !decoded.formLabel.trim() ||
-    !Array.isArray(decoded.fields) || decoded.fields.length > 16) return null;
+    !Array.isArray(decoded.fields) || decoded.fields.length > MAX_ANSWERS) return null;
 
   const keys = new Set<string>();
   const fields: Answer[] = [];
   for (const field of decoded.fields) {
     if (!isRecord(field) || typeof field.key !== "string" || keys.has(field.key) ||
       typeof field.label !== "string" || !field.label.trim() ||
-      (typeof field.value !== "string" && typeof field.value !== "boolean") ||
+      !(isScalar(field.value) || (Array.isArray(field.value) && field.value.every(isScalar))) ||
       (field.optionLabel !== undefined && typeof field.optionLabel !== "string")) return null;
     keys.add(field.key);
     fields.push({

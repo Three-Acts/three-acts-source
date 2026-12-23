@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon, CopyIcon, DownloadIcon, EnvelopeIcon, FileTextIcon, GaugeIcon, TrashIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import { formatDateTime } from "../../lib/format";
-import { parseSubmissionSnapshot } from "../../lib/form-submission";
+import { answerText, parseSubmissionSnapshot } from "../../lib/form-submission";
 import { getRecordTitle } from "../../lib/records";
 import { useRecordSession, useWorkspaceActions, type RecordSessionView } from "../../workspace";
 import { useNavigationGuard } from "../../workspace/navigation";
@@ -138,9 +138,9 @@ export function SubmissionPane() {
             <DetailRow label="Marketing emails">
               {newsletter && values.marketingConsent === "yes" ? "Yes — product updates and release news" : consentText(values.marketingConsent)}
             </DetailRow>
-            {configured?.fields.map(({ key, label, value, optionLabel }) => (
-              <DetailRow key={key} label={label}>
-                <span className="whitespace-pre-wrap wrap-anywhere">{optionLabel ?? (typeof value === "boolean" ? (value ? "Yes" : "No") : value)}</span>
+            {configured?.fields.map((answer) => (
+              <DetailRow key={answer.key} label={answer.label}>
+                <span className="whitespace-pre-wrap wrap-anywhere">{answerText(answer) || "—"}</span>
               </DetailRow>
             ))}
             {attachment ? <DetailRow label="Attachment"><AttachmentChip url={attachment} /></DetailRow> : null}
@@ -155,8 +155,9 @@ export function SubmissionPane() {
         <Section title="Submission">
           <DetailList>
             <DetailRow label="Form">{formName || "—"}</DetailRow>
+            {values.originalForm ? <DetailRow label="Original form ID"><code className="font-mono text-ui">{String(values.originalForm)}</code></DetailRow> : null}
             {newsletter ? <DetailRow label="Request status">Signup requested · Enrolment unconfirmed</DetailRow> : null}
-            <DetailRow label="Form revision"><span className="wrap-anywhere">{String(values.formRevision || "Unconfirmed")}</span></DetailRow>
+            {values.formRevision ? <DetailRow label="Form revision"><span className="wrap-anywhere">{String(values.formRevision)}</span></DetailRow> : null}
             <DetailRow label="Submission ID"><code className="font-mono text-ui">{String(values.submissionId || record.id)}</code></DetailRow>
             {values.score !== undefined && values.score !== null && values.score !== "" ? (
               <DetailRow label="Lead score">

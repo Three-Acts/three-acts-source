@@ -1,5 +1,5 @@
 import type { AuthUser, Session } from "@three-acts/sdk/auth";
-import { MOCK_FAIL_KEY, withMockFailures } from "./mock-faults";
+import { MOCK_FAIL_KEY, mockSetting, withMockFailures } from "./mock-faults";
 import {
   acceptInvitation,
   agencySettingsView,
@@ -22,6 +22,7 @@ import {
   invitationPreviewView,
   inviteMember,
   inviteTeammate,
+  isAgencyAdmin,
   isAgencyError,
   markNotificationsRead,
   meView,
@@ -29,7 +30,6 @@ import {
   notificationsView,
   readInvitation,
   removeMember,
-  removeSite,
   removeTeammate,
   renameProject,
   resendInvitation,
@@ -48,10 +48,17 @@ import {
   type Invitation,
   type InvitationSent
 } from "@three-acts/authoring/agency";
-import { sampleAgency } from "@three-acts/authoring/agency/sample";
-import { ApiRequestError } from "@three-acts/sdk";
+import { ApiRequestError, LEGACY_SITE_FEATURES } from "@three-acts/sdk";
 import { readFileAsDataUrl } from "../lib/read-file";
-import type { AgencyClient } from "./agency-client";
+import { type AgencyClient } from "./agency-client";
+import { mockSample } from "./mock-sample";
+import { readSiteConfig, updateSiteConfig } from "./mock-site-config";
+import {
+  MOCK_OLDER_API_KEY, archiveSite, checkAccess, duplicateSite, featureUse, findSite, managedWorkspace, mockAvailableFeatures, mockSharedSites, requireUnused, restoreSite, retrySetup,
+  setEditorAccess, updateSite, withAccess, withSites,
+  type MockWorkspace as ManagedWorkspace
+} from "./mock-sites";
+import { createMockSiteContent } from "./mock-site-content";
 
 /** Long enough to see loading states, short enough not to slow anyone down. */
 const LATENCY_MS = 250;
@@ -85,7 +92,7 @@ function loadStored(): AgencyDocument {
   } catch {
     // Unreadable: start again from the sample.
   }
-  return sampleAgency();
+  return mockSample();
 }
 
 let doc: AgencyDocument = loadStored();
@@ -105,7 +112,7 @@ export function mockAgencyDocument(): AgencyDocument {
 }
 
 /** Restores the sample agency (tests, or to start over). */
-export function resetMockAgency(next: AgencyDocument = sampleAgency()): void {
+export function resetMockAgency(next: AgencyDocument = mockSample()): void {
   commit(next);
 }
 
@@ -197,6 +204,13 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     commit(applied.doc);
     return applied.result;
   };
+  const detail = (key: string) => withSites(doc, actor(), workspaceDetailView(doc, actor(), key));
+  const members = (key: string) => withAccess(doc, actor(), membersView(doc, actor(), key, now()));
+  /** Runs a site command and answers with the workspace, like the API. */
+  const siteCommand = <TInput extends { key: string }>(command: Command<TInput, void>, input: TInput) => settle(() => {
+    run(command, input);
+    return detail(input.key);
+  });
   // The pinned authoring package predates the move and delete-project commands.
   // Use the same permission check and atomic command transaction for both.
   const editProjects = (key: string, edit: (workspace: MockWorkspace) => void) => settle(() => {
@@ -206,7 +220,7 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
       if (!workspaceCapabilities(draft, context.actorId, workspace).manageSites) throw forbidden();
       edit(workspace);
     }, {});
-    return workspaceDetailView(doc, actor(), key);
+    return detail(key);
   });
   const sent = (invitation: Invitation): InvitationSent => storage()?.getItem(DELIVERY_KEY) === "link"
     ? { invitationId: invitation.id, delivery: "link", link: mockLink(invitation) }
@@ -239,16 +253,16 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     revokeInvitation: (invitationId) => settle(() => {
       run(revokeInvitation, { invitationId });
     }),
-    workspaces: () => settle(() => directoryView(doc, actor())),
-    workspace: (key) => settle(() => workspaceDetailView(doc, actor(), key)),
+    workspaces: () => settle(() => directoryView(doc, actor()).map((view) => withSites(doc, actor(), view))),
+    workspace: (key) => settle(() => detail(key)),
     createWorkspace: (input) => settle(() => {
       // Run first: `doc` is replaced by the write, so it must be read after it.
       const { key } = run(createWorkspace, input);
-      return workspaceDetailView(doc, actor(), key);
+      return detail(key);
     }),
     updateWorkspace: (key, patch) => settle(() => {
       run(updateWorkspace, { key, ...patch });
-      return workspaceDetailView(doc, actor(), key);
+      return detail(key);
     }),
     uploadWorkspaceLogo: async (key, file) => {
       const [bytes, dataUrl] = await Promise.all([file.arrayBuffer(), readFileAsDataUrl(file)]);
@@ -261,7 +275,7 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
         const workspace = next.workspaces.find((candidate) => candidate.key === workspaceKey);
         if (workspace) workspace.logoUrl = dataUrl;
         commit(next);
-        return workspaceDetailView(doc, actor(), workspaceKey);
+        return detail(workspaceKey);
       });
     },
     deleteWorkspace: (key) => settle(() => {
@@ -269,15 +283,15 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     }),
     createProject: (key, input) => settle(() => {
       run(createProject, { key, ...input });
-      return workspaceDetailView(doc, actor(), key);
+      return detail(key);
     }),
     renameProject: (key, projectKey, input) => settle(() => {
       run(renameProject, { key, projectKey, ...input });
-      return workspaceDetailView(doc, actor(), key);
+      return detail(key);
     }),
     createSite: (key, input) => settle(() => {
       run(createSite, { key, ...input });
-      return workspaceDetailView(doc, actor(), key);
+      return detail(key);
     }),
     deleteProject: (key, projectKey) => editProjects(key, workspace => {
       if (!workspace.projects?.some(project => project.key === projectKey)) throw notFound("This project no longer exists.");
@@ -293,17 +307,52 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
       if (!workspace.projects?.some(project => project.key === projectKey)) throw invalid("projectKey", "Choose a project in this workspace.");
       site.projectKey = projectKey;
     }),
-    removeSite: (key, siteSlug) => settle(() => {
-      run(removeSite, { key, siteSlug });
-      return workspaceDetailView(doc, actor(), key);
+    updateSite: (key, siteSlug, patch) => siteCommand(updateSite, { key, siteSlug, ...patch }),
+    duplicateSite: (key, siteSlug, { name, slug }) => siteCommand(duplicateSite, { key, siteSlug, name, slug }),
+    archiveSite: (key, siteSlug) => siteCommand(archiveSite, { key, siteSlug }),
+    restoreSite: (key, siteSlug) => siteCommand(restoreSite, { key, siteSlug }),
+    retrySetup: (key, siteSlug) => siteCommand(retrySetup, { key, siteSlug }),
+    availability: (key, slug) => settle(() => {
+      const { sites, retiredSiteSlugs } = managedWorkspace(doc, actor(), key);
+      const free = !sites.some((site) => site.slug === slug) && !retiredSiteSlugs.includes(slug);
+      return {
+        slug, org: "three-acts-sample", visibility: "private", available: free, ...(free ? {} : { alternative: `${slug}-2` }),
+        checks: { source: free, github: true, vercel: true, domain: true }
+      };
     }),
+    siteConfig: (key, siteSlug) => settle(() => run(readSiteConfig, { key, siteSlug })),
+    updateSiteConfig: (key, siteSlug, patch) => settle(() => run(updateSiteConfig, { key, siteSlug, patch })),
+    sharedSite: () => settle(mockSharedSites),
     siteFeatures: (key, siteSlug, signal) => settle(() => {
       if (signal?.aborted) throw new ApiRequestError("aborted", "aborted", "The API request was cancelled.");
-      return siteFeatureSettings(doc, commandContext(actor()), { key, siteSlug });
+      const settings = { ...siteFeatureSettings(doc, commandContext(actor()), { key, siteSlug }), available: mockAvailableFeatures() };
+      if (mockSetting(MOCK_OLDER_API_KEY) === "on") return settings;
+      const workspace = findWorkspace(doc, key)!;
+      // Only the people who can switch a capability off are told what it holds.
+      const inUse = workspaceCapabilities(doc, actor(), workspace).manageSites ? featureUse(findSite(workspace, siteSlug), settings.features) : {};
+      return { ...settings, defaults: [...LEGACY_SITE_FEATURES], inUse };
     }),
-    updateSiteFeatures: (key, siteSlug, features) => settle(() => run(setSiteFeatures, { key, siteSlug, features })),
-    members: (key) => settle(() => membersView(doc, actor(), key, now())),
-    inviteMember: (key, input) => settle(() => sent(run(inviteMember, { key, ...input }))),
+    updateSiteFeatures: (key, siteSlug, features) => settle(() => run((draft, context, next: typeof features) => {
+      const before = siteFeatureSettings(draft, context, { key, siteSlug }).features;
+      return setSiteFeatures(draft, context, {
+        key, siteSlug, features: next,
+        validate: (_workspace, site, enabled) => {
+          const available = mockAvailableFeatures();
+          if (enabled.some((feature) => !available.includes(feature))) {
+            throw invalid("features", "Shared sites currently support editorial content, forms and analytics only.");
+          }
+          requireUnused(site, before.filter((feature) => !enabled.includes(feature)));
+        }
+      });
+    }, features)),
+    members: (key) => settle(() => members(key)),
+    inviteMember: (key, { access, ...input }) => settle(() => sent(run((draft, context, invite: typeof input) => {
+      const allowed = access && checkAccess(managedWorkspace(draft, context.actorId, key), access);
+      const invitation = inviteMember(draft, context, { key, ...invite });
+      if (allowed) Object.assign(invitation.target, { access: allowed });
+      return invitation;
+    }, input))),
+    setEditorAccess: (key, personId, access) => settle(() => ({ access: run(setEditorAccess, { key, personId, access }) })),
     changeMemberRole: (key, personId, role) => settle(() => {
       run(changeMemberRole, { key, personId, role });
       return visibleMembers(key);
@@ -331,14 +380,33 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
       const person = run(acceptInvitation, existing?.passwordHash
         ? { invitationId: invitation.id, passwordVerified: true }
         : { invitationId: invitation.id, name: input.name, passwordHash: "mock-password" }, "invitation");
+      const { target } = invitation;
+      if (target.kind === "workspace" && "access" in target) {
+        const next = structuredClone(doc);
+        const workspace: ManagedWorkspace | undefined = findWorkspace(next, target.workspaceKey);
+        const member = workspace?.members.find(({ personId, role }) => personId === person.id && role === "editor");
+        if (member) member.access = target.access as ManagedWorkspace["members"][number]["access"];
+        commit(next);
+      }
       return mockSession(person.id);
-    })
+    }),
+
+    siteContent: withMockFailures(createMockSiteContent({
+      settle,
+      authorize(key, siteSlug, right) {
+        const id = actor();
+        const workspace = findWorkspace(doc, key);
+        // The pinned package predates `manageCollections`. It means the same people: agency owners and admins.
+        if (!workspace || !(right === "manageSites" ? workspaceCapabilities(doc, id, workspace).manageSites : isAgencyAdmin(doc, id))) throw forbidden();
+        if (!workspace.sites.some(({ slug }) => slug === siteSlug)) throw notFound("Site not found.");
+      }
+    }), "siteContent.")
   });
 
   /** After leaving a workspace yourself there's nothing left to show. */
   function visibleMembers(key: string) {
     try {
-      return membersView(doc, actor(), key, now());
+      return members(key);
     } catch (error) {
       if (isAgencyError(error) && error.status === 404) return null;
       throw error;

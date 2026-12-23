@@ -1,4 +1,5 @@
 import {
+  ArchiveIcon,
   BasketIcon,
   BellIcon,
   CaretUpDownIcon,
@@ -26,6 +27,7 @@ import { cn } from "../../lib/class-names";
 
 /** Dashboard glyph sizes follow the design. Site rail icons use Phosphor’s duotone weight. */
 const icons = {
+  archive: { Icon: ArchiveIcon, size: 14 },
   bell: { Icon: BellIcon, size: 14 },
   "bell-18": { Icon: BellIcon, size: 18 },
   "caret-up-down": { Icon: CaretUpDownIcon, size: 14 },

@@ -1,6 +1,7 @@
 import { isSlug, NAME_MAX, SLUG_MAX } from "@three-acts/authoring/agency";
 import { WORKSPACES_PATH } from "../../cms/workspace-paths";
-import { joinNames, plural } from "./team-text";
+import { plural } from "../../lib/plural";
+import { joinNames } from "./team-text";
 
 /**
  * A client workspace's Settings tab as plain values, and the wording around
@@ -69,10 +70,11 @@ export function workspaceSavedCopy(name: string, slug: string, slugChanged: bool
  * The danger zone's line. Deleting detaches the workspace from the CMS; the
  * sites' databases and media stay with the agency's hosting.
  */
-export function deleteWorkspaceSummary(siteCount: number): string {
-  return siteCount
-    ? `Its ${plural(siteCount, "site", "sites")} leave the CMS and everyone in it loses access. Their databases and media stay with your hosting.`
+export function deleteWorkspaceSummary(siteCount: number, archivedCount = 0): string {
+  const summary = siteCount
+    ? `Its ${plural(siteCount, "site leaves", "sites leave")} the CMS and everyone in it loses access. Their databases and media stay with your hosting.`
     : "It leaves the CMS and everyone in it loses access.";
+  return archivedCount ? `${summary} Its ${plural(archivedCount, "archived site", "archived sites")} can’t be restored afterwards.` : summary;
 }
 
 const fieldNames: Record<WorkspaceSettingsField, string> = { name: "the workspace name", slug: "the workspace address" };

@@ -32,15 +32,20 @@ export function useDashboardAgency(agency: AgencyClient, refresh: () => void) {
 /** Agency reads and writes both conceal lost access behind 404. This observer
  * belongs to the dashboard only. Directory refreshes use the original client. */
 export function observeDashboardRefusals(agency: AgencyClient, refresh: () => void): AgencyClient {
-  const watched = { ...agency };
-  for (const name of Object.keys(agency) as (keyof AgencyClient)[]) {
-    const method = agency[name];
-    if (!method) continue;
-    (watched as Record<string, unknown>)[name] = async (...args: unknown[]) => {
+  return { ...watchRefusals(agency, refresh), siteContent: watchRefusals(agency.siteContent, refresh) };
+}
+
+function watchRefusals<Client extends object>(client: Client, refresh: () => void): Client {
+  const watched = { ...client };
+  for (const name of Object.keys(client) as (keyof Client)[]) {
+    const method = client[name];
+    if (typeof method !== "function") continue;
+    (watched as Record<PropertyKey, unknown>)[name] = async (...args: unknown[]) => {
       try {
-        return await (method as (...args: unknown[]) => Promise<unknown>).apply(agency, args);
+        return await (method as unknown as (...args: unknown[]) => Promise<unknown>).apply(client, args);
       } catch (error) {
-        if (error instanceof ApiRequestError && (error.status === 403 || error.status === 404 || error.status === 410)) refresh();
+        // A feature this site doesn't have isn't lost access.
+        if (error instanceof ApiRequestError && error.code !== "feature_disabled" && (error.status === 403 || error.status === 404 || error.status === 410)) refresh();
         throw error;
       }
     };
@@ -61,7 +66,7 @@ export function suspendManagement(directory: WorkspaceDirectory): WorkspaceDirec
     },
     workspaces: directory.workspaces.map((workspace) => ({
       ...workspace,
-      capabilities: { ...workspace.capabilities, manageSites: false, manageMembers: false, invite: false, editSettings: false, delete: false }
+      capabilities: { ...workspace.capabilities, manageCollections: false, manageSites: false, manageMembers: false, invite: false, editSettings: false, delete: false }
     }))
   };
 }

@@ -15,6 +15,11 @@ export function refusalMessage(error: unknown): string | undefined {
   return error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429 ? error.message : undefined;
 }
 
+/** Trying again can help, and the API says what to put right first, such as which hosting provider refused. */
+export function serviceMessage(error: unknown): string | undefined {
+  return error instanceof ApiRequestError && error.kind === "api" && error.status === 503 && error.code !== "unavailable" ? error.message : undefined;
+}
+
 /**
  * Toasts for the dashboard's actions. A failure stays up, tinted, with Try
  * again, until it's retried, closed or the same action succeeds; failing
@@ -66,7 +71,7 @@ export function useActionToasts(retryScope?: string) {
   /** A failed action: the server's reason when it refused, otherwise Try again. */
   const failed = useCallback((title: string, error: unknown, retry: () => void, description = RETRY_COPY) => {
     const refusal = refusalMessage(error);
-    if (!refusal) return failure(title, retry, description);
+    if (!refusal) return failure(title, retry, serviceMessage(error) ?? description);
     settled(title);
     const id = toast.push({ tone: "error", emphasis: "tinted", title, description: refusal, duration: 8000, onClose: () => {
       if (failures.current.get(title)?.id === id) failures.current.delete(title);

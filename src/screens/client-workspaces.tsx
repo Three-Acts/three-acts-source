@@ -151,7 +151,7 @@ export function ClientWorkspaces({
   }, []);
 
   const workspaces = directory.status === "ready" ? directory.workspaces : undefined;
-  const workspaceSlug = route.type === "workspace" || route.type === "editor" ? route.workspaceSlug : undefined;
+  const workspaceSlug = "workspaceSlug" in route ? route.workspaceSlug : undefined;
   // After the first lookup, bind the open route to its immutable workspace.
   // A rename elsewhere must not hand a draft to whoever now holds the slug.
   const [bound, setBound] = useState<{ slug: string; key: string }>();
@@ -177,7 +177,7 @@ export function ClientWorkspaces({
     setRoute(workspaceRoute(fallback.href));
     setNotice(fallback.notice);
     setFallbackAddress({ href: fallback.href });
-  } else if (workspace && workspace.slug !== workspaceSlug && !isEditorLocked() && (route.type === "workspace" || route.type === "editor")) {
+  } else if (workspace && workspace.slug !== workspaceSlug && !isEditorLocked() && "workspaceSlug" in route) {
     setRoute({ ...route, workspaceSlug: workspace.slug });
     const href = route.type === "editor" ? sitePath(workspace.slug, route.siteSlug) : workspaceTabPath(workspace.slug, route.tab);
     setFallbackAddress({ href });
@@ -208,7 +208,7 @@ export function ClientWorkspaces({
 
   if (connection && workspace && site) {
     return (
-      <CmsBackendProvider key={sitePath(workspace.key, site.slug)} {...connection} site={site} workspace={workspace} onSiteAddress={onSiteAddress}>
+      <CmsBackendProvider key={sitePath(workspace.key, site.slug)} {...connection} site={site} workspace={workspace} onSiteAddress={onSiteAddress} agency={agency} capabilities={workspace.capabilities}>
         <CmsWorkspace
           loadFeatures={connection.loadFeatures}
           onOpenWorkspace={() => {
@@ -247,7 +247,7 @@ export function ClientWorkspaces({
         updateWorkspaces={updateWorkspaces}
         tab={route.type === "team" || route.type === "settings" ? route.type : undefined}
         user={user}
-        workspaceSlug={route.type === "workspace" ? route.workspaceSlug : route.type === "editor" ? route.workspaceSlug : undefined}
+        workspaceSlug={workspaceSlug}
         workspaceTab={route.type === "workspace" ? route.tab : "overview"}
       />
     </ToastProvider>

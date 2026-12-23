@@ -208,7 +208,7 @@ export function createWorkspaceController(backend: Pick<CmsBackend, "data" | "st
       uploadingField: sessionState.uploadingField,
       autosave: sessionState.autosave,
       autosaves: autosavesCollection(collection),
-      differsFromLive: record ? differsFromLive(record) : false
+      differsFromLive: record ? differsFromLive(record, collection?.fields ?? []) : false
     })
   );
 
