@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { collectionRegistry, type CmsCollection, type CmsRecord } from "@three-acts/authoring/cms";
 import { seedCollections } from "@three-acts/authoring/cms/seed";
-import { readCsvRecords, tableFromRecords, withoutFormulaGuards } from "../src/lib/csv.ts";
+import { readCsvRecords, tableFromRecords, toCsv, withoutFormulaGuards } from "../src/lib/csv.ts";
 import { recordsToCsv } from "../src/lib/export-records.ts";
 import { autoMapColumns, previewImport } from "../src/lib/import-preview.ts";
 
@@ -44,4 +44,13 @@ describe("CSV export, import and export again", () => {
       assert.deepEqual(again, once);
     });
   }
+});
+
+describe("a value that starts with a line break", () => {
+  it("comes back without the formula guard (returns read back as new lines)", () => {
+    for (const value of ["\rcr", "\ncr"]) {
+      const { records } = withoutFormulaGuards(readCsvRecords(toCsv(["name"], [[value]])));
+      assert.equal(records[1][0], "\ncr");
+    }
+  });
 });

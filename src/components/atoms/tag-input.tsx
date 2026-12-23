@@ -90,6 +90,8 @@ export function TagInput({ disabled, value, onChange, placeholder = "Add a tag",
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Enter and commas belong to the input method while it is composing.
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
       if (draft.trim()) commit([draft]);

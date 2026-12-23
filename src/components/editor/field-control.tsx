@@ -525,7 +525,11 @@ export function FieldControl(props: FieldControlProps) {
           required={field.required}
           value={String(value)}
         />
-        {suggestion ? <Button className="max-w-full justify-self-start break-all" onClick={() => onUpdateValue(field.key, suggestion)} variant="ghost">Use “{suggestion}”</Button> : null}
+        {suggestion ? <Button className="max-w-full justify-self-start break-all" onClick={(event) => {
+          // The button goes away with the problem: keep focus on the field.
+          event.currentTarget.parentElement?.querySelector("input")?.focus();
+          onUpdateValue(field.key, suggestion);
+        }} variant="ghost">Use “{suggestion}”</Button> : null}
         {slugFromTitle && String(value) !== "" ? <p className="m-0 text-ui text-cms-subtle">Generated from the title — edit to override.</p> : null}
         {lockedByReferences ? <p className="m-0 text-ui text-cms-subtle" id={referenceUsesId}>This slug is in use. Manage its references in Relations below.</p> : null}
         {liveSlugChanged && !articleAliases && props.collectionId && field.key === "slug" && slugField.urlPrefix && !lockedByReferences ? (
