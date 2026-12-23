@@ -50,6 +50,13 @@ describe("CSV import preview", () => {
     ]);
   });
 
+  it("reads a number as a spreadsheet shows it, and refuses one it would have to guess at", () => {
+    const table = parseCsv('title,count\nA,"1,299.50"\nB,"$1,299"\nC,"12,5"\nD,1.10\nE,12 apples\n');
+    const preview = previewImport(table, collection, autoMapColumns(table.headers, collection));
+    assert.deepEqual(preview.issues.map(({ row, field }) => ({ row, field })), [{ row: 6, field: "Count" }]);
+    assert.deepEqual(preview.rows.slice(0, 4).map((row) => Number(row.count)), [1299.5, 1299, 12.5, 1.1]);
+  });
+
   it("allows incomplete unpublished drafts but reports which rows need content", () => {
     const table = parseCsv("title\nA new article");
     const preview = previewImport(table, collection, autoMapColumns(table.headers, collection));

@@ -174,15 +174,6 @@ function formatJsonDisplay(value: CmsRecordValue): string {
   }
 }
 
-function toNumberValue(value: CmsRecordValue): number | null {
-  if (value === "" || value === null || value === undefined) {
-    return null;
-  }
-
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? null : parsed;
-}
-
 export function FieldControl(props: FieldControlProps) {
   const { error, field, fields, liveValue, onAssetUpload, onGalleryUpload, onGalleryItemUpload, onUpdateValue, readOnly, recordId, references, slugFromTitle, uploadingField, value: storedValue } = props;
   const value = storedValue ?? "";
@@ -478,7 +469,7 @@ export function FieldControl(props: FieldControlProps) {
 
   if (field.type === "number") {
     let problem = error;
-    if (field.commerce && !problem) {
+    if (!problem) {
       try {
         validateFieldValue(field, storedValue, false);
       } catch (reason) {
@@ -487,7 +478,7 @@ export function FieldControl(props: FieldControlProps) {
     }
     return (
       <FormField error={problem} description={props.inventoryHelp ?? field.helpText} label={label} required={field.required}>
-        <NumberInput onValueChange={(next) => onUpdateValue(field.key, next)} required={field.required} value={toNumberValue(value)} />
+        <NumberInput onValueChange={(next) => onUpdateValue(field.key, next)} required={field.required} value={typeof value === "number" ? value : String(value)} />
       </FormField>
     );
   }
