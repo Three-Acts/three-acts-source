@@ -182,7 +182,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
   useEffect(() => () => onDirtyChangeRef.current(false), []);
 
   useEffect(() => {
-    if (!isDirty) {
+    if (!isDirty && uploadingField === null) {
       return;
     }
 
@@ -193,7 +193,7 @@ export function useSettingsRecord({ collection, onDirtyChange, onSaved }: UseSet
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty]);
+  }, [isDirty, uploadingField]);
 
   /** Replaces both the draft and the saved snapshot (fresh load, create, or reload). */
   const load = useCallback((record: CmsRecord | null) => {

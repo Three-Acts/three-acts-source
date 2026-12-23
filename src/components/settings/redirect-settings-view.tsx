@@ -130,11 +130,11 @@ export function CollectionSettingsView({ collection, downloadName, initialRecord
   }, [isDirty, onDirtyChange]);
 
   useEffect(() => {
-    if (!isDirty) return;
+    if (!isDirty && uploadingField === null) return;
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [isDirty]);
+  }, [isDirty, uploadingField]);
 
   function reportError(cause: unknown) {
     setError(describeCmsError(cause));

@@ -139,11 +139,14 @@ export function docToBlocks(doc: JSONContent): ArticleBodyBlock[] {
 /**
  * The format renumbers every list from 1, so a numbered run that starts at
  * another number ("2024. The year…") would lose it on the next save. Such a
- * run is read as text instead.
+ * run is read as text instead, unless it carries on from an earlier list
+ * (steps with details between them), which stays a list.
  */
 function keepNumbers(body: string): string {
   let run: { list: boolean; last: number } | null = null;
   let gap = false;
+  /** The numbers earlier lists in this body have reached. */
+  const reached = new Set<number>();
   const lines: string[] = [];
   for (const line of body.split("\n")) {
     const match = /^\s*(\d{1,9})\. /.exec(line);
@@ -155,13 +158,14 @@ function keepNumbers(body: string): string {
     }
     const number = Number(match[1]);
     // A blank line ends a list; a number that carries straight on belongs to the same run.
-    if (!run || (gap && number !== run.last + 1)) run = { list: number === 1, last: number };
+    if (!run || (gap && number !== run.last + 1)) run = { list: number === 1 || reached.has(number - 1), last: number };
     else {
       // Spaced-out items are one list, or each would be numbered 1 again.
       if (gap && run.list) while (!lines[lines.length - 1].trim()) lines.pop();
       run.last = number;
     }
     gap = false;
+    if (run.list) reached.add(number);
     lines.push(run.list ? line : line.replace(". ", "\\. "));
   }
   return lines.join("\n");

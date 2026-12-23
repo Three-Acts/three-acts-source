@@ -57,6 +57,8 @@ const defaultSuite = [
   "unpublish.js",
   "field-reset.js",
   "editing-paste-slug-csv.js",
+  "editing-paste-property.js",
+  "editing-guards.js",
   "queue-navigation.js",
   "publication.js",
   "library-uploads.js",

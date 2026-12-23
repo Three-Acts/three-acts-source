@@ -1,3 +1,5 @@
+import { CmsError } from "../cms/types";
+
 export type ImageDimensions = { width: number; height: number };
 
 /**
@@ -54,6 +56,6 @@ export async function assertShowableImage(file: File): Promise<void> {
     async () => (await readViaElement(file)) !== null
   ));
   if (!decodes) {
-    throw new Error(`“${file.name}” can’t be shown as an image. This often happens with iPhone HEIC photos and renamed files. Save it as a JPEG or PNG and try again.`);
+    throw new CmsError("validation", `“${file.name}” can’t be shown as an image. This often happens with iPhone HEIC photos and renamed files. Save it as a JPEG or PNG and try again.`);
   }
 }

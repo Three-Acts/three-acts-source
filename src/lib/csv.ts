@@ -146,9 +146,9 @@ export function parseCsv(text: string): CsvTable {
 }
 
 /** Apostrophes already in front of such a character count too, so the import can't mistake them for the guard. */
-const NEEDS_GUARD = /^'*[=+\-@\t\r]/;
+const NEEDS_GUARD = /^'*[=+\-@\t\r\n]/;
 /** Exactly what the export guards: one apostrophe comes off again on import. */
-const GUARDED = /^'(?='*[=+\-@\t\r])/;
+const GUARDED = /^'(?='*[=+\-@\t\r\n])/;
 
 export function escapeCsvCell(value: unknown): string {
   if (typeof value === "number") {
