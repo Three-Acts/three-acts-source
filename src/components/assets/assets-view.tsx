@@ -32,6 +32,7 @@ import {
   type AssetKind,
   type AssetSort
 } from "./asset-files";
+import { copyText } from "../../lib/copy-text";
 import { AssetUsage, type OpenAssetUse } from "./asset-usage";
 import { describeUses } from "./asset-uses";
 import { PrivateAssetsView } from "./private-assets-view";
@@ -374,7 +375,7 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
         <ul aria-label={title} className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 p-4">
           {selected ? null : shownPending.map((item) => <PendingCard item={item} key={item.key} />)}
           {shown.map((asset) => (
-            <li className="group/asset relative" key={asset.id}>
+            <li className="group/asset relative" data-asset-id={asset.id} key={asset.id}>
               <AssetCard
                 asset={asset}
                 current={!selected && asset.id === openId}
@@ -480,7 +481,11 @@ export function AssetsView({ collection, initialRecordId, onOpenRecord }: { coll
           asset={open}
           edit={changes.get(open.id)}
           key={open.id}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            const tile = document.querySelector<HTMLElement>(`[data-asset-id="${CSS.escape(open.id)}"] button`);
+            setOpenId(null);
+            requestAnimationFrame(() => tile?.focus());
+          }}
           onDelete={() => setDeleting([open])}
           onDiscard={() => void discard(open.id)}
           onOpenRecord={onOpenRecord}
@@ -655,8 +660,10 @@ function AssetDetails({ asset, onOpenRecord, edit, removing, onClose, onDelete, 
               <BareIconButton
                 aria-label="Copy link"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(new URL(asset.url, window.location.href).toString())
-                    .then(() => toast.push({ tone: "success", title: "Link copied", duration: 2500 }));
+                  const link = new URL(asset.url, window.location.href).toString();
+                  void copyText(link).then((copied) => toast.push(copied
+                    ? { tone: "success", title: "Link copied", duration: 2500 }
+                    : { tone: "error", title: "Couldn’t copy the link", description: "Open the file in a new tab and copy its address." }));
                 }}
               >
                 <CopyIcon aria-hidden="true" size={13} />
