@@ -73,11 +73,13 @@ function toCmsError(error: unknown): CmsError {
     if (error.kind === "api") {
       // Keep the envelope's `details` (e.g. `{ field }` on a validation error).
       const { details } = error;
-      return new CmsError(toCmsErrorCode(error.code), error.message, details === undefined ? { status: error.status } : { status: error.status, details });
+      const mapped = new CmsError(toCmsErrorCode(error.code), error.message, details === undefined ? { status: error.status } : { status: error.status, details });
+      // The wording is chosen from how the request failed (describeCmsError).
+      return Object.assign(mapped, { cause: error });
     }
 
     // network / timeout / unreadable: the API never gave us a usable answer.
-    return new CmsError("unavailable", error.message, { status: error.status });
+    return Object.assign(new CmsError("unavailable", error.message, { status: error.status }), { cause: error });
   }
 
   return new CmsError("unknown", error instanceof Error ? error.message : "API request failed.");

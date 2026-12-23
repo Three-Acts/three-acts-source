@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiRequestError } from "@three-acts/sdk";
 import type { ApiFetch } from "@three-acts/sdk/auth";
-import { describeCmsError } from "../src/cms/errors.ts";
+import { canRetry, describeAccountError, describeCmsError, describeUploadError } from "../src/cms/errors.ts";
 import { createRestCmsBackend } from "../src/cms/rest-backend.ts";
 import { CmsError } from "../src/cms/types.ts";
 
@@ -47,4 +47,51 @@ test("a setting a site's database can't hold yet is explained in the API's words
     await assert.rejects(data.saveRecord(collection, record), (error) => describeCmsError(error) === message, collection);
     await assert.rejects(data.createRecord(collection, {}), (error) => describeCmsError(error) === message, `the first ${collection}`);
   }
+});
+
+/** What the person is told when a REST call fails this way. */
+async function failure(error: ApiRequestError) {
+  const { data } = createRestCmsBackend({ apiFetch: () => Promise.reject(error) });
+  return data.listCollections().then(() => assert.fail("expected a failure"), (thrown: unknown) => thrown);
+}
+const api = (code: string, message: string, status: number) => new ApiRequestError("api", code, message, status);
+const offline = () => new ApiRequestError("network", "network_error", "Failed to fetch");
+const crashed = () => new ApiRequestError("unreadable", "unreadable_response", "The API returned an unreadable response (500).", 500);
+const notConfigured = () => api("unavailable", "Cloudflare R2 is not configured. Set the account ID, bucket, and R2 credentials.", 503);
+
+test("a dropped connection is only claimed when the server never answered", async () => {
+  assert.equal(describeUploadError(await failure(offline())), "The connection dropped before it finished.");
+  for (const answered of [notConfigured(), crashed()]) {
+    const told = describeUploadError(await failure(answered));
+    assert.equal(told, "Uploads aren’t available right now. Try again later, or ask your developer to check file storage.");
+  }
+});
+
+test("technical text never reaches the person", async () => {
+  assert.equal(describeCmsError(await failure(offline())), "Couldn’t reach the server. Check your connection and try again.");
+  assert.equal(describeCmsError(await failure(crashed())), "Something went wrong on the server. Try again shortly.");
+  assert.equal(describeCmsError(await failure(notConfigured())), "This isn’t available right now. Try again shortly.");
+  assert.equal(describeCmsError(await failure(api("internal_server_error", "Unexpected API error.", 500))), "Something went wrong on the server. Try again shortly.");
+  assert.equal(describeCmsError(offline()), "Couldn’t reach the server. Check your connection and try again.");
+});
+
+test("an ended session asks to sign in again, and a refusal keeps the permission wording", async () => {
+  assert.equal(describeCmsError(await failure(api("unauthorized", "Sign in to continue.", 401))), "Your session ended. Sign in again, then try once more.");
+  assert.equal(describeCmsError(await failure(api("forbidden", "Editors cannot publish.", 403))), "You don't have permission to do that.");
+});
+
+test("Try again is offered only when the same request could succeed", async () => {
+  for (const refused of [api("validation", "File exceeds the 4 MiB upload limit.", 400), api("forbidden", "No.", 403)]) {
+    assert.equal(canRetry(await failure(refused)), false, refused.message);
+  }
+  assert.equal(canRetry(new CmsError("validation", "“a.png” is empty.")), false);
+  for (const passing of [offline(), crashed(), notConfigured(), api("unauthorized", "Sign in.", 401), api("rate_limited", "Slow down.", 429)]) {
+    assert.equal(canRetry(await failure(passing)), true, passing.message);
+  }
+});
+
+test("sign-in keeps the reason for a wrong password and hides transport text", () => {
+  assert.equal(describeAccountError(api("unauthorized", "Incorrect email or password.", 401)), "Incorrect email or password.");
+  assert.equal(describeAccountError(offline()), "Couldn’t reach the server. Check your connection and try again.");
+  assert.equal(describeAccountError(crashed()), "Sign-in isn’t working right now. Try again shortly.");
 });

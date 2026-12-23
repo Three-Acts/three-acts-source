@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { describeCmsError } from "../../cms/errors";
 import { DownloadIcon, FileIcon, TrashIcon, UploadIcon } from "@phosphor-icons/react";
 import { type PrivateAsset, type PrivateAssetPage } from "@three-acts/sdk/cms";
 import { type PrivateMediaClient, savePrivateDownload } from "../../cms/private-media-client";
@@ -26,7 +27,7 @@ export function PrivateAssetsView({ client }: { client: PrivateMediaClient }) {
   }
 
   function showProblem(error: unknown) {
-    setProblem(error instanceof Error ? error.message : "Could not open private files.");
+    setProblem(describeCmsError(error));
   }
 
   useEffect(() => {

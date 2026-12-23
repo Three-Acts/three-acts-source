@@ -3,6 +3,7 @@ import { Form } from "@base-ui/react/form";
 import { ApiRequestError } from "@three-acts/sdk";
 import { authApiPaths, sameSession } from "@three-acts/sdk/auth";
 import { sessionStore } from "../auth/session-store";
+import { describeAccountError } from "../cms/errors";
 import { WORKSPACES_PATH } from "../cms/workspace-paths";
 import { Button, FormField, Input } from "../components/atoms";
 import { apiFetch } from "../lib/api-client";
@@ -42,7 +43,7 @@ export function EditorPassword() {
       setToken(null);
     } catch (cause) {
       if (cause instanceof ApiRequestError && cause.code === "invalid_link") setToken(null);
-      else setError(cause instanceof Error ? cause.message : "Couldn’t save your password. Try again.");
+      else setError(describeAccountError(cause, "Saving your password"));
     } finally {
       setBusy(false);
     }
