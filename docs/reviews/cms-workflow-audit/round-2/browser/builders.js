@@ -58,6 +58,8 @@ async page => {
     const restore = page.getByRole('alertdialog', { name: /^Restore the site to / });
     check(/Unpublished changes are replaced \(each item’s version history keeps them\), and items added since are taken off the site\./.test(await restore.innerText()),
       'restoring says what happens to unpublished changes and newer items');
+    check(/Redirects go back too: ones added since are deleted\. Items deleted since come back\./.test(await restore.innerText()),
+      'restoring says that redirects are included, and that deleted items return');
     await page.screenshot({ path: `${env.out}/builders-restore.png` });
     await restore.getByRole('button', { name: 'Cancel', exact: true }).click();
     return { results };

@@ -192,7 +192,7 @@ export function PublishedVersions({ loadMembers, onRestored }: Props) {
       <ConfirmDialog
         confirmLabel="Restore"
         confirmVariant="primary"
-        description={`${asked?.event === "staging" ? "Your live site changes to this staging version." : "Your live site goes back to how it was then."} Unpublished changes are replaced (each item’s version history keeps them), and items added since are taken off the site. Today’s version stays in the list.`}
+        description={`${asked?.event === "staging" ? "Your live site changes to this staging version." : "Your live site goes back to how it was then."} Redirects go back too: ones added since are deleted. Items deleted since come back. Unpublished changes are replaced (each item’s version history keeps them), and items added since are taken off the site. Today’s version stays in the list.`}
         onConfirm={() => { if (asked) void restore(asked); }}
         onOpenChange={setAsking}
         open={asking}
