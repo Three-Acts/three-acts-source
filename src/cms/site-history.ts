@@ -1,60 +1,50 @@
 import type { ApiFetch } from "@three-acts/sdk/auth";
-import { collectionRegistry } from "@three-acts/authoring/cms";
-import type { CmsCollection, CmsRecord } from "./types";
-import { hasPublishWorkflow, isReadOnlyField } from "./types";
-import { versionChanges } from "./version-history";
+import type { CmsRecord } from "./types";
 
-/** What the live site held after one publish. */
-export type PublishedVersion = { revision: string; publishedAt: string; actor: string | null; itemCount: number };
+/** How a version was made. `automatic` is a publish Source started by itself. */
+export type PublishEvent = "production" | "staging" | "scheduled" | "automatic" | "restored";
+
+/** What the site held after one publish. */
+export type PublishedVersion = {
+  revision: string;
+  publishedAt: string;
+  actor: string | null;
+  event: PublishEvent;
+  /** When the version it was restored from was published. */
+  restoredFrom: string | null;
+  itemCount: number;
+};
 export type PublishedItem = { collection: string; id: string; values: CmsRecord["values"] };
 
 export type SiteHistory = {
+  /** Newest first. */
   versions: (offset: number, limit: number) => Promise<PublishedVersion[]>;
-  items: (revision: string, offset: number, limit: number) => Promise<PublishedItem[]>;
-  /** Restores one item as a draft. `expectedModifiedAt` is null for an item that has been deleted. */
-  restore: (revision: string, item: Pick<PublishedItem, "collection" | "id">, expectedModifiedAt: string | null) => Promise<CmsRecord>;
+  /** Puts the live site's content back. Refused when it was published again after `expectedRevision`. */
+  restore: (revision: string, expectedRevision: string | null) => Promise<Pick<PublishedVersion, "revision" | "publishedAt">>;
 };
 
 export function restSiteHistory(apiFetch: ApiFetch): SiteHistory {
-  const path = (query: Record<string, string | number>) =>
-    `/cms/history?${new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]))}` as const;
-  const read = <Result>(query: Record<string, string | number>) => apiFetch<Result>(path(query), { cache: "no-store" });
   return {
-    versions: async (offset, limit) => (await read<{ versions: PublishedVersion[] }>({ offset, limit })).versions,
-    items: async (revision, offset, limit) => (await read<{ records: PublishedItem[] }>({ revision, offset, limit })).records,
-    restore: (revision, { collection, id }, expectedModifiedAt) => apiFetch<CmsRecord>("/cms/history", {
+    versions: async (offset, limit) =>
+      (await apiFetch<{ versions: PublishedVersion[] }>(`/cms/history?offset=${offset}&limit=${limit}`, { cache: "no-store" })).versions,
+    restore: (revision, expectedRevision) => apiFetch("/cms/history", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ revision, collectionId: collection, recordId: id, confirm: true, expectedModifiedAt })
+      body: JSON.stringify({ revision, confirm: true, expectedRevision })
     })
   };
 }
 
 /**
- * The items that can be brought back, and how many can't because their
- * collection is gone. A version also holds redirects and files. The API never
- * restores those, so they aren't counted either way.
+ * The newest version that went to the live site, which a restore replaces. A
+ * run of staging publishes can push it past the versions already loaded.
  */
-export function restorableItems<Collection extends CmsCollection>(published: readonly PublishedItem[], collections: readonly Collection[]) {
-  const listed = new Map(collections.map((collection) => [collection.id, collection]));
-  const builtIn = new Map(collectionRegistry.map((collection) => [collection.id, collection]));
-  const items: { item: PublishedItem; collection: Collection }[] = [];
-  let skipped = 0;
-  for (const item of published) {
-    const collection = listed.get(item.collection);
-    const known = collection ?? builtIn.get(item.collection);
-    if (known && !hasPublishWorkflow(known)) continue;
-    if (collection) items.push({ item, collection });
-    else skipped += 1;
+export async function liveRevision(history: Pick<SiteHistory, "versions">, loaded: readonly PublishedVersion[], limit: number): Promise<string | null> {
+  let page = loaded;
+  for (let offset = loaded.length; ; offset += limit) {
+    const live = page.find(({ event }) => event !== "staging");
+    if (live) return live.revision;
+    page = await history.versions(offset, limit);
+    if (!page.length) return null;
   }
-  return { items, skipped };
-}
-
-export type ItemState = "deleted" | "changed" | "same";
-
-/** How an item differs now from when it was published. Counters the site keeps itself don't count. */
-export function itemState(collection: CmsCollection, item: PublishedItem, current: CmsRecord | undefined): ItemState {
-  if (!current) return "deleted";
-  const editable = { ...collection, fields: collection.fields.filter((field) => !isReadOnlyField(field)) };
-  return versionChanges(editable, current.values, item.values).length ? "changed" : "same";
 }

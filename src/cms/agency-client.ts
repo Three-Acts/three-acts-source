@@ -194,7 +194,7 @@ export function createRestAgencyClient(apiFetch: ApiFetch): AgencyClient {
     restoreSite: (key, siteSlug) => call("POST", `${site(key, siteSlug)}/restore`),
     siteConfig: (key, siteSlug, signal) => apiFetch<SiteConfig>(`/cms/agency/${site(key, siteSlug)}/config`, { method: "GET", signal }),
     updateSiteConfig: (key, siteSlug, patch) => call("PATCH", `${site(key, siteSlug)}/config`, patch),
-    // No response says where a site is hosted. Only shared sites have usage limits.
+    // Asked only of an API older than `available`, which measures shared sites alone.
     sharedSite: (key, siteSlug, signal) => apiFetch<unknown>(`/cms/agency/${site(key, siteSlug)}/usage`, { method: "GET", signal }).then(
       () => true,
       (error: unknown) => {

@@ -32,18 +32,6 @@ export function historyFailure(error: unknown, missing: string, fallback: string
   return { message: fallback };
 }
 
-/** Why an item couldn't be brought back from an earlier published version. */
-export function restoreFailure(error: unknown): ContentFailure {
-  switch (codeOf(error)) {
-    case "schema_changed": return { message: "This collection’s fields have changed since then, so the item can’t be restored as it was. Add it again by hand." };
-    case "conflict": return { stale: true, message: "Someone changed this item just now. Load the latest, then check it before restoring." };
-    case "not_found": return { stale: true, message: "This item is no longer in that version. Load the latest and try again." };
-    case "validation": return { message: error instanceof Error && error.message ? error.message : "This item can’t be saved as it was. Add it again by hand." };
-    case "forbidden": return { final: true, message: "You no longer have access to restore items. Ask an agency administrator." };
-    default: return { message: "The item couldn’t be restored. Check your connection and try again." };
-  }
-}
-
 /** What went wrong, for someone who has never seen an API. */
 export function contentFailure(error: unknown, fallback: string): ContentFailure {
   if (!(error instanceof ApiRequestError)) return { message: fallback };

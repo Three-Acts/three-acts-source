@@ -1,30 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
-import { notOnThisSite } from "../components/site-content/content-errors";
+import { useEffect, useState } from "react";
 import type { SiteUsage } from "../cms/site-forms";
 
-export type SiteUsageState = {
-  /** `unknown` until the first answer. `unavailable` when this person, site or API has no usage to show. */
-  state: "unknown" | "ready" | "failed" | "unavailable";
-  value?: SiteUsage;
-  reload: () => void;
-};
-
-/** What a site uses of its limits. Also tells whether the site keeps published versions: both belong to the shared database. */
-export function useSiteUsage(load: (() => Promise<SiteUsage>) | undefined): SiteUsageState {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ state: "unknown" | "ready" | "failed" | "unavailable"; value?: SiteUsage }>({ state: "unknown" });
+/** What a site holds. Without a `value` once it has loaded, the numbers couldn't be read. */
+export function useSiteUsage(load: (() => Promise<SiteUsage>) | undefined): { loading: boolean; value?: SiteUsage } {
+  const [usage, setUsage] = useState<{ loading: boolean; value?: SiteUsage }>({ loading: true });
   useEffect(() => {
     if (!load) return;
     let current = true;
     load().then(
-      (value) => { if (current) setResult({ state: "ready", value }); },
-      (error: unknown) => { if (current) setResult({ state: notOnThisSite(error) ? "unavailable" : "failed" }); }
+      (value) => { if (current) setUsage({ loading: false, value }); },
+      () => { if (current) setUsage({ loading: false }); }
     );
     return () => { current = false; };
-  }, [attempt, load]);
-  const reload = useCallback(() => {
-    setResult({ state: "unknown" });
-    setAttempt((count) => count + 1);
-  }, []);
-  return load ? { ...result, reload } : { state: "unavailable", reload };
+  }, [load]);
+  return usage;
 }

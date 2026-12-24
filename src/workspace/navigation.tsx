@@ -1,9 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../components/atoms";
+import { discardPageCopy } from "../lib/discard-copy";
 import { useWorkspace } from "./hooks";
 
-type PendingNavigation = { action: () => void; reason: "unsaved" | "not-saved" };
+type PendingNavigation = { action: () => void; reason: "settings" | "unsaved" | "not-saved" };
 
 export type NavigationGuard = {
   /**
@@ -22,7 +23,13 @@ const NavigationContext = createContext<NavigationGuard | null>(null);
 
 export function NavigationGuardProvider({ children }: { children: ReactNode }) {
   const { actions, store, views } = useWorkspace();
-  const [pending, setPending] = useState<PendingNavigation | null>(null);
+  // Kept after the dialog closes, so its wording doesn't change while it fades out.
+  const [pending, setPending] = useState<PendingNavigation>();
+  const [isAsking, setIsAsking] = useState(false);
+  const ask = useCallback((navigation: PendingNavigation) => {
+    setPending(navigation);
+    setIsAsking(true);
+  }, []);
   const [isSettingsDirty, setSettingsDirty] = useState(false);
 
   // Browser Back leaves the editor document. Protect settings drafts there
@@ -43,7 +50,7 @@ export function NavigationGuardProvider({ children }: { children: ReactNode }) {
     (action: () => void) => {
       const request = ++latestRequest.current;
       if (isSettingsDirty) {
-        setPending({ action, reason: "unsaved" });
+        ask({ action, reason: "settings" });
         return;
       }
       void (async () => {
@@ -59,41 +66,40 @@ export function NavigationGuardProvider({ children }: { children: ReactNode }) {
           const saved = await actions.session.flush();
           if (request !== latestRequest.current) return;
           if (saved) action();
-          else setPending({ action, reason: "not-saved" });
+          else ask({ action, reason: "not-saved" });
           return;
         }
         if (session.isDirty) {
-          setPending({ action, reason: "unsaved" });
+          ask({ action, reason: "unsaved" });
           return;
         }
         action();
       })();
     },
-    [actions, isSettingsDirty, store, views]
+    [actions, ask, isSettingsDirty, store, views]
   );
 
+  const copy = pending?.reason === "settings" ? discardPageCopy : {
+    title: pending?.reason === "not-saved" ? "Changes not saved" : "Discard unsaved changes?",
+    description: pending?.reason === "not-saved"
+      ? "Your latest edits could not be saved. Leave and discard them, or cancel to stay and retry."
+      : "You have unsaved changes. Discard them?",
+    confirmLabel: "Discard"
+  };
   const value = useMemo(() => ({ guard, setSettingsDirty, isSettingsDirty }), [guard, isSettingsDirty]);
 
   return (
     <NavigationContext.Provider value={value}>
       {children}
       <ConfirmDialog
-        confirmLabel="Discard"
-        description={
-          pending?.reason === "not-saved"
-            ? "Your latest edits could not be saved. Leave and discard them, or cancel to stay and retry."
-            : "You have unsaved changes. Discard them?"
-        }
+        {...copy}
         onConfirm={() => {
           actions.session.discard();
           setSettingsDirty(false);
           pending?.action();
         }}
-        onOpenChange={(open) => {
-          if (!open) setPending(null);
-        }}
-        open={pending !== null}
-        title={pending?.reason === "not-saved" ? "Changes not saved" : "Discard unsaved changes?"}
+        onOpenChange={setIsAsking}
+        open={isAsking}
       />
     </NavigationContext.Provider>
   );

@@ -38,11 +38,6 @@ export function archiveSiteCopy(name: string): string {
   return `Nobody can open ${name} in Source while it’s archived. The public website stays online with what was last published, but its forms and checkout stop working. Everything is kept, so you can restore it later.`;
 }
 
-/** Client admins only have pricing there. */
-export function siteConfigurationTitle(agencyAdmin: boolean): string {
-  return agencyAdmin ? "Shop and email" : "Shop pricing";
-}
-
 export function duplicateSiteCopy(name: string): string {
   return `Copies the setup of ${name}: collections, features, forms and settings. Form emails go to the same people. Content, media and website addresses aren’t copied.`;
 }

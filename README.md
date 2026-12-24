@@ -111,9 +111,21 @@ The server checks saved versions, editor access and the destination again when t
 
 The schedule action is available on configured dedicated databases. Shared CMS sites support immediate publication of selected items. To enable scheduling on a dedicated database, set up the [publishing worker and migrations](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/scheduled-publishing.md). The local mock simulates the worker while the tab stays open. Demo sites share sample records. Reloading clears mock changes, version history and schedules.
 
+### Restore the site
+
+**Settings → Published versions** lists every publish with its date, how it was made and who made it. Open an older row's **•••** menu and choose **Restore this version…** to put the whole live site back to it. The restore becomes the newest version, so the one it replaced stays in the list, and production rebuilds as it does after a publish. Restoring a staging version puts that content on the live site. Only content changes: products, orders, customers and form messages stay as they are, and items added since are unpublished, not deleted. Client and agency administrators can restore.
+
 ### Analytics and discovery
 
 In **Settings → Analytics & SEO**, pause analytics to retain the saved provider configuration while stopping collection. Visitors can accept, decline or withdraw consent. Manage AI search and training crawler requests separately in `robots.txt` and choose whether to publish `llms.txt`. These public files guide cooperating clients. Keep private content behind access controls. Save and publish site settings to update the website.
+
+**Show the live site in search engines** is on by default and the staging switch is off. An orange icon beside the live switch explains when the site is hidden, or will be after the next publish. To hide one page, turn on **Hide this page from search engines** in Pages.
+
+## Shop, emails and usage
+
+- **Settings → Shop** sets the currency, VAT, country and delivery fees. It appears on sites that sell, for client and agency administrators. A new site opens with defaults, which the first save stores. Payment providers are set up in each website.
+- **Settings → Emails** sets the name and address a site's emails come from. Only agency administrators see it. Leave every field empty to use the agency's sender.
+- **Settings → General** shows administrators how many items and form submissions the site holds, and the size of its content.
 
 ## Verify
 

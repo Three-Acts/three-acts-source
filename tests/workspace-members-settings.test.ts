@@ -33,6 +33,7 @@ describe("workspace tab routes", () => {
     assert.deepEqual(workspaceRoute("/workspaces/cedar-house/members"), { type: "workspace", workspaceSlug: "cedar-house", tab: "members" });
     assert.deepEqual(workspaceRoute("/workspaces/cedar-house/settings/"), { type: "workspace", workspaceSlug: "cedar-house", tab: "settings" });
     assert.equal(workspaceRoute("/workspaces/cedar-house/journal")?.type, "editor");
+    assert.equal(workspaceRoute("/workspaces/cedar-house/journal/configuration")?.type, "invalid", "a site’s settings live in its editor");
   });
 
   it("builds each tab's path", () => {

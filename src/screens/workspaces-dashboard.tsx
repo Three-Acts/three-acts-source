@@ -7,7 +7,7 @@ import { copyText } from "../lib/copy-text";
 import { siteThumbnail } from "../lib/site-thumbnail";
 import { SiteGroups } from "../components/dashboard/site-groups";
 import type { ClientSite, ClientWorkspace } from "../cms/resolve-backend";
-import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, siteConfigurationPath, workspacePath, workspaceTabPath, type WorkspaceTab } from "../cms/workspace-paths";
+import { SETTINGS_PATH, TEAM_PATH, WORKSPACES_PATH, workspacePath, workspaceTabPath, type WorkspaceTab } from "../cms/workspace-paths";
 import { Button, ConfirmDialog, SplitButton } from "../components/atoms";
 import { SiteFeaturesDialog } from "../components/dashboard/site-features-dialog";
 import {
@@ -39,7 +39,6 @@ import {
   hostingProblemTitle,
   linkClick,
   needsRetry,
-  siteConfigurationTitle,
   siteManagement,
   useActionToasts,
   useDialog,
@@ -55,7 +54,6 @@ import { WorkspaceSettingsTab } from "./workspace-settings-tab";
 
 // Settings uses the editor's field controls, so it loads with them rather than with the first screen.
 const AgencySettingsTab = lazy(() => import("./agency-settings-tab"));
-const SiteConfigurationTab = lazy(() => import("./site-configuration-tab"));
 
 /** A workspace as the dashboard shows it. Without the agency store only `open` is ever allowed. */
 export type DirectoryWorkspace = ClientWorkspace & { logoUrl?: string; memberCount?: number; capabilities: WorkspaceCapabilities & { editorAccess?: true; manageCollections?: boolean } };
@@ -79,8 +77,6 @@ type DashboardProps = {
   workspaceSlug?: string;
   /** Which of the workspace's pages is open: its sites, its members or its settings. */
   workspaceTab: WorkspaceTab;
-  /** The site whose shop and email settings are open. */
-  configuring?: string;
   /** Set on the agency's Team or Settings tab. */
   tab?: AgencyTab;
   navigate: Navigate;
@@ -114,7 +110,7 @@ function matches(query: string, ...terms: (string | undefined)[]): boolean {
 }
 
 /** The workspaces dashboard and, inside a client workspace, its sites. */
-export function WorkspacesDashboard({ agency, configuring, directory, navigate, notice, onLeaveGuard, onNoticeShown, onRetry, onSignOut, refreshFailed, tab, updateWorkspaces, user, workspaceSlug, workspaceTab }: DashboardProps) {
+export function WorkspacesDashboard({ agency, directory, navigate, notice, onLeaveGuard, onNoticeShown, onRetry, onSignOut, refreshFailed, tab, updateWorkspaces, user, workspaceSlug, workspaceTab }: DashboardProps) {
   const me = directory.me;
   const workspaces = useMemo(
     () => directory.status === "ready" ? [...directory.workspaces].sort((a, b) => byName.compare(a.name, b.name)) : [],
@@ -354,30 +350,6 @@ export function WorkspacesDashboard({ agency, configuring, directory, navigate, 
           : <SettingsSkeleton />}
       </>
     );
-  } else if (configuring) {
-    const site = workspace?.sites.find(({ slug }) => slug === configuring);
-    const title = siteConfigurationTitle(Boolean(workspace?.capabilities.delete));
-    const loadingPage = <><PageHeader kind="tab" mark={{ name: workspace?.name, src: workspace?.logoUrl }} title={workspace && title} /><SettingsSkeleton sections={[{ title: "Shop pricing", fields: ["w-140", "w-140", "w-140"] }]} /></>;
-    content = failed ? (
-      <>
-        <PageHeader kind="tab" title="Site settings" />
-        <EmptyState action={<Button onClick={onRetry}>Try again</Button>} description="Check your connection and try again. Nothing you’ve saved is affected." icon="warning-circle" title="These settings couldn’t load" />
-      </>
-    ) : !workspace || !site ? loadingPage : !canAddSiteHere ? (
-      <>
-        <PageHeader description={`${site.name} · ${workspace.name}`} kind="tab" mark={{ name: workspace.name, src: workspace.logoUrl }} title={title} />
-        <EmptyState action={<Button onClick={() => navigate(workspacePath(workspace.slug))}>Back to sites</Button>} description="Only workspace admins can see and change these settings. Ask one of them if something needs updating." icon="lock" title="You can’t open these settings" />
-      </>
-    ) : !can.manage ? (
-      <>
-        <PageHeader description={`${site.name} · ${workspace.name}`} kind="tab" mark={{ name: workspace.name, src: workspace.logoUrl }} title={title} />
-        <EmptyState action={<Button onClick={() => navigate(workspacePath(workspace.slug))}>Back to sites</Button>} description="Source needs an update before you can change these settings here. Ask your developer to update it." icon="lock" title="These settings aren’t available yet" />
-      </>
-    ) : (
-      <Suspense fallback={loadingPage}>
-        <SiteConfigurationTab agency={agency} key={`${workspace.key}/${site.slug}`} navigate={navigate} onLeaveGuard={onLeaveGuard} site={site} workspace={workspace} />
-      </Suspense>
-    );
   } else if (workspaceSlug && workspaceTab === "members") {
     content = workspace ? (
       <WorkspaceMembersTab
@@ -467,8 +439,6 @@ export function WorkspacesDashboard({ agency, configuring, directory, navigate, 
             onFeatures={site => featureDialog.show({ workspaceKey: workspace.key, site })}
             onMove={async (site, projectKey) => replace(await agency.moveSite(workspace.key, site.slug, projectKey))}
             onArchive={can.manage ? archiveDialog.show : undefined}
-            configureLabel={siteConfigurationTitle(workspace.capabilities.delete)}
-            onConfigure={can.manage ? (site) => navigate(siteConfigurationPath(workspace.slug, site.slug)) : undefined}
             onDuplicate={can.duplicate ? duplicateDialog.show : undefined}
             onRenameSite={can.manage ? renameSiteDialog.show : undefined}
             onRename={renameProject.show}
