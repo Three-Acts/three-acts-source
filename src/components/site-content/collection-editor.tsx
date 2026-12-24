@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCmsBackend, type SiteAdministration } from "../../cms/backend-context";
-import { MAX_FIELDS, type SchemaCollection } from "../../cms/site-schema";
+import type { SchemaCollection } from "../../cms/site-schema";
 import type { CmsRecord } from "../../cms/types";
 import { useSiteContent } from "../../hooks/use-site-content";
 import { canBecome, fieldValues, type FieldDraft } from "../../lib/field-drafts";
@@ -147,7 +147,6 @@ export default function CollectionEditor({ content, id, onClose, onFieldsChanged
             ) : null}
             fields={draft.fields}
             keepsChoices
-            max={MAX_FIELDS}
             noun="field"
             onChange={(fields) => change({ fields })}
             onDelete={(field) => field.key ? setDeleting({ ...field, label: savedField(field.key)?.label ?? field.label }) : change({ fields: draft.fields.filter(({ uid }) => uid !== field.uid) })}

@@ -31,11 +31,8 @@ export type SiteSchema = { version: number; collections: SchemaCollection[] };
 export type SchemaRemovalTarget = { collectionId: string } & ({ kind: "collection" } | { kind: "field"; fieldKey: string });
 export type SchemaRemoval = SchemaRemovalTarget & { expectedVersion: number };
 
-export const MAX_COLLECTIONS = 16;
-export const MAX_FIELDS = 24;
 export const MAX_HELP = 160;
 const MAX_ID = 39;
-const MAX_BYTES = 65_536;
 
 const reservedKeys = new Set(["id", "publishStatus", "createdAt", "modifiedAt", "liveValues", "title", "slug", "prototype"]);
 const reservedColumns = new Set(["tableoid", "xmin", "cmin", "xmax", "cmax", "ctid"]);
@@ -122,7 +119,7 @@ function fieldProblems(place: string, field: SchemaField, old: SchemaField | und
  * built-in collections.
  */
 export function schemaProblems(collections: readonly SchemaCollection[], saved: readonly SchemaCollection[] = [], taken: readonly string[] = []): SchemaProblems {
-  let problems: SchemaProblems = {};
+  const problems: SchemaProblems = {};
   const ids = new Set(collections.map(({ id }) => id));
   const before = new Map(saved.map((collection) => [collection.id, collection]));
   const renamed = ({ id, label }: SchemaCollection) => isRenamed(label, before.get(id));
@@ -138,7 +135,8 @@ export function schemaProblems(collections: readonly SchemaCollection[], saved: 
       const place = `${id}.${field.key}`;
       const name = (renamedField(field) ? labelProblem(field.label, "Give the field a name.") : undefined) ??
         (repeatedFields.has(field) ? "Another field in this collection has this name." : undefined);
-      problems = { ...problems, ...(name ? { [place]: name } : {}), ...fieldProblems(place, field, savedFields.get(field.key), ids) };
+      if (name) problems[place] = name;
+      Object.assign(problems, fieldProblems(place, field, savedFields.get(field.key), ids));
     }
   }
   return problems;
@@ -165,12 +163,9 @@ export function valueChecks(previous: readonly SchemaCollection[], next: readonl
 
 /** The API's rules for a saved change, for the mock. Returns the refusal, or undefined. */
 export function schemaChangeProblem(previous: readonly SchemaCollection[], next: readonly SchemaCollection[]): string | undefined {
-  if (next.length > MAX_COLLECTIONS) return `Use up to ${MAX_COLLECTIONS} collections.`;
-  if (new TextEncoder().encode(JSON.stringify(next)).length > MAX_BYTES) return "Supply up to 64 KiB of collection definitions.";
   if (new Set(next.map(({ id }) => id)).size !== next.length) return "Two collections have the same ID.";
   for (const { id, fields } of next) {
     if (id.length > MAX_ID || !/^custom-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id) || collectionRegistry.some((item) => item.id === id)) return `${id} isn’t a valid collection ID.`;
-    if (fields.length > MAX_FIELDS) return `Use up to ${MAX_FIELDS} fields in a collection.`;
     const columns = fields.map(({ key }) => toSnakeCase(key));
     if (fields.some(({ key }) => !isFieldKey(key)) || new Set(columns).size !== columns.length) return `${id} has a field key that can’t be used.`;
   }
