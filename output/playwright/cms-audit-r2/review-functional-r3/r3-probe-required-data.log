@@ -1,6 +1,0 @@
-OK r3-probe-required-data.js (5.4s)
-NOTE discount create: ok=true  type=percentage
-NOTE discount code with Code cleared + ⌘S: stored code ""; UI ["Saved"]; Code aria-invalid null
-FAIL a required Code cannot be saved empty
-NOTE redirect PUT with an empty required Target URL: ok=true ; stored ""
-FAIL a redirect cannot be saved with an empty required Target URL

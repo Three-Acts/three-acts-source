@@ -1,5 +1,0 @@
-# Loop 2 (UX-01/02/04 keyboard paths): round-2/browser/focus.js — REST dev CMS 5194 / API 5195. Run 2026-11-07 ~02:10 SAST.
-# Two harness fixes before this run (Title focus asserted on the Title textbox itself; skip link checked with Shift+Tab from the
-# first top-bar control, because blur() keeps Chrome's sequential-focus starting point). Fixtures deleted.
-{"results":["PASS collection actions are Tab stops after Search (Select → Export view → Import → New Article)","PASS New Article puts focus in Title","PASS the slug is generated from the title (focus-fixture-1794003234958)","PASS the slug says it is generated","PASS Back to table focuses the row of the record just left","PASS opening a record from the table focuses its heading","PASS Skip to editor is the first Tab stop and visible on focus","PASS Skip to editor moves focus to the editor heading","PASS a refused queue keeps focus in the editor (Queue to publish)","PASS after Delete, focus is on a neighbouring row","PASS after queueing, focus moves to the replacement control (More publish options)","PASS after Move to draft, focus is on Queue to publish (Queue to publish)"]}
-RESULT: 12/12 PASS

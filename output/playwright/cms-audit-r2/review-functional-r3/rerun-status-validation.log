@@ -1,4 +1,0 @@
-THREW status-validation.js: Error: the edit was saved; the record was not queued
-    at check (eval at <anonymous> (file:///private/tmp/claude-501/-Users-Craig-Developer-Projects-three-acts/6d53cbf6-6cfd-499a-a1c8-8239b1f1adc0/scratchpad/qa-r3/run.mjs:14:26), <anonymous>:22:65)
-    at eval (eval at <anonymous> (file:///private/tmp/claude-501/-Users-Craig-Developer-Projects-three-acts/6d53cbf6-6cfd-499a-a1c8-8239b1f1adc0/scratchpad/qa-r3/run.mjs:14:26), <anonymous>:70:5)
-    at async file:///private/tmp/claude-501/-Users-Craig-Developer-Projects-three-acts/6d53cbf6-6cfd-499a-a1c8-8239b1f1adc0/scratchpad/qa-r3/run.mjs:21:17

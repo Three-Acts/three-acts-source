@@ -1,7 +1,0 @@
-OK final-reference-rename.js (8.5s)
-NOTE author slug after fixing a typo in the name: qa-final-rename-authr-1794007234763 → qa-final-rename-author-1794007234763
-FAIL the article still points at the author after a name typo fix (article author qa-final-rename-authr-1794007234763)
-NOTE articles table row after the rename: "QA final rename article 1794007234763 Unpublished qa-final-rename-authr-1794007234763 (missing reference) No Nov 7, 2026, 1:20 AM"
-NOTE live slug warning: "This is live at threeacts.dev/blog/category/qa-final-rename-cat-1794007234763. Publishing a new slug changes the live URL, and existing links to the old one will break. After publishing, add a redirect from the old path under Site → Redirects."
-FAIL the live-slug warning mentions the records that reference this slug
-NOTE article2 category after the live category slug change: qa-final-rename-cat-1794007234763

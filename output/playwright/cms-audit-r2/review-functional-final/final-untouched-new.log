@@ -1,6 +1,0 @@
-OK final-untouched-new.js (6.5s)
-PASS New → switch collection removes the untouched record
-NOTE New → browser reload: record GET 200; beforeunload prompts 0
-FAIL New → reload leaves no Untitled record
-NOTE New → close tab: record GET 200
-FAIL New → close tab leaves no Untitled record

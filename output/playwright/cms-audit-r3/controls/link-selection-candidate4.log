@@ -1,9 +1,0 @@
-file:///Users/Craig/Developer/Projects/three-acts/docs/reviews/cms-workflow-audit/round-3/browser/link-selection-regression.mjs:16
-  if (!condition) throw new Error(`${label}${evidence ? ` (${evidence})` : ""}`);
-                        ^
-
-Error: Regression setup collapses the DOM selection
-    at check (file:///Users/Craig/Developer/Projects/three-acts/docs/reviews/cms-workflow-audit/round-3/browser/link-selection-regression.mjs:16:25)
-    at file:///Users/Craig/Developer/Projects/three-acts/docs/reviews/cms-workflow-audit/round-3/browser/link-selection-regression.mjs:88:3
-
-Node.js v24.13.0

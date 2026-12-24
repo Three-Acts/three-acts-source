@@ -22,16 +22,16 @@ Source checkpoint: `/tmp/three-acts-cms-design-refinement-start.tgz`. Existing u
 
 | Check | Result and scope | Evidence |
 | --- | --- | --- |
-| Root tests | 579 passed, zero failed | [Unit log](../../../../output/playwright/cms-design-refinement/unit.log) |
-| Focused styles/reference/composition | 15 passed | [Focused log](../../../../output/playwright/cms-design-refinement/targeted-tests.log) |
-| CMS lint and final build | Passed; build includes TypeScript check | [Lint](../../../../output/playwright/cms-design-refinement/lint-final.log), [final build](../../../../output/playwright/cms-design-refinement/build-candidate3.log), [final media lint](../../../../output/playwright/cms-design-refinement/lint-media-final.log) |
-| Article workflow, candidate2 | 23 assertions passed: formatting/link safety, autosave, tags/reference/cover, reload, preview, validation, queue and public content | [Final browser log](../../../../output/playwright/cms-design-refinement/editor-final.log), [script](browser/article-workflow.js) |
-| Unavailable reference replacement, candidate2 | Pointer and keyboard both persist the selected author slug; four assertions passed | [Final browser log](../../../../output/playwright/cms-design-refinement/editor-final.log), [script](browser/reference-replace.js) |
-| Retry origin, candidate2 | Panel begins 8px below Retry; Escape restores Retry; ordinary Publish still opens normally; no application errors | [Final browser log](../../../../output/playwright/cms-design-refinement/editor-final.log), [script](browser/retry-origin.js) |
-| Publication options | 11 assertions passed: count inside, destination/queue detail, cancel safety, local promotion, failure and rebuild-only retry preserving new queued edits | [Publication log](../../../../output/playwright/cms-design-refinement/publication-verified.log), [script](browser/publication-options.js) |
-| Editor focus | 12 assertions passed on candidate1 | [Focus replay](../../../../output/playwright/cms-design-refinement/editor-verified.log) |
-| Media layout and gallery interaction | Seven focused checks passed on final dev source for square/portrait/landscape, alt/no-alt, narrow intrinsic ratios, and keyboard reorder | [Measured results](../../../../output/playwright/cms-design-refinement/media-final/media-layout-results.json), [script](browser/media-layout-regression.mjs) |
-| Candidate2 responsive interface replay | 1440/1920/390-touch/720: no horizontal overflow or application errors; Escape restores Publish focus and outside clicks dismiss the panel | [Measured review](../../../../output/playwright/cms-design-refinement/interface/final-review.json) |
+| Root tests | 579 passed, zero failed | [Unit log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/unit.log) |
+| Focused styles/reference/composition | 15 passed | [Focused log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/targeted-tests.log) |
+| CMS lint and final build | Passed; build includes TypeScript check | [Lint](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/lint-final.log), [final build](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/build-candidate3.log), [final media lint](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/lint-media-final.log) |
+| Article workflow, candidate2 | 23 assertions passed: formatting/link safety, autosave, tags/reference/cover, reload, preview, validation, queue and public content | [Final browser log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/editor-final.log), [script](browser/article-workflow.js) |
+| Unavailable reference replacement, candidate2 | Pointer and keyboard both persist the selected author slug; four assertions passed | [Final browser log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/editor-final.log), [script](browser/reference-replace.js) |
+| Retry origin, candidate2 | Panel begins 8px below Retry; Escape restores Retry; ordinary Publish still opens normally; no application errors | [Final browser log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/editor-final.log), [script](browser/retry-origin.js) |
+| Publication options | 11 assertions passed: count inside, destination/queue detail, cancel safety, local promotion, failure and rebuild-only retry preserving new queued edits | [Publication log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/publication-verified.log), [script](browser/publication-options.js) |
+| Editor focus | 12 assertions passed on candidate1 | [Focus replay](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/editor-verified.log) |
+| Media layout and gallery interaction | Seven focused checks passed on final dev source for square/portrait/landscape, alt/no-alt, narrow intrinsic ratios, and keyboard reorder | [Measured results](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/media-final/media-layout-results.json), [script](browser/media-layout-regression.mjs) |
+| Candidate2 responsive interface replay | 1440/1920/390-touch/720: no horizontal overflow or application errors; Escape restores Publish focus and outside clicks dismiss the panel | [Measured review](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/final-review.json) |
 
 Publication and focus integration used candidate1 (`index-DvURVJyA.js`). Candidate2 differs only by removal of duplicate accessible status text in reference choices; the affected reference workflows were replayed on candidate2. Candidate3 changes only the narrow media preview frame: it now preserves intrinsic aspect ratio within 160px bounds. The media matrix ran against the same final source on dev5204 because `/field-controls` is a development-only route; a production-build attempt timed out waiting for that unavailable screen and is retained in `media-final.log`. Independent review verifies the real record image on candidate3. Publication checks promoted only disposable local data; deployment returned a stubbed 503. Retry-origin used stubbed publication and deployment responses solely to establish the retry UI state.
 
@@ -47,12 +47,12 @@ Independent source and rendered interface reviews are recorded separately alongs
 
 ## Visual artifacts
 
-- [Full-width desktop editor](../../../../output/playwright/cms-design-refinement/interface/desktop1920-editor.jpg)
-- [Publish options and queued changes](../../../../output/playwright/cms-design-refinement/interface/desktop1920-publish.jpg)
-- [Reference options](../../../../output/playwright/cms-design-refinement/interface/desktop1920-references.jpg)
-- [Narrow Publish panel](../../../../output/playwright/cms-design-refinement/interface/mobile390-publish.jpg)
-- [Measured responsive review](../../../../output/playwright/cms-design-refinement/interface/final-review.json)
+- [Full-width desktop editor](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/desktop1920-editor.jpg)
+- [Publish options and queued changes](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/desktop1920-publish.jpg)
+- [Reference options](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/desktop1920-references.jpg)
+- [Narrow Publish panel](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/mobile390-publish.jpg)
+- [Measured responsive review](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/final-review.json)
 - [Independent source review](code-review.md)
 
-- [Final narrow media screenshot](../../../../output/playwright/cms-design-refinement/interface/mobile390-final-media.jpg)
+- [Final narrow media screenshot](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-design-refinement/interface/mobile390-final-media.jpg)
 - [Independent interface review](interface-review.md)

@@ -1,4 +1,0 @@
-# Code review F1/F2: round-2/browser/switch-integrity.js — REST dev CMS 5194 / API 5195. Run 2026-11-07 ~00:55 SAST.
-# First attempt timed out at login (cold Vite compile after the batch of edits); re-run below. Fixtures deleted.
-{"results":["PASS Duplicate created one copy","PASS the original kept the edit that was still inside the debounce","PASS the copy was made from the saved original","PASS leaving waits while the upload is in progress (no silent discard, no dialog)","PASS the finished upload was saved with the record before leaving ({\"src\":\"/api/uploads/cms-assets/articles/1794001676222-after-editor-390.png\",\"fi…)"]}
-RESULT: 5/5 PASS  (Duplicate clicked with dispatchEvent so focus does not move — the Safari/no-blur case the reviewer reproduced)

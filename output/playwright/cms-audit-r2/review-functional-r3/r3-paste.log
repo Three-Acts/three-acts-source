@@ -1,9 +1,0 @@
-OK r3-paste.js (7.4s)
-NOTE body after HTML paste: "Start.\n\n## Pasted H1\n\nRed under bad [good](https://example.com/ok) data\n\ncell\n\n### Deep heading\n\n- one\n\n- nested"
-PASS paste drops script, table, styles, underline, javascript: and data: links
-PASS paste keeps the safe link and maps H1/H4 to supported levels
-PASS pasted content lands after the existing text
-PASS a pasted image is refused visibly (Images can't go in the body — use the Cover image or Images field.)
-PASS the pasted image did not change the body
-NOTE preview: headings=<h3,<h4,<h5; link markup=<span class="cms-prose-link">good<span class="sr-only"> (link to https://example.com/ok)</span></span>
-PASS the Preview tab renders the headings and the link (with its target announced)

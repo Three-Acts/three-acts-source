@@ -1,9 +1,0 @@
-✔ malformed composed items render a recovery message instead of crashing the editor (13.3725ms)
-ℹ tests 1
-ℹ suites 0
-ℹ pass 1
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 1786.177167

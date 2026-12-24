@@ -23,8 +23,8 @@ Candidate1 and candidate3 had reproduced a Services reorder bug that replaced th
 
 - Repeatable workflow: [studio-cedar-house.js](/Users/Craig/Developer/Projects/three-acts/docs/reviews/composer-integration/browser/studio-cedar-house.js)
 - Run instructions and safety scope: [browser README](/Users/Craig/Developer/Projects/three-acts/docs/reviews/composer-integration/browser/README.md)
-- Passing candidate4 log: [studio-cedar-house-candidate4.log](/Users/Craig/Developer/Projects/three-acts/output/playwright/composer-integration/studio-cedar-house-candidate4.log)
-- Published fixture screenshot: [suite-cedar-house-published.png](/Users/Craig/Developer/Projects/three-acts/output/playwright/composer-integration/suite-cedar-house-published.png)
-- Earlier reproduced regression: [studio-cedar-house-candidate3.log](/Users/Craig/Developer/Projects/three-acts/output/playwright/composer-integration/studio-cedar-house-candidate3.log)
+- Passing candidate4 log: [studio-cedar-house-candidate4.log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/composer-integration/studio-cedar-house-candidate4.log)
+- Published fixture screenshot: [suite-cedar-house-published.png](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/composer-integration/suite-cedar-house-published.png)
+- Earlier reproduced regression: [studio-cedar-house-candidate3.log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/composer-integration/studio-cedar-house-candidate3.log)
 
 The portrait upload remains as a file in the isolated local API store because the API has no asset deletion route. The asset path is recorded in the passing log; the case-study records themselves were removed.

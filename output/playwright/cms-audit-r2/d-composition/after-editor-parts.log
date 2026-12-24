@@ -1,5 +1,0 @@
-# Code review F6/F8/F12: round-2/browser/editor-parts.js — REST dev CMS 5194 / API 5195. Run 2026-11-07 ~01:00 SAST.
-# Two harness fixes before this run: the search field's role is searchbox; a file field has its own "Delete" button, so the
-# footer check is scoped to the editor footer. The edited redirect rule's Notes were restored (verified by a second Save).
-{"results":["PASS toolbar offers Select","PASS toolbar offers Export view","PASS toolbar offers Import","PASS toolbar offers New redirect","PASS toolbar shows the title and search","PASS selection mode swaps in its own parts","PASS explicit Save is offered and disabled while clean","PASS footer parts render","PASS Discard asks for confirmation","PASS the dialog keeps its title through the close transition ([\"Discard unsaved changes?\"])","PASS explicit Save persisted through the local source","PASS no endless \"Loading record…\" after a failed fetch","PASS Retry loads the record"]}
-RESULT: 13/13 PASS

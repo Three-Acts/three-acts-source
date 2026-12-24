@@ -1,5 +1,0 @@
-# Phase 2: round-2/browser/publication.js — REST dev CMS 5194 / API 5195. Run 2026-11-06 ~23:13 SAST.
-# Deploy intercepted (503) — no deployment possible. Publish request rewritten to {collectionId:"article-categories"} so only the
-# fixture's collection was promoted (other agents' 9 queued records untouched). Fixture category deleted afterwards.
-{"results":["PASS queue includes the fixture (10 queued items)","PASS review lists the queued fixture","PASS Cancel leaves the queue unchanged","PASS publish promoted the queued fixture before the rebuild failed","PASS deploy request was stubbed (503), no real deployment","PASS retry dialog states its scope","PASS retry rebuild did not promote the new queue (10 queued items)","PASS requeued edit stays queued; live snapshot unchanged","PASS no application console errors"],"initialQueuedCount":10,"firstDeployResponse":503,"retryResponse":503}
-RESULT: 9/9 PASS

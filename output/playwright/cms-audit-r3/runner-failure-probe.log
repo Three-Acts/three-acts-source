@@ -1,6 +1,0 @@
-PASS setup
-FAIL deliberate runner failure-detection probe
-
-✖ runner-failure.js: 1 failed assertion(s)
-
-0/1 scripts passed — failed: runner-failure.js

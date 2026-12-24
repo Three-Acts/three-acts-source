@@ -1,8 +1,0 @@
-
-> three-acts@0.1.0 test:browser
-> node scripts/cms-browser-suite.mjs publication-options
-
-
-✖ publication-options.js: {"ok":false,"error":{"code":"internal_server_error","message":"Unexpected API error."}}
-
-0/1 scripts passed — failed: publication-options.js

@@ -1,6 +1,0 @@
-OK probe-filetype.js (6.3s)
-after +100ms: ["P.m-0 text-ui text-cms-danger role=presentation :: That file type isn't accepted here."]
-after +400ms: ["P.m-0 text-ui text-cms-danger role=presentation :: That file type isn't accepted here."]
-after +1000ms: ["P.m-0 text-ui text-cms-danger role=presentation :: That file type isn't accepted here."]
-after +2500ms: ["P.m-0 text-ui text-cms-danger role=presentation :: That file type isn't accepted here."]
-after drop: ["Saved"]

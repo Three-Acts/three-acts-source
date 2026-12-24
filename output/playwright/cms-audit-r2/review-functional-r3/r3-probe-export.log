@@ -1,5 +1,0 @@
-OK r3-probe-export.js (1.2s)
-articles 46; with ## and **: 1; with "- ": 0; any newline: 43
-sample body: "## Keyboard heading\n\nRead the [docs ](/docs)today and **bold**"
-buttons in selection mode: ["Export||false","Delete||false","Update items||false","Cancel||false"]
-download articles-20261107-0349.csv; ids present: true; bodies verbatim: true

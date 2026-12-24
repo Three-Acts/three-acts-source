@@ -1,8 +1,0 @@
-render-counts.js (MCP, isolated context, REST :5194) — final review N4/N5
-Before fixes: "5 body keystrokes re-render the toolbar 0 times (RichTextToolbar 5, ToolbarButton 60)" FAIL
-After N4, before N5: "an autosave landing re-renders 13 field slots (not every field)" FAIL
-After both:
-PASS 5 body keystrokes re-render the toolbar 0 times (RichTextToolbar 0, ToolbarButton 0)
-PASS an autosave landing re-renders 0 field slots (not every field)
-PASS the autosave stored the edit
-Fixture article deleted.

@@ -1,9 +1,0 @@
-
-> three-acts@0.1.0 test:browser
-> node scripts/cms-browser-suite.mjs status-validation
-
-
-✔ status-validation.js (10.0s)
-PASS banner states what did not happen and why,PASS save state keeps saying Saved (Saved),PASS banner does not promise an automatic retry,PASS the edit was saved; the record was not queued,PASS the field shows the reason inline,PASS the control is marked invalid for assistive tech,PASS Show field returns to the Write tab,PASS Show field focuses the Published at control (INPUT datetime-local, in view),PASS no automatic retry of the status change (1 queue attempt),PASS the banner can be dismissed,PASS a new refused attempt shows the banner and inline error again,PASS fixing the named field clears its inline error and the banner,PASS no refusal banner after a successful queue,PASS filled field + Queue to publish queues the record,PASS a duplicate slug promises no retry and offers no Retry,PASS the slug field shows the error inline and is marked invalid,PASS putting the saved slug back clears the stale error
-
-1/1 scripts passed

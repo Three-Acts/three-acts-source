@@ -1,8 +1,0 @@
-OK probe-required.js (3.2s)
-banner: "Can't queue to publish yet — 5 fields need attention: Excerpt, Body, Cover image, Author, Published at\nShow field"
-inline: ["Excerpt is required.","Body is required.","Cover image is required.","Published at is required."]
-aria-invalid: ["TEXTAREA#base-ui-_r_6t_ base-ui-_r_6u_ role=","INPUT#base-ui-_r_91_ base-ui-_r_92_ role="]
-author combobox aria-invalid=null describedby=base-ui-_r_8g_
-author description: "Choose the author shown in the article byline."
-Show field → focus TEXTAREA 
-after choosing author inline: ["Excerpt is required.","Body is required.","Cover image is required.","Published at is required."]

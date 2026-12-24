@@ -1,5 +1,0 @@
-
-> @three-acts/api@0.1.0 schema:migrate
-> tsx scripts/diff-schema.ts --write composer-examples
-
--- No schema changes.

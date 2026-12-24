@@ -12,12 +12,12 @@
 
 ## Evidence files
 
-- [desktop1440-case-study-top.jpg](/Users/Craig/Developer/Projects/three-acts/output/playwright/cms-interaction-refinement/interface/desktop1440-case-study-top.jpg)
-- [mobile390-case-study-top.jpg](/Users/Craig/Developer/Projects/three-acts/output/playwright/cms-interaction-refinement/interface/mobile390-case-study-top.jpg)
-- [mobile390-service-add.jpg](/Users/Craig/Developer/Projects/three-acts/output/playwright/cms-interaction-refinement/interface/mobile390-service-add.jpg)
-- [mobile390-composed-example.jpg](/Users/Craig/Developer/Projects/three-acts/output/playwright/cms-interaction-refinement/interface/mobile390-composed-example.jpg)
-- [desktop1440-relations.jpg](/Users/Craig/Developer/Projects/three-acts/output/playwright/cms-interaction-refinement/interface/desktop1440-relations.jpg)
-- Geometry and focus results: [summary.json](/Users/Craig/Developer/Projects/three-acts/output/playwright/cms-interaction-refinement/interface/summary.json)
+- [desktop1440-case-study-top.jpg](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/interface/desktop1440-case-study-top.jpg)
+- [mobile390-case-study-top.jpg](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/interface/mobile390-case-study-top.jpg)
+- [mobile390-service-add.jpg](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/interface/mobile390-service-add.jpg)
+- [mobile390-composed-example.jpg](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/interface/mobile390-composed-example.jpg)
+- [desktop1440-relations.jpg](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/interface/desktop1440-relations.jpg)
+- Geometry and focus results: [summary.json](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/interface/summary.json)
 
 ## Scope limit
 

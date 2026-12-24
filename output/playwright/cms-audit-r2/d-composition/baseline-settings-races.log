@@ -1,5 +1,0 @@
-# Baseline: round-2/browser/settings-races.js against the ORIGINAL built preview
-# CMS http://localhost:5186 / API http://localhost:5185 (file store /tmp/three-acts-cms-audit)
-# Run: 2026-11-06 ~22:11 SAST, isolated Playwright context, 1440x1000
-{"env":{"cms":"http://localhost:5186","api":"http://localhost:5185","tag":"baseline"},"results":["PASS late page A save preserves page B values","PASS late page A save preserves B dirty navigation guard","PASS concurrent local page update succeeds","PASS late page A reload cannot replace page B edits","PASS late page A reload keeps B dirty navigation guard"]}
-RESULT: 5/5 PASS

@@ -1,5 +1,0 @@
-# Phase 1 (composition refactor, autosave switched OFF): round-2/browser/settings-races.js
-# REST dev CMS http://localhost:5194 / API http://localhost:5195 (file store /tmp/three-acts-cms-r2)
-# Run: 2026-11-06 ~22:52 SAST, isolated Playwright context, 1440x1000
-{"env":{"cms":"http://localhost:5194","api":"http://localhost:5195","tag":"phase1"},"results":["PASS late page A save preserves page B values","PASS late page A save preserves B dirty navigation guard","PASS concurrent local page update succeeds","PASS late page A reload cannot replace page B edits","PASS late page A reload keeps B dirty navigation guard"]}
-RESULT: 5/5 PASS — identical to baseline-settings-races.log

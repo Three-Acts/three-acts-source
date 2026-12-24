@@ -1,6 +1,0 @@
-# Baseline: round-2/browser/async-races.js against the ORIGINAL built preview
-# CMS http://localhost:5186 (vite preview of apps/cms/dist built 2026-11-06 21:07)
-# API http://localhost:5185 (tsx dev-server, file store /tmp/three-acts-cms-audit)
-# Run: 2026-11-06 ~22:10 SAST, isolated Playwright context, 1440x1000
-{"env":{"cms":"http://localhost:5186","api":"http://localhost:5185","tag":"baseline"},"saveModel":"explicit","results":["PASS late A save preserves B values","PASS late A save preserves B dirty baseline and navigation guard","PASS publication refresh preserves in-flight typing","PASS publication refresh retains dirty guard","PASS late article creation leaves Authors collection active","PASS late create cannot install article draft in Authors editor"],"finalStatus":["Site rebuild not configuredContent is saved, but a site rebuild was not started. Isolated async review; no deployment requested.Retry site rebuild","8 records"]}
-RESULT: 6/6 PASS

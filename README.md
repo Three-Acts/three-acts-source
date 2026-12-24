@@ -188,6 +188,8 @@ npm run test:browser -- article-workflow
 
 The second command runs one matching script. The runner uses `CMS_URL` at `http://localhost:5194`, `API_URL` at `http://localhost:5195` and `MOCK_URL` at `http://localhost:5193` by default. Screenshots and failure frames go to `output/browser-suite/`.
 
+Keep Playwright captures in `output/playwright/` or `output/browser-suite/`. Git ignores both directories. For UI work, inspect the running app and take fresh screenshots. Evidence linked from older reviews shows the app at the time of that review.
+
 With the Web renderer connected to the disposable API, `npm run test:browser -- draft-preview` also checks the editor-to-website workflow, sandbox, toolbar layout and public isolation.
 
 CI runs the browser suite against the API commit in `platform-release.json`. The SDK release script records the commit that built Authoring as `apiRevision`. When Source needs a newer API than that release, add its commit as `testApiRevision`. The next release file replaces it. Set the Source repository variable `THREE_ACTS_API_REF` to override it, or use the workflow's manual `api_ref` input to verify another API candidate.

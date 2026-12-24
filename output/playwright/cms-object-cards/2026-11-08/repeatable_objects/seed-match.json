@@ -1,7 +1,0 @@
-{
-  "sourceSeedRecordId": "composer-example-nested-fields",
-  "storeRecordId": "composer-example-nested-fields",
-  "sourceResults": "[\"{\\\"id\\\":\\\"composer-example-result-a\\\",\\\"values\\\":{\\\"label\\\":\\\"Faster content updates\\\",\\\"value\\\":41,\\\"context\\\":\\\"Median time to update a campaign page after handover.\\\",\\\"verified\\\":true}}\",\"{\\\"id\\\":\\\"composer-example-result-b\\\",\\\"values\\\":{\\\"label\\\":\\\"More complete briefs\\\",\\\"value\\\":27,\\\"context\\\":\\\"Increase in briefs with every required detail on first review.\\\",\\\"verified\\\":false}}\"]",
-  "isolatedStoreResults": "[\"{\\\"id\\\":\\\"composer-example-result-a\\\",\\\"values\\\":{\\\"label\\\":\\\"Faster content updates\\\",\\\"value\\\":41,\\\"context\\\":\\\"Median time to update a campaign page after handover.\\\",\\\"verified\\\":true}}\",\"{\\\"id\\\":\\\"composer-example-result-b\\\",\\\"values\\\":{\\\"label\\\":\\\"More complete briefs\\\",\\\"value\\\":27,\\\"context\\\":\\\"Increase in briefs with every required detail on first review.\\\",\\\"verified\\\":false}}\"]",
-  "exactMatch": true
-}

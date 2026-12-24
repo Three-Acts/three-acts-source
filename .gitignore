@@ -14,8 +14,12 @@ coverage
 # Side-by-side API checkout used by CI.
 .integration-api/
 
-# Ephemeral browser automation sessions (curated evidence is in output/playwright).
+# Generated Playwright sessions, screenshots, traces and reports.
 .playwright-cli/
+test-results/
+playwright-report/
+blob-report/
+output/playwright/
 
 # Figma triad agent runtime (queues, logs, screenshots); curated evidence lives in
 # docs/design-system/triads and output/figma/triads.

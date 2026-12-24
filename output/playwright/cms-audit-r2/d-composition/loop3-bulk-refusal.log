@@ -1,7 +1,0 @@
-bulk-refusal.js (MCP browser_run_code_unsafe, isolated context) — CMS :5194, API :5195
-PASS the banner counts the refused items (Can't queue 2 of 3. Nothing was changed.)
-PASS it names both invalid records, not the valid one
-PASS each refused record says why
-PASS nothing was queued by the refused batch
-PASS "Queue the 1 other" queued only the valid record
-Fixtures (3 article-categories) deleted in finally. Screenshot: after-bulk-refusal.png

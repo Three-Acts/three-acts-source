@@ -1,4 +1,0 @@
-OK unpublish.js (2.8s)
-PASS fixture is on the public content API
-PASS canceled unpublish keeps public snapshot
-PASS confirmed unpublish removes the real public API record

@@ -1,8 +1,0 @@
-
-> three-acts@0.1.0 test:browser
-> node scripts/cms-browser-suite.mjs publication-options
-
-
-✖ publication-options.js: page.waitForResponse: Timeout 30000ms exceeded while waiting for event "response"
-
-0/1 scripts passed — failed: publication-options.js

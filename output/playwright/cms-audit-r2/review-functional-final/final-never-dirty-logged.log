@@ -1,6 +1,0 @@
-OK never-dirty-logged.js (48.7s)
-PASS articles: opened 41 records; 0 status/modified changes
-PASS faqs: opened 24 records; 0 status/modified changes
-PASS products: opened 43 records; 0 status/modified changes
-WRITES 0: 
-PASS no PUT/POST/PATCH/DELETE to /api/cms during the sweep

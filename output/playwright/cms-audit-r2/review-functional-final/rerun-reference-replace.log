@@ -1,5 +1,0 @@
-OK reference-replace.js (2.5s)
-PASS pointer: replacing an unavailable author stores the chosen author (maya-rosenberg)
-PASS pointer: the picker shows the chosen author
-PASS keyboard: replacing an unavailable author stores the chosen author (maya-rosenberg)
-PASS keyboard: the picker shows the chosen author

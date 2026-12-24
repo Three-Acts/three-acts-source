@@ -1,6 +1,0 @@
-OK probe-sitejson.js (5.8s)
-schema label count: 1
-value "{\"@context\": \"https://schema.org\", \"name\": \"No type\"}": aria-invalid=true saveDisabled=false msg=["JSON-LD object or array of objects (e.g. Organization, WebSite) merged into every page's structured data.","Schema markup needs an \"@type\", e.g. { \"@context\": \"https://schema.org\", \"@type\": \"Organization\" }."]
-  after Save + ⌘S: PUTs 0; stored schema changed=false; toasts=["Schema markup needs an \"@type\", e.g. { \"@context\": \"https://schema.org\", \"@type\": \"Organization\" }."]
-value "{\"@context\": ": aria-invalid=true saveDisabled=false msg=["JSON-LD object or array of objects (e.g. Organization, WebSite) merged into every page's structured data.","Schema markup is not valid JSON (Unexpected end of JSON input). Check for missing quotes, commas, or brackets."]
-  after Save + ⌘S: PUTs 0; stored schema changed=false; toasts=["Schema markup is not valid JSON (Unexpected end of JSON input). Check for missing quotes, commas, or brackets."]

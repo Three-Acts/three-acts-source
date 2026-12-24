@@ -12,13 +12,13 @@ Delivered 7 November 2026 following the user's feedback on repeated reference la
 
 | Check | Evidence |
 | --- | --- |
-| 595 automated tests passed | [Complete suite](../../../output/playwright/cms-interaction-refinement/tests-final.log) |
-| Corrupt composed data renders an inline warning instead of crashing | [Regression](../../../output/playwright/cms-interaction-refinement/recovery-test-final.log) |
-| Production CMS build and TypeScript check pass | [Final build](../../../output/playwright/cms-interaction-refinement/build-accepted-final.log) |
-| CMS lint and final changed-file lint pass | [CMS](../../../output/playwright/cms-interaction-refinement/lint-final.log), [final files](../../../output/playwright/cms-interaction-refinement/lint-accepted.log) |
-| Mouse, touch, Home/End, announcements, X, Add, duplicates, autosave, reload and cleanup pass | [Browser log](../../../output/playwright/composer-integration/studio-sortable-references-candidate2.log), [functional review](functional-review.md) |
+| 595 automated tests passed | [Complete suite](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/tests-final.log) |
+| Corrupt composed data renders an inline warning instead of crashing | [Regression](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/recovery-test-final.log) |
+| Production CMS build and TypeScript check pass | [Final build](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/build-accepted-final.log) |
+| CMS lint and final changed-file lint pass | [CMS](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/lint-final.log), [final files](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-interaction-refinement/lint-accepted.log) |
+| Mouse, touch, Home/End, announcements, X, Add, duplicates, autosave, reload and cleanup pass | [Browser log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/composer-integration/studio-sortable-references-candidate2.log), [functional review](functional-review.md) |
 | Desktop1440/mobile390 layout, Add focus, Relations placement, hidden empty Relations and composer examples pass | [Independent interface review](interface-review.md) |
-| Media button dimensions/style/focus consistency:8 checks passed | [Artifacts](../../../output/playwright/cms-audit-r3/media-buttons) |
+| Media button dimensions/style/focus consistency:8 checks passed | [Artifacts](https://github.com/Three-Acts/three-acts-source/tree/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/cms-audit-r3/media-buttons) |
 | Independent source review passes | [Code review](code-review.md) |
 
 Browser evidence used isolated file API5251 and a frozen CMS build at5252. Normal-layout visual evidence used the preceding build at5250; subsequent changes only protect malformed object keys and correct drag edge scrolling. Complete browser replay covers the final scrolling change. The unit suite precedes the last scrolling condition; the final build and browser replay cover that condition. User CMS remains at http://localhost:5204 with its existing file store.

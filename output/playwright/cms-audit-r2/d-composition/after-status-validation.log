@@ -1,8 +1,0 @@
-# P2 fix: round-2/browser/status-validation.js — REST dev CMS 5194 / API 5195. Run 2026-11-07 ~00:15 SAST, isolated context 1440x1000.
-# Repro: article with every required field except "Published at"; type, then Queue to publish immediately.
-# One earlier attempt failed in the script itself (focus predicate used closest('[data-invalid]'), which matches the focused
-# input; the app had focused the right control) — predicate fixed, re-run below. Fixture deleted in finally.
-{"results":["PASS banner states what did not happen and why","PASS save state keeps saying Saved (Saved)","PASS banner does not promise an automatic retry","PASS the edit was saved; the record was not queued","PASS the field shows the reason inline","PASS the control is marked invalid for assistive tech","PASS Show field returns to the Write tab","PASS Show field focuses the Published at control (INPUT datetime-local, in view)","PASS no automatic retry of the status change (1 queue attempt)","PASS the banner can be dismissed","PASS a new refused attempt shows the banner and inline error again","PASS inline error clears on edit; the banner stays until the next status action","PASS a successful queue clears the banner","PASS filled field + Queue to publish queues the record"]}
-RESULT: 14/14 PASS
-Screenshots: after-status-refused.png, after-status-show-field.png, after-status-queued.png
-# Re-run 2026-11-07 ~00:50 SAST after the code-review fixes (F1–F4, F6–F8, F10, F12): all PASS (autosave 29/29, publish-actions 22/22, status-validation 14/14, async-races 7/7, editor-layout 12/12).

@@ -1,9 +1,0 @@
-
-> three-acts@0.1.0 test:browser
-> node scripts/cms-browser-suite.mjs async-races
-
-
-✔ async-races.js (6.4s)
-PASS navigation waits for the in-flight A save instead of discarding it,PASS late A save preserves B values,PASS late A save preserves B dirty baseline (autosave flushes B, A keeps its own value),PASS publication refresh preserves in-flight typing,PASS publication refresh retains the edit (autosave persisted it),PASS late article creation leaves Authors collection active,PASS late create cannot install article draft in Authors editor
-
-1/1 scripts passed

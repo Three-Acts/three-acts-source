@@ -1,9 +1,0 @@
-
-> three-acts@0.1.0 test:browser
-> node scripts/cms-browser-suite.mjs editor-layout
-
-
-✔ editor-layout.js (7.0s)
-PASS every row's status has an accessible description (44/44),PASS the open record has aria-current,PASS titles readable: 41/44 shown in full within two lines (21 wrap) at 287px,PASS row accessible name stays the title (status is a description),PASS focusing a low field keeps the workspace in place ({"main":0,"html":0,"header":0}),PASS no horizontal scroll at 390px (390px),PASS publish actions reachable in the header at 390px,PASS save state visible at 390px,PASS publish menu opens inside the viewport,PASS reduced motion: editor transition is 1e-05s,PASS editor open motion is transform/opacity only, ≤200ms (opacity, translate 0.2s),PASS opening records wrote nothing (0)
-
-1/1 scripts passed

@@ -1,3 +1,0 @@
-Final wiring probes (MCP, isolated context, CMS :5194)
-PASS focusRecordId re-arms: Back to table from the same record twice focuses its row both times (ed45b07e-…)
-PASS page h1 renders 15px / 600 (text-title); records toolbar height identical with text-title vs text-ui-lg (h1 line box 20px, toolbar 53px both); settings shell header 49px (unchanged, 15px h1)

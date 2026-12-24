@@ -1,4 +1,0 @@
-# Phase 2: round-2/browser/unpublish.js — REST dev CMS 5194 / API 5195. Run 2026-11-06 ~23:14 SAST.
-# Fixture category created, queued and promoted with a collection-scoped API publish (article-categories had nothing else queued), then deleted.
-{"results":["PASS fixture is on the public content API","PASS canceled unpublish keeps public snapshot","PASS confirmed unpublish removes the real public API record"]}
-RESULT: 3/3 PASS

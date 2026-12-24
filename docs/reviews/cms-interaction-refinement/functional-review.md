@@ -25,8 +25,8 @@ A separate real drag edge case was found. Starting near the bottom edge could tr
 ## Evidence
 
 - Repeatable browser workflow: [studio-sortable-references.js](/Users/Craig/Developer/Projects/three-acts/docs/reviews/composer-integration/browser/studio-sortable-references.js)
-- Passing final-candidate2 log: [studio-sortable-references-candidate2.log](/Users/Craig/Developer/Projects/three-acts/output/playwright/composer-integration/studio-sortable-references-candidate2.log)
-- Reloaded editor screenshot: [suite-references-reloaded.png](/Users/Craig/Developer/Projects/three-acts/output/playwright/composer-integration/suite-references-reloaded.png)
+- Passing final-candidate2 log: [studio-sortable-references-candidate2.log](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/composer-integration/studio-sortable-references-candidate2.log)
+- Reloaded editor screenshot: [suite-references-reloaded.png](https://github.com/Three-Acts/three-acts-source/blob/aa11567c4295eaaca0eb812999ab782ccfdeea20/output/playwright/composer-integration/suite-references-reloaded.png)
 - Run instructions: [browser README](/Users/Craig/Developer/Projects/three-acts/docs/reviews/composer-integration/browser/README.md)
 
 The uploaded image from the earlier composer review remains only in its isolated temporary API store; this sortable review did not upload assets.
