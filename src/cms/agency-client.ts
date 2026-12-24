@@ -35,8 +35,13 @@ export type SettingsPatch = Partial<{ name: string; replyTo: string; teamDomains
 export type TeammatePatch = { role?: TeamRole; workspaceKeys?: string[] };
 export type WorkspacePatch = Partial<{ name: string; slug: string; logoUrl: string | null }>;
 export type AcceptInvitationInput = { name?: string; password: string };
-/** `available` is what the site can turn on. Older APIs leave it out, and so does the answer to a save. */
-export type SiteFeatureSettings = SavedFeatureSettings & { available?: SiteFeature[] };
+/** How many forms, products or customers use a capability, so it can't be switched off. For analytics, 1 when a provider is set. */
+export type SiteFeatureUse = Partial<Record<"forms" | "commerce" | "auth" | "analytics", number>>;
+/**
+ * `available` is what the site can turn on and `defaults` what the platform
+ * would. Older APIs leave these and `inUse` out, and so does the answer to a save.
+ */
+export type SiteFeatureSettings = SavedFeatureSettings & { available?: SiteFeature[]; defaults?: SiteFeature[]; inUse?: SiteFeatureUse };
 
 /**
  * People, roles, workspaces, projects and settings. The REST client calls
@@ -117,18 +122,24 @@ export function canArchiveSites(workspace: object): boolean {
   return "archivedSites" in workspace && Array.isArray(workspace.archivedSites);
 }
 
+/** A capability this version doesn't know yet can't be offered. */
+function knownFeatures(list: unknown): SiteFeature[] {
+  if (!Array.isArray(list)) throw new Error("Invalid capabilities.");
+  return SITE_FEATURES.filter((feature) => list.includes(feature));
+}
+
 function readSiteFeatureSettings(data: unknown): SiteFeatureSettings {
   try {
     if (!data || typeof data !== "object" || !("features" in data) || !("override" in data)) {
       throw new Error("Missing capability settings.");
     }
-    const available = "available" in data ? data.available : undefined;
-    if (available !== undefined && !Array.isArray(available)) throw new Error("Invalid available capabilities.");
+    const { available, defaults, inUse } = data as { available?: unknown; defaults?: unknown; inUse?: SiteFeatureUse };
     return {
       features: parseSiteFeatures(data.features),
       override: data.override === null ? null : parseSiteFeatures(data.override),
-      // A capability this version doesn't know yet can't be offered.
-      ...(available ? { available: SITE_FEATURES.filter((feature) => available.includes(feature)) } : {})
+      ...(available === undefined ? {} : { available: knownFeatures(available) }),
+      ...(defaults === undefined ? {} : { defaults: knownFeatures(defaults) }),
+      ...(inUse === undefined ? {} : { inUse })
     };
   } catch {
     throw new ApiRequestError("unreadable", "invalid_response", "The API returned invalid website capability settings.");
@@ -138,7 +149,7 @@ function readSiteFeatureSettings(data: unknown): SiteFeatureSettings {
 /** A site's capabilities with what it can turn on, worked out from its hosting when an older API doesn't say. */
 export async function loadSiteCapabilities(
   agency: Pick<AgencyClient, "siteFeatures" | "sharedSite">, key: string, siteSlug: string, signal?: AbortSignal
-): Promise<Required<SiteFeatureSettings>> {
+): Promise<SiteFeatureSettings & { available: SiteFeature[] }> {
   const settings = await agency.siteFeatures(key, siteSlug, signal);
   const available = settings.available ?? [...await agency.sharedSite(key, siteSlug, signal) ? SHARED_SITE_FEATURES : SITE_FEATURES];
   return { ...settings, available };

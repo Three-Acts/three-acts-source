@@ -83,14 +83,27 @@ test("a duplicate copies the setup without the address, for agency admins only",
 
 test("an archived site is listed for admins, keeps its address and comes back as it was", async () => {
   const before = await clientAdmin.workspace(key);
-  const archived = await clientAdmin.archiveSite(key, "journal") as typeof before & { archivedSites?: { slug: string; name: string }[] };
+  const archived = await clientAdmin.archiveSite(key, "journal");
   assert.ok(!archived.sites.some(({ slug }) => slug === "journal"));
-  assert.deepEqual(archived.archivedSites?.map(({ slug, name }) => ({ slug, name })), [{ slug: "journal", name: "Journal" }]);
+  const { archivedAt, ...entry } = archived.archivedSites![0];
+  assert.deepEqual(entry, { slug: "journal", name: "Journal", siteUrl: "https://journal.cedarhouse.example", archivedBy: "Hannah Reid" }, "newest first");
+  assert.ok(Date.now() - Date.parse(archivedAt) < 5000);
+  assert.equal(archived.archivedSites!.length, before.archivedSites!.length + 1);
   assert.ok(!("archivedSites" in await editor.workspace(key)));
   await assert.rejects(clientAdmin.createSite(key, { name: "Journal", slug: "journal" }), refused(409));
   const restored = await clientAdmin.restoreSite(key, "journal");
   assert.deepEqual(restored.sites.find(({ slug }) => slug === "journal"), before.sites.find(({ slug }) => slug === "journal"));
+  assert.deepEqual(restored.archivedSites, before.archivedSites);
   await assert.rejects(clientAdmin.restoreSite(key, "journal"), refused(404));
+});
+
+test("a paused setup says why it stopped, and a retry finishes it", async () => {
+  const wholesale = async (agency: typeof owner) => (await agency.workspace("northline-goods")).sites.find(({ slug }) => slug === "wholesale")?.hosting;
+  const hosting = await wholesale(owner);
+  assert.equal(hosting?.state, "failed");
+  assert.equal(hosting?.problem?.message, "GitHub refused the connection.");
+  const next = await owner.retrySetup!("northline-goods", "wholesale");
+  assert.equal(next.sites.find(({ slug }) => slug === "wholesale")?.hosting?.state, "ready");
 });
 
 test("editor access keeps a grant for an archived site only while it stays selected", async () => {
@@ -120,10 +133,10 @@ test("the copy says what duplicating leaves out and that archiving keeps the web
 });
 
 test("deleting a workspace counts its archived sites and says they can’t come back", async () => {
-  const workspace = await owner.workspace(key);
+  const workspace = { ...await owner.workspace(key), archivedSites: [] };
   const after = "The websites stop receiving content, forms and orders from the CMS; their databases and media stay with your hosting.";
   assert.equal(deleteWorkspaceCopy(workspace), `Cedar House and its 4 sites leave the CMS, and everyone in it loses access. ${after}`);
-  assert.equal(deleteWorkspaceCopy(await owner.archiveSite(key, "journal")),
+  assert.equal(deleteWorkspaceCopy({ ...workspace, sites: workspace.sites.slice(1), archivedSites: [{ slug: "journal", name: "Journal", archivedAt: "2026-12-01" }] }),
     `Cedar House, its 3 sites and 1 archived site leave the CMS, and everyone in it loses access. ${after} The archived site can’t be restored afterwards.`);
   const archived = { slug: "a", name: "A", archivedAt: "2026-12-01" };
   assert.equal(deleteWorkspaceCopy({ name: "Cedar House", sites: [], archivedSites: [archived, { ...archived, slug: "b" }] }),

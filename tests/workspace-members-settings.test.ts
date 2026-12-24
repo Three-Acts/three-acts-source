@@ -33,6 +33,11 @@ describe("workspace tab routes", () => {
     assert.deepEqual(workspaceRoute("/workspaces/cedar-house/members"), { type: "workspace", workspaceSlug: "cedar-house", tab: "members" });
     assert.deepEqual(workspaceRoute("/workspaces/cedar-house/settings/"), { type: "workspace", workspaceSlug: "cedar-house", tab: "settings" });
     assert.equal(workspaceRoute("/workspaces/cedar-house/journal")?.type, "editor");
+    const archived = workspaceTabPath("cedar-house", "archived");
+    assert.deepEqual(workspaceRoute(archived), { type: "workspace", workspaceSlug: "cedar-house", tab: "archived" });
+    assert.equal(workspaceRoute("/workspaces/cedar-house/archived").type, "editor", "a site may be called Archived");
+    assert.equal(workspaceRoute(`${archived}/journal`).type, "invalid");
+    assert.equal(workspaceRoute("/workspaces/cedar-house/-/other").type, "invalid");
   });
 
   it("builds each tab's path", () => {

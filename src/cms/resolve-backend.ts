@@ -33,8 +33,8 @@ export type ClientWorkspace = {
   slug: string;
   name: string;
   sites: ClientSite[];
-  /** Newest first. Only for people who can manage sites. */
-  archivedSites?: { slug: string; name: string; archivedAt: string }[];
+  /** Newest first. Only for people who can manage sites. `archivedBy` is a name; older APIs leave it and the address out. */
+  archivedSites?: { slug: string; name: string; siteUrl?: string; archivedAt: string; archivedBy?: string }[];
   /** Missing when the connected API predates project management. */
   projects?: WorkspaceView["projects"];
 };

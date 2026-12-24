@@ -1,13 +1,19 @@
-import type { ReactNode, Ref } from "react";
+import type { MouseEventHandler, ReactNode, Ref } from "react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
-import { Avatar, controlShadow, focusRing, Input, Skeleton, wellShadow } from "../atoms";
+import { Avatar, controlShadow, focusRing, iconButtonVariants, Input, Skeleton, wellShadow } from "../atoms";
 import { DashboardIcon } from "./dashboard-icon";
 
 export type DirectoryView = "grid" | "list";
 
+/** A link inside the dashboard. */
+type PageLink = { href: string; onOpen: MouseEventHandler<HTMLAnchorElement> };
+
 type PageHeaderProps = {
   /** Buttons, rightmost: create and invite on a directory, Invite on Team, Save on Settings. */
   actions?: ReactNode;
+  /** A page inside another one: the way back, left of the title. */
+  back?: PageLink & { label: string };
   /** Under the title: a tab's summary, or a workspace's counts (`WorkspaceCounts`). */
   description?: ReactNode;
   /**
@@ -30,12 +36,20 @@ type PageHeaderProps = {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** A client workspace's site and member counts, for a directory header's description. */
-export function WorkspaceCounts({ members, sites }: { members?: number; sites: number }) {
+/** How many sites are archived. */
+export function ArchivedCount({ count }: { count: number }) {
+  return <span className="flex items-center gap-1 text-cms-subtle"><DashboardIcon name="archive" />{count} archived</span>;
+}
+
+/** A client workspace's site and member counts, for a directory header's description. Archived sites link to their page. */
+export function WorkspaceCounts({ archived, members, sites }: { archived?: PageLink & { count: number }; members?: number; sites: number }) {
   return (
     <span className="flex items-center gap-3 text-cms-subtle">
       <span className="flex items-center gap-1"><DashboardIcon name="globe" />{plural(sites, "site", "sites")}</span>
       {members !== undefined ? <span className="flex items-center gap-1"><DashboardIcon name="users-three" />{plural(members, "member", "members")}</span> : null}
+      {archived?.count ? (
+        <a className={cn("rounded-cms-sm transition-colors hover:*:text-cms-text", focusRing)} href={archived.href} onClick={archived.onOpen}><ArchivedCount count={archived.count} /></a>
+      ) : null}
     </span>
   );
 }
@@ -45,11 +59,16 @@ export function WorkspaceCounts({ members, sites }: { members?: number; sites: n
  * directory, and each tab (Team, Members, Settings). Page-level, so no edge and
  * no bar padding.
  */
-export function PageHeader({ actions, description, kind, loading, mark, search, status, title, titleRef }: PageHeaderProps) {
+export function PageHeader({ actions, back, description, kind, loading, mark, search, status, title, titleRef }: PageHeaderProps) {
   const searchDisabled = loading || search?.disabled;
   return (
     <div className={cn("flex min-h-10 flex-wrap items-center justify-between gap-y-3", kind === "directory" ? "gap-x-6" : "gap-x-4")}>
       <div className="flex min-w-0 items-center gap-3">
+        {back ? (
+          <a aria-label={back.label} className={iconButtonVariants({ tone: "raised", size: "sm" })} href={back.href} onClick={back.onOpen}>
+            <ArrowLeftIcon aria-hidden="true" size={14} />
+          </a>
+        ) : null}
         {mark ? mark.name ? <Avatar name={mark.name} shape="workspace" size="lg" src={mark.src} /> : <Skeleton className="size-10 shrink-0 rounded-cms" /> : null}
         <div className="flex min-w-0 flex-col gap-0.5">
           {title ? <h1 className="m-0 truncate text-title font-semibold text-cms-text" ref={titleRef} tabIndex={-1}>{title}</h1> : <Skeleton className="my-1 h-3.5 w-40" />}

@@ -16,7 +16,7 @@ npm run dev
 
 The bootstrap verifies the SDK and generated authoring archives against `platform-release.json` before npm reads them. Sign in to GitHub CLI with read access to the SDK, or set `THREE_ACTS_RELEASE_DIR` to a locally staged SDK release directory. Automated builds can use a repository-specific SDK read credential. Fork pull requests cannot access private release credentials or artifacts. [SDK releases and upgrade process](https://github.com/Three-Acts/three-acts-sdk)
 
-Open [Source locally](http://localhost:5174). Mock mode starts by default with sample workspaces and content. Sign in as `cameron@studio.example` with any nonempty password to try the staff view, or `hannah@cedarhouse.example` to try a client administrator's view. Mock edits stay local to the browser tab.
+Open [Source locally](http://localhost:5174). Mock mode starts by default with sample workspaces and content. Sign in as `cameron@studio.example` with any nonempty password to try the staff view, or `hannah@cedarhouse.example` to try a client administrator's view. The sample includes archived sites in Cedar House and a paused site setup in Northline Goods. Mock edits stay local to the browser tab.
 
 ### Connect the API
 
@@ -29,7 +29,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Set `CMS_AUTH_MODE=open` in the API's local environment to try the single-site editor with any nonempty email and password. Local open sign-in is for disposable development data. To exercise multiple workspaces and agency roles, configure the API's agency store and users. Workspace admins can set optional features from the website card’s **Manage capabilities…** action. The API enforces the saved configuration and the website picks it up on rebuild. [Platform workspace guide](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/client-workspaces.md)
+Set `CMS_AUTH_MODE=open` in the API's local environment to try the single-site editor with any nonempty email and password. Local open sign-in is for disposable development data. To exercise multiple workspaces and agency roles, configure the API's agency store and users. Workspace admins can set optional features from the website card’s **Manage capabilities…** action. A feature the site still uses, such as forms it already has, can’t be switched off. The API enforces the saved configuration and the website picks it up on rebuild. [Platform workspace guide](https://github.com/Three-Acts/three-acts-api/blob/main/docs/cms/client-workspaces.md)
 
 In the Source checkout, copy its environment example and restart Source.
 
@@ -57,6 +57,10 @@ The Articles table loads 15 rows at a time. Search and status filters cover the 
 In the workspace overview, select **New site** or open the adjoining menu and choose **New project**. Drag a site card or list row into a project, or open its **••• → Move site** menu. To move a site out, choose **No project**. A project’s **•••** menu lets you rename it, create a site there, move an existing site in or delete the project. Deleting a project returns its sites to the workspace with their content and settings intact.
 
 Site managers can move sites within one workspace. The site keeps its address, CMS data and deployment settings. A site that supplies shared content or participates in a shared shop must be unlinked from that service before it can move. A site whose slug is already a registered project key can move between projects but cannot take that same key as a standalone site.
+
+**Archive site…** takes a site out of the workspace and keeps everything in it. Its public website stays online with what was last published, but its forms and checkout stop working. While a workspace has archived sites, **N archived** beside its site and member counts opens them. Restore one from its **•••** menu there.
+
+When a site’s setup stops partway, its card says **Setup paused** and the site can’t be opened. Agency staff select the card to see what went wrong and choose **Retry setup**.
 
 ## Preview a draft
 
