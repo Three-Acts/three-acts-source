@@ -12,7 +12,7 @@ import { searchWarning } from "../../lib/search-warning";
 import { isUnsaved, unsavedRecord } from "../../lib/unsaved-record";
 import { useSettingsRecord } from "../../hooks/use-settings-record";
 import { SettingsHeader } from "../editor/settings-header";
-import { ConfirmDialog, focusRing, NavItem, ScrollArea, Skeleton, StatusBadge, Tooltip } from "../atoms";
+import { Button, ConfirmDialog, focusRing, NavItem, ScrollArea, Skeleton, StatusBadge, Tooltip } from "../atoms";
 import { EditorSection, FieldControl } from "../editor";
 import { Fact, FactList } from "./fact-list";
 import * as SitePanel from "../site/site-panel";
@@ -25,6 +25,10 @@ import { PublishingSettings } from "./publishing-settings";
 import { RedirectSettingsView } from "./redirect-settings-view";
 import { SettingsLoadState, SettingsShell } from "./settings-shell";
 import { usageFacts } from "../../lib/usage";
+import { WebsiteMembers } from "./website-members";
+import { SiteActivity } from "./site-activity";
+import { LiveValues } from "./live-values";
+import { useSiteServices } from "../../hooks/use-site-services";
 import { useSiteUsage } from "../../hooks/use-site-usage";
 
 type FieldGroup = { title: string; keys: string[] };
@@ -87,7 +91,7 @@ export function SiteSettingsView({
   redirectCollection,
   sells
 }: Props) {
-  const { backend: { data }, capabilities, site } = useCmsConnection();
+  const { backend: { data, name }, apiFetch, capabilities, site, workspace } = useCmsConnection();
   const siteName = site?.name;
   const administration = useSiteAdministration();
   const usage = useSiteUsage(administration?.manageSite ? administration.content.usage : undefined);
@@ -118,7 +122,12 @@ export function SiteSettingsView({
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   const manageSite = administration?.manageSite ?? false;
+  const { services, failed, retry } = useSiteServices(manageSite && name === "rest" ? apiFetch : undefined);
+  const isService = activeSection === "members" || activeSection === "activity" || activeSection === "live";
   const available: Record<SettingsSection, boolean> = {
+    members: services?.members === true,
+    activity: services?.activity === true,
+    live: services?.live === true,
     general: true,
     publishing: true,
     analytics: true,
@@ -128,7 +137,8 @@ export function SiteSettingsView({
     emails: Boolean(administration && capabilities?.delete),
     history: manageSite
   };
-  const section = available[activeSection] ? activeSection : "general";
+  // Preserve direct links while the server checks which tools this site uses.
+  const section = available[activeSection] || (isService && !services) ? activeSection : "general";
   useEffect(() => showSection(section), [section]);
 
   // Read when a restore finishes, since someone may have started editing meanwhile.
@@ -160,6 +170,7 @@ export function SiteSettingsView({
 
   const layoutProps = {
     activeSection: section,
+    retryDiscovery: failed && !isService ? retry : undefined,
     available,
     onSectionChange: handleSectionChange,
     navigationGuard: (
@@ -202,6 +213,18 @@ export function SiteSettingsView({
     // The collection's summary refreshes after a save. Only another collection is another record.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, collection.id, data, initialRecordId, load]);
+
+  if (section === "members" || section === "activity" || section === "live") {
+    const title = SETTINGS_SECTIONS.find(item => item.id === section)!.label;
+    return (
+      <SiteSettingsLayout {...layoutProps}>
+        <SettingsShell key={JSON.stringify([workspace?.key, site?.slug, section])} title={title}>
+          {!services ? <SettingsLoadState failed={Boolean(failed)} name={title} onRetry={retry} />
+            : section === "members" ? <WebsiteMembers /> : section === "live" ? <LiveValues /> : <SiteActivity />}
+        </SettingsShell>
+      </SiteSettingsLayout>
+    );
+  }
 
   if (section === "redirects" && redirectCollection) {
     return (
@@ -449,12 +472,14 @@ function SiteSettingsLayout({
   available,
   children,
   navigationGuard,
+  retryDiscovery,
   onSectionChange
 }: {
   activeSection: SettingsSection;
   available: Record<SettingsSection, boolean>;
   children: ReactNode;
   navigationGuard: ReactNode;
+  retryDiscovery?: () => void;
   onSectionChange: (section: SettingsSection) => void;
 }) {
   return (
@@ -465,6 +490,12 @@ function SiteSettingsLayout({
             <NavItem active={activeSection === id} key={id} onSelect={() => onSectionChange(id)}>{label}</NavItem>
           ))}
         </SitePanel.List>
+        {retryDiscovery ? (
+          <SitePanel.Group>
+            <SitePanel.Message>Some settings couldn’t be loaded.</SitePanel.Message>
+            <Button onClick={retryDiscovery} variant="ghost">Try again</Button>
+          </SitePanel.Group>
+        ) : null}
       </SitePanel.Root>
       {children}
       {navigationGuard}

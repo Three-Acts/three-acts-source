@@ -131,6 +131,16 @@ In **Settings → Analytics & SEO**, pause analytics to retain the saved provide
 
 **Show the live site in search engines** is on by default and the staging switch is off. An orange icon beside the live switch explains when the site is hidden, or will be after the next publish. To hide one page, turn on **Hide this page from search engines** in Pages.
 
+## Website members, live values and activity
+
+On a connected site, administrators see the sections Three Acts has enabled under **Settings**.
+
+- In **Website members**, search for a person and choose **Manage** to assign available roles or suspend and restore membership. Invite new accounts from **People**. Removing a direct assignment still leaves access supplied by other roles or payments. Suspension blocks member access and leaves billing unchanged.
+- In **Live values**, use **Edit** to change an available field or total capacity. The next website request sees the saved value. If a reservation or another edit has changed it, reload and check the new figures first.
+- In **Website activity**, search or filter the latest 100 events. If an action fails, give Three Acts its label and time so they can investigate. Only Three Acts can change the underlying rules or retry a delivery.
+
+[Agency setup and rollout](https://github.com/Three-Acts/three-acts-api/blob/main/docs/client-workflows.md)
+
 ## Shop, emails and usage
 
 - **Settings → Shop** sets the currency, VAT, country and delivery fees. It appears on sites that sell, for client and agency administrators. A new site opens with defaults, which the first save stores. Payment providers are set up in each website.
