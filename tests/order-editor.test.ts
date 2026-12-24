@@ -75,12 +75,16 @@ test("verified refunds lock the returned amount and show remaining payment witho
   assert.equal(field("status", "refunded")?.readOnly, true);
 });
 
-test("only a test payment shows the test field, and customer totals say it’s left out", () => {
-  const testPayment = { key: "testPayment", type: "boolean", label: "Test payment", readOnly: true } as const;
-  const shown = (record: CmsRecord) => orderEditorFields("orders", [...fields, testPayment], undefined, undefined, false, isTestPayment("orders", record))
-    .findIndex(({ key }) => key === "testPayment");
-  assert.equal(shown(order({ testPayment: true })), 0, "it comes first");
-  assert.equal(shown(order()), -1);
+test("a test order leaves its payment to the section above, and customer totals say it’s left out", () => {
+  const payment: CmsField[] = [
+    { key: "testPayment", type: "boolean", label: "Test payment", readOnly: true }, { key: "paymentAttemptId", type: "text", label: "Payment attempt ID", readOnly: true }
+  ];
+  const shown = (record: CmsRecord) => orderEditorFields("orders", [...fields, ...payment], "paid", undefined, false, isTestPayment("orders", record));
+  const testOrder = shown(order({ testPayment: true }));
+  assert.ok(!testOrder.some(({ key }) => key === "testPayment" || key === "paymentAttemptId"));
+  assert.ok(testOrder.length > 0 && testOrder.every(({ editorSection }) => editorSection === "Order"));
+  const realOrder = shown(order()).map(({ key }) => key);
+  assert.ok(realOrder.includes("paymentAttemptId") && !realOrder.includes("testPayment"));
   assert.equal(isTestPayment("customers", order({ testPayment: true })), false);
   const [total] = orderEditorFields("customers", [{ key: "lifetimeValue", type: "number", label: "Lifetime value", helpText: "Sum of paid orders." }]);
   assert.equal(total.helpText, "Sum of paid orders. Test payments aren’t counted.");

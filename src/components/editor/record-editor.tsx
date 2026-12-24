@@ -10,9 +10,10 @@ import { VersionHistoryDialog } from "./version-history";
 import { formatDateTime } from "../../lib/format";
 import { inventoryGuidance } from "../../lib/product-inventory";
 import { canCreate, getRecordTitle, hasPublishWorkflow, isEditable } from "../../lib/records";
+import { formatCellMoney, selectOptionLabel } from "../../lib/table-values";
 import { UNSAVED_ID } from "../../lib/unsaved-record";
 import { canDeleteEditorRecord, isTestPayment, orderEditorFields, orderRefundSummary } from "../../lib/order-editor";
-import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
+import { BareIconButton, Button, ConfirmDialog, DetailList, DetailRow, focusRing, showsLiveMarker, StatusBadge, StatusPill, Tooltip, useToast, type ToastOptions } from "../atoms";
 import { WorkspaceContext } from "../../workspace/controller";
 import type { RecordSessionView } from "../../workspace/controller";
 import { useNavigationGuard, useOptionalNavigationGuard } from "../../workspace/navigation";
@@ -22,6 +23,7 @@ import { DeleteRecordsDialog } from "./delete-records-dialog";
 import { useStoreSelector, type Store } from "../../workspace/store";
 import { useRecordSession, useWorkspaceActions } from "../../workspace/hooks";
 import { useSitePublishing } from "../../hooks/use-site-publishing";
+import { PaymentDetails } from "../finance/payment-details";
 import { EditorSection } from "./editor-section";
 import { FieldControl } from "./field-control";
 import { fieldFocusTarget } from "./field-focus";
@@ -208,6 +210,7 @@ const selectRefundSummary = (view: RecordSessionView) => view.collection?.id ===
 const selectDelivery = (view: RecordSessionView) =>
   view.collection?.id === "orders" && Boolean((view.lastSaved ?? view.record)?.values.billingName);
 const selectTestPayment = (view: RecordSessionView) => isTestPayment(view.collection?.id ?? "", view.lastSaved ?? view.record);
+const selectSavedValues = (view: RecordSessionView) => (view.lastSaved ?? view.record)?.values;
 const selectTitle = (view: RecordSessionView) => (view.collection && view.record ? getRecordTitle(view.collection, view.record) : "");
 // Autosave sessions serialise every save, so only uploads block actions there;
 // explicit-save sessions also wait for the save in flight.
@@ -909,6 +912,7 @@ export function Fields() {
   for (const item of fieldErrors) errors.set(item.field, item.message);
   return (
     <>
+      {testPayment ? <TestPayment fields={collection.fields} /> : null}
       {groupEditorFields(editorFields, editable).map((group) => (
         <EditorSection key={group.title} level={3} title={group.title}>
           {group.fields.map((field) => (
@@ -917,6 +921,24 @@ export function Fields() {
         </EditorSection>
       ))}
     </>
+  );
+}
+
+/** First in a test order, so nobody reads the rest as a real sale. */
+function TestPayment({ fields }: { fields: readonly CmsField[] }) {
+  const values = useEditor(selectSavedValues);
+  if (!values) return null;
+  const status = selectOptionLabel(fields.find(({ key }) => key === "paymentStatus"), values.paymentStatus);
+  return (
+    <PaymentDetails
+      amount={formatCellMoney(values.total, values.currency)}
+      customer={String(values.customerName || values.customerEmail || "")}
+      level={3}
+      note="Paid in test mode. No money was taken."
+      reference={String(values.paymentAttemptId ?? "")}
+      started={String(values.placedAt ?? "")}
+      status={<StatusBadge label={`Test · ${status}`} tone="neutral" />}
+    />
   );
 }
 

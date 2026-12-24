@@ -87,8 +87,10 @@ const columnTypes: Partial<Record<CmsField["type"], ListColumn["valueType"]>> = 
 /**
  * The API lists every custom collection by name, status and date alone. The
  * table adds its first two fields that fit on a line, so items can be told apart.
+ * Orders keep to who ordered, how it stands and the total; the date is inside.
  */
 export function tableColumns({ id, fields, listColumns }: Pick<CmsCollectionSummary, "id" | "fields" | "listColumns">): ListColumn[] {
+  if (id === "orders") return listColumns.filter(({ key }) => key !== "placedAt");
   if (!id.startsWith("custom-")) return listColumns;
   const listed = new Set(["title", "slug", ...listColumns.map(({ key }) => key)]);
   const extra = fields.filter(({ key, type, cardinality }) => !listed.has(key) && type !== "textarea" && cardinality !== "multiple").slice(0, 2);

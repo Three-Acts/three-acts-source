@@ -1,3 +1,4 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/class-names";
 import type { ListColumnTone, PublishStatus } from "../../cms/types";
 import { LIVE_MARKER_HINT, showsLiveMarker, statusGlyphs, statusLabels, toneGlyphs } from "./status-meta";
@@ -26,6 +27,10 @@ type PublishStatusBadgeProps = {
 type ToneBadgeProps = {
   tone: ListColumnTone;
   label: string;
+  /** A shape other than the tone's own, e.g. a warning triangle for something to review. */
+  icon?: PhosphorIcon;
+  /** The glyph alone, for narrow lists. As with a publish status, the row says what it means. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -49,11 +54,11 @@ export function StatusGlyph({ status, size = 13 }: { status: PublishStatus; size
  */
 export function StatusBadge(props: StatusBadgeProps) {
   if ("tone" in props) {
-    const Glyph = toneGlyphs[props.tone];
+    const Glyph = props.icon ?? toneGlyphs[props.tone];
     return (
       <span className={cn(toneTextVariants({ tone: props.tone }), props.className)}>
         <Glyph aria-hidden="true" className="shrink-0" size={13} />
-        <span className="min-w-0 truncate">{props.label}</span>
+        {props.compact ? null : <span className="min-w-0 truncate">{props.label}</span>}
       </span>
     );
   }

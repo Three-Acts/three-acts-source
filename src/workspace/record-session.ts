@@ -75,6 +75,8 @@ export type EditorFocusIntent = "title" | "heading" | { field: string };
 export type RecordSessionActions = {
   /** Opens a record (or closes with null) without any dirty guard — callers guard. */
   select: (recordId: string | null, field?: string) => void;
+  /** Opens a payment that has no order yet, in place of any record. Unguarded, like `select`, which also closes it. */
+  openPayment: (paymentId: string) => void;
   /**
    * On start: removes the New record a reload or a closed tab left behind in
    * this browser, if it is still exactly as created (never edited, never live).
@@ -681,7 +683,8 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
    * uploads keep their global busy flags; everything record-specific resets.
    */
   function openSession(recordId: string | null, record: CmsRecord | null = null, focus: EditorFocusIntent | null = null) {
-    const leaving = store.get().session.selectedId;
+    const { selectedId, paymentId } = store.get().session;
+    const leaving = selectedId ?? paymentId;
     const abandoned = untouchedNew;
     if (abandoned && abandoned.recordId !== recordId) {
       // Forgotten in this browser only once it is gone (see discardUntouched).
@@ -756,6 +759,11 @@ export function createRecordSession(deps: WorkspaceDeps, list: { replaceRecord: 
       // Clear stale cached drafts before a new selection. Confirmed navigation
       // discards first; every re-open then reads authoritative data.
       openSession(recordId, null, field ? { field } : "heading");
+    },
+
+    openPayment(paymentId) {
+      openSession(null);
+      setSession({ paymentId });
     },
 
     load(collectionId, recordId) {

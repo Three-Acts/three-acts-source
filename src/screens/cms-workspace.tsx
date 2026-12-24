@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EnvelopeIcon } from "@phosphor-icons/react";
 import { cn } from "../lib/class-names";
 import type { SiteFeature } from "@three-acts/sdk";
@@ -16,7 +16,10 @@ import { DeleteRecordsDialog } from "../components/editor/delete-records-dialog"
 import { useCmsBackend, useCmsConnection, useSiteAdministration } from "../cms/backend-context";
 import { journalWarning } from "../lib/journal-warning";
 import { Button, ConfirmDialog, focusRing, NavItem, ToastProvider, useToast, ViewportBarrier } from "../components/atoms";
-import { CollectionSidebar, RecordListPane, Toolbar, RecordTable } from "../components/workspace";
+import { CollectionSidebar, RecordListPane, Toolbar, RecordTable, type LeadingRow } from "../components/workspace";
+import { paymentRow } from "../components/finance/payment-row";
+import { matchesPayment } from "../cms/payment-recovery";
+import { useOrderPayments } from "../hooks/use-order-payments";
 import { EmptyState } from "../components/dashboard/empty-state";
 import { CollectionLoadState } from "../components/workspace/collection-load-state";
 import { SiteRail } from "../components/site/site-rail";
@@ -39,7 +42,7 @@ const SubmissionPane = lazy(() => import("../components/forms/submission-pane").
 const CollectionsDialog = lazy(() => import("../components/site-content/collections-dialog"));
 const FormsDialog = lazy(() => import("../components/site-content/forms-dialog"));
 const FormBuilder = lazy(() => import("../components/forms/form-builder"));
-const PaymentRecovery = lazy(() => import("../components/finance/payment-recovery").then((module) => ({ default: module.PaymentRecovery })));
+const PaymentPane = lazy(() => import("../components/finance/payment-pane").then((module) => ({ default: module.PaymentPane })));
 const PeopleView = lazy(() => import("../components/people/people-view").then((module) => ({ default: module.PeopleView })));
 
 const editorFallback = (
@@ -178,6 +181,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const collectionGroups = useCollections(selectGroups);
   const selectedRecordId = useRecordSession(selectSelectedId);
   const hasRecord = useRecordSession(selectHasRecord);
+  const openPaymentId = useWorkspaceState(selectOpenPayment);
   // The dashboard's "Site settings" opens a site with `#site-settings`.
   const [area, setArea] = useState<SiteArea>(() =>
     features.includes("forms") && areaFromHash(window.location.hash) === "forms" ? "forms" : openingArea(availableAreas)
@@ -197,6 +201,11 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   const toast = useToast();
   const activeId = useCollections(selectActiveId);
   useCollectionAccess(operations, revision, loadingCollections);
+  // The API says who may settle payments. The mock has no such capability and answers for itself.
+  const { backend } = useCmsConnection();
+  const payments = useOrderPayments(area === "ecommerce" && activeId === "orders" && (operations ?? backend.name === "mock"));
+  const openPayment = payments.attempts.find(({ id }) => id === openPaymentId);
+  const itemOpen = selectedRecordId !== null || openPayment !== undefined;
 
   const siteSettingsCollection = settingsCollections.find((collection) => collection.settingsView === "site");
   const redirectRulesCollection = settingsCollections.find((collection) => collection.settingsView === "redirects");
@@ -416,7 +425,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
   return (
     <SitePublishingProvider beforePublish={handleBeforePublish} onPublished={handlePublished}>
     <div className="cms-workspace relative flex h-dvh flex-col overflow-clip bg-cms-bg text-ui text-cms-text">
-      {selectedRecordId && hasRecord && collectionView && !emptyArea && !preview ? (
+      {(openPayment || (selectedRecordId && hasRecord)) && collectionView && !emptyArea && !preview ? (
         <a
           className={skipLinkClass}
           href="#record-editor"
@@ -428,7 +437,7 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
           Skip to editor
         </a>
       ) : null}
-      {!selectedRecordId && collectionView && !preview && activeCollection && !emptyArea ? (
+      {!itemOpen && collectionView && !preview && activeCollection && !emptyArea ? (
         // The table view: past the top bar and the collection list, to the records and to New.
         <nav aria-label="Skip links" className="contents">
           <a className={skipLinkClass} href="#records" onClick={(event) => skipTo(event, '[role="grid"] [role="row"][tabindex="0"]')}>
@@ -455,10 +464,6 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
         setPreview(null);
         setStagingPreview(preview);
       }} renderTopBar={renderTopBar} target={preview.target} /> : renderTopBar()}
-      {/* A shop that is switched off has no Orders area, but its last payments may still need someone. */}
-      {operations === true && !features.includes("commerce") && !preview ? (
-        <Suspense fallback={null}><PaymentRecovery quiet /></Suspense>
-      ) : null}
       {/* Keep the editor mounted to preserve selection, scroll and undo state. */}
       <div className="flex min-h-0 flex-1" hidden={preview !== null}>
         <SiteRail active={area} items={availableAreas} onSelect={handleAreaChange} />
@@ -532,15 +537,19 @@ function WorkspaceScreen({ features: { features, managesShopAccounts, managesAna
                 "flex min-h-0 flex-col border-r border-cms-line-strong",
                 // Beside an open record the list narrows to a title pane (wider
                 // than the sidebar so titles stay readable).
-                selectedRecordId ? "hidden w-72 shrink-0 xl:flex" : "min-w-0 flex-1"
+                itemOpen ? "hidden w-72 shrink-0 xl:flex" : "min-w-0 flex-1"
               )}
             >
-              {operations === true && activeCollection.id === "orders" && !selectedRecordId ? (
-                <Suspense fallback={null}><PaymentRecovery /></Suspense>
-              ) : null}
-              {selectedRecordId ? <ListPane collection={activeCollection} /> : <CollectionView collection={activeCollection} key={activeCollection.id} />}
+              {itemOpen
+                ? <ListPane collection={activeCollection} payments={payments} />
+                : <CollectionView collection={activeCollection} key={activeCollection.id} payments={payments} />}
             </section>
 
+            {openPayment ? (
+              <Suspense fallback={editorFallback}>
+                <PaymentPane attempt={openPayment} key={openPayment.id} onDecide={payments.decide} />
+              </Suspense>
+            ) : null}
             {selectedRecordId ? (
               <Suspense fallback={editorFallback}>
                 {activeCollection.id === FORM_SUBMISSIONS_ID ? <SubmissionPane /> : <EditorPane hasRecord={hasRecord} />}
@@ -830,18 +839,36 @@ function listTitle(collection: CmsCollectionSummary, filter: RecordListView["fie
 const selectFiltered = (view: RecordListView) => view.filteredRecords;
 const selectFieldFilter = (view: RecordListView) => view.fieldFilter;
 
+const selectSearch = (view: RecordListView) => view.search;
+const selectOpenPayment = (state: { session: { paymentId: string | null } }) => state.session.paymentId;
+
+type OrderPaymentsProps = { payments: Pick<ReturnType<typeof useOrderPayments>, "attempts" | "more"> };
+
+/** The payments without an order that a search leaves, as rows above the orders. */
+function usePaymentRows({ attempts }: OrderPaymentsProps["payments"]): LeadingRow[] {
+  const search = useRecordList(selectSearch);
+  return useMemo(() => attempts.filter((attempt) => matchesPayment(attempt, search)).map(paymentRow), [attempts, search]);
+}
+
 /** The narrow title list beside an open record. */
-function ListPane({ collection }: { collection: CmsCollectionSummary }) {
+function ListPane({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { guard } = useNavigationGuard();
   const { session } = useWorkspaceActions();
   const records = useRecordList(selectFiltered);
   const fieldFilter = useRecordList(selectFieldFilter);
-  const selectedRecordId = useRecordSession(selectSelectedId);
+  const selectedId = useRecordSession(selectSelectedId);
+  const paymentId = useWorkspaceState(selectOpenPayment);
+  const leading = usePaymentRows(payments);
+  const selectedRecordId = selectedId ?? paymentId;
   if (!selectedRecordId) return null;
   return (
     <RecordListPane
       collection={collection}
+      leading={leading}
       title={listTitle(collection, fieldFilter)}
+      onSelectLeading={(id) => {
+        if (id !== selectedRecordId) guard(() => session.openPayment(id));
+      }}
       onCreate={() => guard(() => void session.create())}
       onSelectRecord={(recordId) => {
         if (recordId !== selectedRecordId) guard(() => session.select(recordId));
@@ -853,12 +880,13 @@ function ListPane({ collection }: { collection: CmsCollectionSummary }) {
 }
 
 /** The full table: toolbar, filters, rows, count, and the bulk confirmations. */
-function RecordsView({ collection }: { collection: CmsCollectionSummary }) {
+function RecordsView({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { guard } = useNavigationGuard();
   const { collections, list, session } = useWorkspaceActions();
   const { articlePage, bulkIssue, fieldFilter, filteredRecords, isLoading, records, search, selectedIds, selectedRecords, selectionMode, sort, status } = useRecordList(selectListView);
   // In Forms the panel narrows the table to one form: counts are out of that form's submissions.
   const scopedTotal = fieldFilter ? records.filter((record) => String(record.values[fieldFilter.key] ?? "") === fieldFilter.value).length : records.length;
+  const leading = usePaymentRows(payments);
   const isForms = collection.id === FORM_SUBMISSIONS_ID;
   const canExport = canExportRecords(collection);
   const [backup, setBackup] = useState(false);
@@ -880,12 +908,12 @@ function RecordsView({ collection }: { collection: CmsCollectionSummary }) {
   useEffect(() => {
     if (!focusRecordId) return;
     session.consumeReturnFocus();
-    if (isLoading || filteredRecords.length === 0) return;
+    if (isLoading || (filteredRecords.length === 0 && leading.length === 0)) return;
     // The table (a child, so its effect ran first) has focused the row; clearing the
     // prop afterwards re-arms it for the next return.
     const frame = requestAnimationFrame(() => setFocusRecordId(undefined));
     return () => cancelAnimationFrame(frame);
-  }, [filteredRecords, focusRecordId, isLoading, session]);
+  }, [filteredRecords, focusRecordId, isLoading, leading, session]);
 
   // Mode switches replace the control that was used: put focus where the task continues.
   const toolbarRef = useRef<HTMLElement>(null);
@@ -1010,7 +1038,9 @@ function RecordsView({ collection }: { collection: CmsCollectionSummary }) {
         focusRecordId={focusRecordId}
         hasSearch={search.trim().length > 0 || status !== "all"}
         isLoading={isLoading}
+        leading={leading}
         onResetView={list.resetView}
+        onSelectLeading={(id) => guard(() => session.openPayment(id))}
         onSelectRecord={(recordId) => guard(() => session.select(recordId))}
         onToggleSelectAll={list.toggleSelectAll}
         onToggleSelected={list.toggleSelected}
@@ -1020,6 +1050,7 @@ function RecordsView({ collection }: { collection: CmsCollectionSummary }) {
       />
       {!articlePage ? <footer className="flex h-7 shrink-0 items-center border-t border-cms-line px-3 text-ui tabular-nums text-cms-subtle">
         {recordCountLabel(collection, filteredRecords.length, scopedTotal)}
+        {payments.more ? ` · Showing the first ${payments.attempts.length} payments without an order` : null}
       </footer> : null}
 
       <ConfirmDialog
@@ -1065,11 +1096,11 @@ function RecordsView({ collection }: { collection: CmsCollectionSummary }) {
 const selectImportOpen = (view: RecordListView) => view.isImportOpen;
 
 /** The collection's table, or the import screen in its place while an import is open. */
-function CollectionView({ collection }: { collection: CmsCollectionSummary }) {
+function CollectionView({ collection, payments }: { collection: CmsCollectionSummary } & OrderPaymentsProps) {
   const { list } = useWorkspaceActions();
   const importing = useRecordList(selectImportOpen);
   const fieldFilter = useRecordList(selectFieldFilter);
-  if (!importing) return <RecordsView collection={collection} />;
+  if (!importing) return <RecordsView collection={collection} payments={payments} />;
   // A form selection constrains the import. All submissions preserves the imported form IDs.
   const form = collection.id === FORM_SUBMISSIONS_ID && fieldFilter ? { value: fieldFilter.value, label: submissionsTitle(collection, fieldFilter) } : null;
   return (
