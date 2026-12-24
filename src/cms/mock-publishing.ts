@@ -111,7 +111,7 @@ export function createMockPublishing(countPublished: () => { records: number; pa
           name: domain.name, primary: domain.name === primary, redirectTo: domain.redirect, status,
           records: status === "valid" ? [] : dnsRecords({
             name: domain.name, apexName: domain.apexName, verified: domain.verified, misconfigured,
-            recommendedIp: "192.0.2.1", recommendedCname: "cname.vercel-dns.com"
+            recommendedIps: ["192.0.2.1"], recommendedCname: "cname.vercel-dns.com"
           }),
           addedAt: domain.addedAt
         };

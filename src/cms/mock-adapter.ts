@@ -441,6 +441,9 @@ const backend = {
       };
       const previous = replay();
       if (previous) return delay(previous.map(cloneRecord));
+      // Normalize simulated downloads before the shared gallery validator runs.
+      // Wait until the row is accepted before adding anything to Assets.
+      const downloads = new Map<string, { src: string; fileName: string }[]>();
       const imported = await Promise.all(rows.map(async (row) => {
         const base = createEmptyRecord(collection, generateId(collection.id));
         const values = { ...base.values };
@@ -453,7 +456,22 @@ const backend = {
           }
 
           if (field.key in row && !isReadOnlyField(field)) {
-            values[field.key] = coerceValue(field, row[field.key]);
+            const raw = row[field.key];
+            if (options?.downloadImages && (field.type === "image" || field.type === "image-gallery") && typeof raw === "string" && /^https?:\/\//i.test(raw.trim())) {
+              const src = raw.trim();
+              if (!/^https:\/\//i.test(src)) throw new CmsError("validation", "Only https image links can be downloaded.");
+              let fileName: string;
+              try {
+                fileName = decodeURIComponent(new URL(src).pathname.split("/").filter(Boolean).pop() ?? "") || "image";
+              } catch {
+                throw new CmsError("validation", "Check the image link.");
+              }
+              const image = { src, fileName };
+              downloads.set(base.id, [...(downloads.get(base.id) ?? []), image]);
+              values[field.key] = field.type === "image-gallery" ? serializeImageGallery([image]) : serializeImageValue(image);
+            } else {
+              values[field.key] = coerceValue(field, raw);
+            }
           }
         }
         for (const field of collection.fields) values[field.key] = preserveReadOnlyChildren(field, values[field.key], undefined);
@@ -493,24 +511,11 @@ const backend = {
       validateUniqueFieldValues(collection, kept, records[collectionId] ?? []);
       checkRoutes(collectionId, kept);
       for (const row of kept) requireAvailableMockFiles(row.values);
-      if (options?.downloadImages) {
-        // The mock can't fetch, so the "downloaded" copy is the link itself, added to Assets like an upload.
-        const keptIndexes = new Set(kept.map((record) => imported.indexOf(record)));
-        for (const [index, row] of rows.entries()) {
-          if (!keptIndexes.has(index)) continue;
-          const record = imported[index];
-          for (const field of collection.fields) {
-            const url = row[field.key];
-            if ((field.type !== "image" && field.type !== "image-gallery") || typeof url !== "string" || !/^https?:\/\//i.test(url.trim())) continue;
-            const fileName = decodeURIComponent(new URL(url.trim()).pathname.split("/").filter(Boolean).pop() ?? "") || "image";
-            const image = { src: url.trim(), fileName };
-            record.values[field.key] = field.type === "image-gallery" ? serializeImageGallery([image]) : serializeImageValue(image);
-            mockLibraryAsset(url.trim(), fileName);
-          }
-        }
-      }
       const racing = replay();
       if (racing) return delay(racing.map(cloneRecord));
+      for (const row of kept) {
+        for (const image of downloads.get(row.id) ?? []) mockLibraryAsset(image.src, image.fileName);
+      }
       if (restore) restores.set(restore.id, { input, ids: kept.map(({ id }) => id) });
       records[collectionId] = [...kept, ...(records[collectionId] ?? [])];
       return delay(kept.map(cloneRecord), 260);

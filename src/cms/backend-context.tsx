@@ -9,7 +9,7 @@ import type { SiteContentClient } from "./site-content-client";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
 import type { CmsBackend } from "./types";
 
-/** The pinned package predates `manageCollections`, which agency owners and admins have. */
+/** Older API responses omit the agency-only collection permission. */
 export type SiteCapabilities = Pick<WorkspaceCapabilities, "manageSites" | "delete"> & { manageCollections?: boolean };
 
 type CmsBackendConnection = {

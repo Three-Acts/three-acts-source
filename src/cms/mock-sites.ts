@@ -22,8 +22,7 @@ import { mockSetting } from "./mock-faults";
 import type { ClientSite, ClientWorkspace } from "./resolve-backend";
 
 /**
- * Site management for the mock agency. The pinned authoring package predates
- * these commands, so they mirror the API's rules here.
+ * Site management for the mock agency mirrors the API's rules.
  *
  * Switches (sessionStorage), to see hosting and shared-site states:
  * - `three-acts:mock-hosting`: turns on managed hosting. Lists sites as
@@ -173,7 +172,7 @@ export const setEditorAccess: Command<{ key: string; personId: string; access: E
   return access;
 };
 
-/** Adds what the API's workspace view has and the pinned package's doesn't. */
+/** Add sample hosting and archive information to the workspace view. */
 export function withSites(doc: AgencyDocument, personId: string, view: WorkspaceView): WorkspaceView & ClientWorkspace {
   const workspace: MockWorkspace | undefined = findWorkspace(doc, view.key);
   if (!workspace) return view;

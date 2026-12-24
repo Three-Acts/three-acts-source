@@ -88,7 +88,11 @@ describe("area import previews", () => {
     const kept = previewImport(table, target, mapping, [], undefined, { imageLinks: true });
     assert.equal(kept.rows[0].images, "https://cdn.example/products/mug%20front.jpg");
     assert.equal(productImport("ZAR").fieldCopy.images.display(String(kept.rows[0].images)), "mug front.jpg");
-    assert.equal(previewImport(table, target, mapping).rows[0].images, "[]", "the CMS default import doesn't fetch links");
+    // A plain gallery import should flag the bare URL before it can lose the image.
+    const ordinary = previewImport(table, target, mapping);
+    assert.equal(ordinary.issues.length, 1);
+    assert.equal(ordinary.issues[0].field, "Images");
+    assert.match(ordinary.issues[0].message, /in a list/);
     // Plain http isn't downloaded, so the preview says so before the import is run.
     const plain = previewImport(parseCsv("Title,Image URL\nMug,http://cdn.example/mug.jpg"), target, mapping, [], undefined, { imageLinks: true });
     assert.deepEqual(plain.issues.map((issue) => issue.message), ["Only https image links can be downloaded."]);
@@ -168,6 +172,15 @@ describe("mock imports", () => {
     assert.equal(saved.values.metaTitle, "About the studio");
     assert.equal(saved.values.pagePath, "/about");
     assert.equal(saved.publishStatus, "draft");
+  });
+
+  it("keeps Assets unchanged when a linked product image fails validation", async () => {
+    const before = (await data.listRecords("media-library")).total;
+    await assert.rejects(data.importRecords("products", [
+      { title: "First", sku: "MOCK-IMG-1", images: "https://cdn.example/first.jpg" },
+      { title: "Second", sku: "MOCK-IMG-2", images: "http://cdn.example/second.jpg" }
+    ], { downloadImages: true }), /Only https image links/);
+    assert.equal((await data.listRecords("media-library")).total, before);
   });
 
   it("adds a product's linked image to Assets", async () => {
