@@ -87,7 +87,7 @@ export function areaFromHash(hash: string): SiteArea | null {
 }
 
 /** The sections of Settings, in the panel's order. */
-export type SettingsSection = "general" | "publishing" | "analytics" | "redirects" | "shop" | "emails" | "history";
+export type SettingsSection = "general" | "publishing" | "analytics" | "redirects" | "shop" | "emails" | "history" | "members" | "activity" | "live";
 
 export const SETTINGS_SECTIONS: Array<{ id: SettingsSection; label: string }> = [
   { id: "general", label: "General" },
@@ -96,6 +96,9 @@ export const SETTINGS_SECTIONS: Array<{ id: SettingsSection; label: string }> = 
   { id: "redirects", label: "Redirects" },
   { id: "shop", label: "Shop" },
   { id: "emails", label: "Emails" },
+  { id: "members", label: "Website members" },
+  { id: "live", label: "Live values" },
+  { id: "activity", label: "Website activity" },
   { id: "history", label: "Published versions" }
 ];
 

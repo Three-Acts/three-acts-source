@@ -61,8 +61,9 @@ test("failed verification retains readable workspaces without mutation rights or
   const doc = sampleAgency();
   const viewer = SAMPLE_PEOPLE.cameron.id;
   const me = meView(doc, viewer);
-  // The pinned package predates `manageCollections`.
-  const workspaces = directoryView(doc, viewer).map((workspace) => ({ ...workspace, capabilities: { ...workspace.capabilities, manageCollections: true } }));
+  const workspaces = directoryView(doc, viewer);
+  assert.equal(workspaces[0].capabilities.manageCollections, true);
+  assert.equal(workspaces[0].capabilities.editorAccess, true);
   const next = suspendManagement({ status: "ready", me, workspaces });
   assert.ok(next.status === "ready" && next.me);
   assert.deepEqual(next.me.capabilities, {

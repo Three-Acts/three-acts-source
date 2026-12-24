@@ -104,3 +104,14 @@ test("refusals are explained without the API's wording", () => {
   assert.deepEqual(failure(500, "internal"), { message: "fallback" });
   assert.deepEqual(contentFailure(new TypeError("x is undefined"), "fallback"), { message: "fallback" });
 });
+
+test("site schemas support large sets of collections and fields, with the usual key checks", () => {
+  const collections = Array.from({ length: 32 }, (_, i) => ({
+    id: `custom-section-${i}`, label: `Section ${i}`,
+    fields: Array.from({ length: 48 }, (_, j) => ({ key: `line${j}`, label: `Line ${j}`, type: "text" as const }))
+  }));
+  assert.ok(JSON.stringify(collections).length > 65536);
+  assert.equal(schemaChangeProblem([], collections), undefined);
+  collections[31].fields[47].key = "line1";
+  assert.match(schemaChangeProblem([], collections)!, /field key/);
+});

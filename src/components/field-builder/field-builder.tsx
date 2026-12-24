@@ -13,7 +13,7 @@ type FieldBuilderProps = {
   fields: FieldDraft[];
   /** The first is what a new row starts with. */
   types: FieldTypeOption[];
-  max: number;
+  max?: number;
   /** What's wrong, by the row's `uid` and the part of it after that. */
   problems: Record<string, string>;
   disabled?: boolean;
@@ -94,7 +94,7 @@ export function FieldBuilder({ allowsType = () => true, asksToDelete = () => fal
         </div>
       ) : null}
       <Button
-        disabled={disabled || fields.length >= max}
+        disabled={disabled || (max !== undefined && fields.length >= max)}
         onClick={() => {
           const field = newFieldDraft(types[0].value);
           focus.current = field.uid;
@@ -104,7 +104,7 @@ export function FieldBuilder({ allowsType = () => true, asksToDelete = () => fal
       >
         <PlusIcon aria-hidden="true" size={13} /> Add {noun}
       </Button>
-      {fields.length >= max ? <p className="m-0 text-ui text-cms-subtle">You’ve added the most {noun}s allowed ({max}).</p> : null}
+      {max !== undefined && fields.length >= max ? <p className="m-0 text-ui text-cms-subtle">You’ve added the most {noun}s allowed ({max}).</p> : null}
     </div>
   );
 }

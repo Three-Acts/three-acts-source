@@ -22,7 +22,6 @@ import {
   invitationPreviewView,
   inviteMember,
   inviteTeammate,
-  isAgencyAdmin,
   isAgencyError,
   markNotificationsRead,
   meView,
@@ -211,7 +210,6 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
     run(command, input);
     return detail(input.key);
   });
-  // The pinned authoring package predates the move and delete-project commands.
   // Use the same permission check and atomic command transaction for both.
   const editProjects = (key: string, edit: (workspace: MockWorkspace) => void) => settle(() => {
     run((draft, context) => {
@@ -396,8 +394,7 @@ export function createMockAgencyClient(currentPersonId: () => string | null): Ag
       authorize(key, siteSlug, right) {
         const id = actor();
         const workspace = findWorkspace(doc, key);
-        // The pinned package predates `manageCollections`. It means the same people: agency owners and admins.
-        if (!workspace || !(right === "manageSites" ? workspaceCapabilities(doc, id, workspace).manageSites : isAgencyAdmin(doc, id))) throw forbidden();
+        if (!workspace || !workspaceCapabilities(doc, id, workspace)[right]) throw forbidden();
         if (!workspace.sites.some(({ slug }) => slug === siteSlug)) throw notFound("Site not found.");
       }
     }), "siteContent.")

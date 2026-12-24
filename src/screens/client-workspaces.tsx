@@ -13,7 +13,7 @@ import { CmsWorkspace } from "./cms-workspace";
 import { WorkspacesDashboard, type DashboardNotice, type DirectoryWorkspace, type WorkspaceDirectory } from "./workspaces-dashboard";
 
 /** Without the agency store everyone who can sign in opens every workspace they're listed in, and nothing else. */
-const OPEN_ONLY: WorkspaceCapabilities = { open: true, manageSites: false, manageMembers: false, invite: false, editSettings: false, delete: false };
+const OPEN_ONLY: WorkspaceCapabilities = { open: true, manageCollections: false, manageSites: false, manageMembers: false, invite: false, editSettings: false, delete: false };
 
 /**
  * Loads the directory without throwing. When only the list fails, `me` is kept
